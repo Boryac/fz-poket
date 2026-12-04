@@ -1,0 +1,8 @@
+{
+  "name": "FZ Poket 补完",
+  "id": "fz-poket-complete-20261203",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page"
+}

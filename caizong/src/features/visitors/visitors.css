@@ -1,0 +1,150 @@
+/* visitors 特性样式：好感条 / 口味笔记 / 访客订单。类名统一 cz-visitors-*。 */
+
+/* ---------------- 访客 Sheet 插槽：好感 + 口味笔记 ---------------- */
+.cz-visitors-notes {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  border: 1.5px solid var(--line);
+}
+
+.cz-visitors-notes-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.cz-visitors-notes-head b { color: var(--wood-line); font-size: 13px; }
+
+.cz-visitors-notes-level { font-weight: 700; color: var(--gold); }
+
+.cz-visitors-affinity { display: flex; gap: 3px; }
+
+.cz-visitors-heart { color: rgba(107, 74, 42, 0.18); transition: color 0.2s; }
+.cz-visitors-heart.on { color: var(--danger); }
+
+.cz-visitors-notes-discovered {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  min-height: 20px;
+}
+
+.cz-visitors-notes-discovered small { display: block; font-size: 9px; color: var(--ink-faint); }
+
+.cz-visitors-taste {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1.5px solid transparent;
+}
+
+.cz-visitors-taste.like { color: var(--leaf-deep); background: var(--leaf-soft); border-color: var(--leaf); }
+.cz-visitors-taste.dislike { color: var(--danger); background: #f6e3dc; border-color: var(--danger); }
+.cz-visitors-taste.unknown { color: var(--ink-faint); background: var(--bg-deep); }
+
+.cz-visitors-notes-foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cz-visitors-notes-btn {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--wood-2);
+  border: none;
+  border-radius: 999px;
+  padding: 5px 14px;
+}
+
+.cz-visitors-notes-btn:active { background: var(--wood-3); }
+
+/* ---------------- 口味笔记 Sheet ---------------- */
+.cz-visitors-taste { display: flex; flex-direction: column; gap: 10px; }
+
+.cz-visitors-taste-row b { font-size: 13px; color: var(--wood-line); }
+
+.cz-visitors-taste-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cz-visitors-taste-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1.5px solid var(--line);
+  background: var(--paper-2);
+}
+
+.cz-visitors-taste-cell small { font-size: 8.5px; font-weight: 400; color: var(--ink-faint); }
+
+.cz-visitors-taste-cell.like { color: var(--leaf-deep); background: var(--leaf-soft); border-color: var(--leaf); }
+.cz-visitors-taste-cell.dislike { color: var(--danger); background: #f6e3dc; border-color: var(--danger); }
+.cz-visitors-taste-cell.unknown { color: var(--ink-faint); }
+
+.cz-visitors-taste-foot { margin-top: 2px; }
+
+/* ---------------- 首页订单卡 ---------------- */
+.cz-visitors-order {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  border: 1.5px solid var(--gold);
+}
+
+.cz-visitors-order-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cz-visitors-order-head b { font-size: 12.5px; color: var(--wood-line); }
+.cz-visitors-order-head small { font-size: 10px; color: var(--ink-faint); white-space: nowrap; }
+
+.cz-visitors-order-reward {
+  display: flex;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+}
+
+.cz-visitors-order-btn {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--gold);
+  border: none;
+  border-radius: 999px;
+  padding: 6px 0;
+}
+
+.cz-visitors-order-btn:active { background: var(--wood-2); }

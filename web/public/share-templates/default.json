@@ -1,0 +1,80 @@
+{
+  "$comment": "FZ Poket! 分享海报布局常量。颜色以 CSS 变量名引用（与 src/styles/tokens.css 对齐），绘制时由 share.ts 解析为实际色值。隐私红线：模板不含经纬度、设备信息。",
+  "version": 1,
+  "canvas": {
+    "width": 720,
+    "height": 960,
+    "background": "var(--surface-50)"
+  },
+  "margin": 48,
+  "card": {
+    "x": 72,
+    "y": 120,
+    "width": 576,
+    "height": 768,
+    "radius": 24,
+    "borderColor": "var(--line-200)"
+  },
+  "rarityBadge": {
+    "x": 96,
+    "y": 144,
+    "width": 88,
+    "height": 34,
+    "radius": 17,
+    "fontSize": 20,
+    "fontWeight": 700
+  },
+  "rarityColors": {
+    "N": {
+      "bg": "var(--surface-100)",
+      "fg": "var(--ink-700)"
+    },
+    "R": {
+      "bg": "var(--surface-100)",
+      "fg": "var(--ink-700)"
+    },
+    "SR": {
+      "bg": "var(--teal)",
+      "fg": "#FFFFFF"
+    },
+    "SSR": {
+      "bg": "var(--gold)",
+      "fg": "var(--ink-900)"
+    },
+    "UR": {
+      "bg": "var(--violet)",
+      "fg": "#FFFFFF"
+    }
+  },
+  "cardName": {
+    "y": 92,
+    "fontSize": 34,
+    "fontWeight": 800,
+    "color": "var(--ink-900)",
+    "maxWidth": 576
+  },
+  "poiLine": {
+    "y": 916,
+    "fontSize": 22,
+    "fontWeight": 600,
+    "color": "var(--ink-700)",
+    "maxWidth": 400
+  },
+  "dateLine": {
+    "y": 916,
+    "fontSize": 20,
+    "fontWeight": 500,
+    "color": "var(--ink-500)",
+    "align": "right",
+    "maxWidth": 200
+  },
+  "watermark": {
+    "y": 948,
+    "fontSize": 18,
+    "fontWeight": 600,
+    "color": "var(--ink-300)",
+    "letterSpacing": 2,
+    "text": "FZ Poket! · 走到榕城处",
+    "align": "center"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "packs": {
+    "S": {
+      "file": "pack-s.glb",
+      "sha256": "a9f4a90c231a10f18ca4d9415000a0bfd1a6141038e6705944a0a80edae253d2",
+      "bytes": 143836,
+      "triangles": 35024,
+      "vertices": 17512,
+      "bounds": {
+        "width": 0.222,
+        "height": 0.296,
+        "depth": 0.012
+      },
+      "sealNode": "SealStrip",
+      "frontMaterial": "PackFront",
+      "backMaterial": "PackBack",
+      "edgeMaterial": "PackEdge",
+      "tearAnimation": null,
+      "license": "original",
+      "notes": "正式模型（用户交付 3d/pack-white.glb，Draco 压缩）。节点 PackBody/SealStrip/Pack_Fin_Left/Pack_Fin_Right/Pack_Seal_Top 与材质 PackFront/PackBack/PackEdge 均存在，符合命名契约。已由 scripts/texture-pack.py 为 PackBody 增加平面 UV 并在 PackFront 嵌入 pack-s.webp JPEG 正面贴图（480×640）。占位模型保留于 placeholder/pack-s.glb 作为降级备份。",
+      "draco": {
+        "enabled": true,
+        "extension": "KHR_draco_mesh_compression",
+        "required": true,
+        "decoderPath": "/draco/",
+        "note": "前端需 useGLTF.setDecoderPath('/draco/')；web/src 改动由 Orchestrator 协调。"
+      },
+      "deviations": [
+        "PackFront 使用正面平面投影 UV（非烘焙 PBR），贴图为 pack-s.webp 480×640 JPEG",
+        "PackBack 仍为 clay 白；PackEdge 深紫 baseColor + metallic 0.25，未做完整 PBR 贴图"
+      ],
+      "placeholder": {
+        "file": "placeholder/pack-s.glb",
+        "sha256": "7cccf2e4f9114c859fb3081de765adb6f99c7cb8f6fa16b8405c9c3ff72cbf9e",
+        "bytes": 91160,
+        "triangles": 256,
+        "vertices": 128,
+        "geometry": "rounded-rect extrusion, corner radius 8mm",
+        "texture": "embedded JPEG 480x640 from pack-s.webp",
+        "sealPivot": "right edge"
+      }
+    }
+  },
+  "contract": {
+    "upAxis": "Y",
+    "frontFace": "+Z",
+    "origin": "bounds-center",
+    "units": "meters",
+    "maxBytes": 307200,
+    "maxTriangles": 50000,
+    "maxTexture": 2048
+  }
+}

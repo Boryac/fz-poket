@@ -1,0 +1,377 @@
+/* 社交模块样式：水彩纸张风，cz-social-* 前缀，不改 global.css */
+.cz-social {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cz-social-block {
+  margin-bottom: 14px;
+}
+.cz-social-block h4 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 7px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: #8a6a45;
+  letter-spacing: 0.06em;
+}
+
+.cz-social-error {
+  color: var(--danger);
+  margin-top: 6px;
+}
+
+/* 好友码 */
+.cz-social-code-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cz-social-code {
+  font-family: var(--font-display);
+  letter-spacing: 0.28em;
+  font-size: 15px;
+  color: var(--wood-line);
+  background: var(--paper-2);
+  border: 2px solid var(--wood-line-soft);
+  border-radius: 10px;
+  padding: 7px 12px;
+}
+.cz-social-add-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cz-social-add-row .text-input {
+  flex: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* 好友列表 */
+.cz-social-friend-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cz-social-friend-list li {
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 12px;
+  background: var(--paper-2);
+  padding: 8px 10px;
+}
+.cz-social-friend-main {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+}
+.cz-social-friend-main b {
+  font-size: 13.5px;
+}
+.cz-social-friend-main span {
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.cz-social-friend-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* 串门小院弹层 */
+.cz-social-overlay {
+  border: 2px dashed var(--wood-line-soft);
+  border-radius: 14px;
+  padding: 10px;
+  background: var(--paper-2);
+}
+.cz-social-overlay-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.cz-social-overlay-head h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--wood-line);
+}
+.cz-social-yard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cz-social-yard-line {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.cz-social-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.cz-social-wall-cell {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 8px;
+  background: var(--paper);
+}
+.cz-social-wall-empty {
+  background:
+    repeating-linear-gradient(45deg, transparent, transparent 6px, var(--wood-line-soft) 6px, var(--wood-line-soft) 8px);
+  opacity: 0.5;
+}
+.cz-social-visit-input {
+  resize: none;
+  font-size: 12px;
+}
+
+/* 寄明信片弹层 */
+.cz-social-overlay-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cz-social-mail-preview {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 10px;
+  padding: 6px;
+  background: var(--paper);
+}
+.cz-social-mail-preview img {
+  width: 52px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.cz-social-mail-preview span {
+  font-size: 12.5px;
+}
+
+/* 收件箱 */
+.cz-social-mail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cz-social-mail-list li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 12px;
+  background: var(--paper-2);
+  padding: 7px 9px;
+}
+.cz-social-mail-list li.claimed {
+  opacity: 0.55;
+}
+.cz-social-mail-main {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.cz-social-mail-thumb {
+  width: 40px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.cz-social-mail-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cz-social-mail-text b {
+  font-size: 12.5px;
+}
+.cz-social-mail-text small {
+  font-size: 11px;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cz-social-mail-text time {
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+.cz-social-mail-state {
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+/* 脚印 */
+.cz-social-visit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cz-social-visit-list li {
+  border-left: 3px solid var(--wood-line-soft);
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cz-social-visit-list b {
+  font-size: 12px;
+}
+.cz-social-visit-list span {
+  font-size: 12px;
+}
+.cz-social-visit-list time {
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+/* 全服墙 */
+.cz-wall-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cz-wall-item {
+  display: flex;
+  gap: 10px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 12px;
+  background: var(--paper-2);
+  padding: 9px;
+}
+.cz-wall-thumb {
+  width: 64px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.cz-wall-main {
+  flex: 1;
+  min-width: 0;
+}
+.cz-wall-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cz-wall-head b {
+  font-size: 13px;
+}
+.cz-wall-head time {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+.cz-wall-text {
+  margin: 5px 0 2px;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.cz-wall-card {
+  margin: 0 0 6px;
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+.cz-wall-actions {
+  display: flex;
+  gap: 6px;
+}
+.cz-wall-actions .btn.liked {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.cz-wall-comments {
+  margin-top: 8px;
+  border-top: 1.5px dashed var(--line);
+  padding-top: 7px;
+}
+.cz-wall-comments ul {
+  list-style: none;
+  margin: 0 0 7px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cz-wall-comments li {
+  font-size: 11.5px;
+  display: flex;
+  gap: 5px;
+}
+.cz-wall-comments li b {
+  flex-shrink: 0;
+}
+.cz-wall-comment-row {
+  display: flex;
+}
+
+/* 首页角标 */
+.cz-social-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  font-size: 11px;
+  border: 2px solid var(--wood-line);
+  border-radius: 99px;
+  background: var(--paper-2);
+  color: var(--wood-line);
+  box-shadow: 0 2.5px 0 rgba(107, 74, 42, 0.28);
+}
+.cz-social-badge:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.cz-social-badge-icons {
+  display: flex;
+}
+
+/* OnlineSheet seg-tab */
+.online-seg-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+.online-seg-tab {
+  flex: 1;
+  padding: 7px 4px;
+  font-size: 12px;
+  border: 2px solid var(--wood-line-soft);
+  border-radius: 10px;
+  background: var(--paper-2);
+  color: var(--ink-soft);
+}
+.online-seg-tab.active {
+  border-color: var(--wood-line);
+  color: var(--wood-line);
+  font-weight: 700;
+  background: var(--paper);
+}

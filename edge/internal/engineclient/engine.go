@@ -1,0 +1,165 @@
+package engineclient
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+)
+
+type GachaRequest struct {
+	SeedHex    string `json:"seed_hex"`
+	PackType   string `json:"pack_type"`
+	URUnlocked bool   `json:"ur_unlocked"`
+	LuckBoost  bool   `json:"luck_boost"`
+	SsrStreak  int    `json:"ssr_streak"`
+}
+
+// CheckinRequest validates location samples against a POI.
+type CheckinRequest struct {
+	PoiID        string          `json:"poiId"`
+	Level        string          `json:"level"`
+	FenceRadiusM float64         `json:"radiusM"`
+	StaySec      int             `json:"staySec"`
+	FenceCenter  *FenceCenter    `json:"fenceCenter"`
+	Samples      []CheckinSample `json:"samples"`
+}
+
+// FenceCenter is the POI center in GCJ-02 (edge-facing camelCase).
+type FenceCenter struct {
+	Lat float64 `json:"lat"`
+	Lng float64 `json:"lng"`
+}
+
+type CheckinSample struct {
+	Lat       float64 `json:"lat"`
+	Lng       float64 `json:"lng"`
+	AccuracyM float64 `json:"accuracyM"`
+	SpeedKmh  float64 `json:"speedKmh"`
+	Tms       int64   `json:"tMs"`
+}
+
+// CheckinResponse is the engine's validation verdict.
+type CheckinResponse struct {
+	Valid          bool   `json:"valid"`
+	Reason         string `json:"reason"`
+	AccumulatedSec int    `json:"accumulated_sec"`
+}
+
+type GachaResponse struct {
+	PackType  string   `json:"pack_type"`
+	Seed      string   `json:"seed"`
+	Cards     []string `json:"cards"`
+	SsrStreak int      `json:"ssr_streak"`
+}
+
+type Client struct {
+	baseURL string
+	http    *http.Client
+}
+
+func New(baseURL string) *Client {
+	return &Client{
+		baseURL: baseURL,
+		http:    &http.Client{Timeout: 3 * time.Second},
+	}
+}
+
+// Health checks the engine liveness endpoint.
+func (c *Client) Health() error {
+	resp, err := c.http.Get(c.baseURL + "/healthz")
+	if err != nil {
+		return fmt.Errorf("engine health: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("engine health status %d", resp.StatusCode)
+	}
+	return nil
+}
+
+func (c *Client) Gacha(req GachaRequest) (*GachaResponse, error) {
+	body, err := json.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.http.Post(c.baseURL+"/gacha", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("engine: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("engine status %d: %s", resp.StatusCode, string(raw))
+	}
+	var out GachaResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Checkin validates check-in samples against the POI fence/stay rules.
+type engineCheckinSample struct {
+	Lat       float64 `json:"lat"`
+	Lng       float64 `json:"lng"`
+	AccuracyM float64 `json:"accuracy_m"`
+	SpeedKmh  float64 `json:"speed_kmh"`
+	Tms       int64   `json:"t_ms"`
+}
+
+type engineCheckinRequest struct {
+	PoiID        string                `json:"poi_id"`
+	Level        string                `json:"level"`
+	FenceRadiusM float64               `json:"fence_radius_m"`
+	StaySec      int                   `json:"stay_sec"`
+	FenceCenter  *engineFenceCenter    `json:"fence_center"`
+	Samples      []engineCheckinSample `json:"samples"`
+}
+
+type engineFenceCenter struct {
+	Lat float64 `json:"lat"`
+	Lng float64 `json:"lng"`
+}
+
+// Checkin validates check-in samples against the POI fence/stay rules.
+// Edge-facing fields are camelCase (openapi); the engine speaks snake_case,
+// so conversion happens here at the boundary.
+func (c *Client) Checkin(req CheckinRequest) (*CheckinResponse, error) {
+	fc := &engineFenceCenter{}
+	if req.FenceCenter != nil {
+		fc.Lat, fc.Lng = req.FenceCenter.Lat, req.FenceCenter.Lng
+	}
+	engineReq := engineCheckinRequest{
+		PoiID:        req.PoiID,
+		Level:        req.Level,
+		FenceRadiusM: req.FenceRadiusM,
+		StaySec:      req.StaySec,
+		FenceCenter:  fc,
+	}
+	for _, s := range req.Samples {
+		engineReq.Samples = append(engineReq.Samples, engineCheckinSample{
+			Lat: s.Lat, Lng: s.Lng, AccuracyM: s.AccuracyM, SpeedKmh: s.SpeedKmh, Tms: s.Tms,
+		})
+	}
+	body, err := json.Marshal(engineReq)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.http.Post(c.baseURL+"/checkin/validate", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("engine: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("engine status %d: %s", resp.StatusCode, string(raw))
+	}
+	var out CheckinResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

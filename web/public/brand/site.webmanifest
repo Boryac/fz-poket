@@ -1,0 +1,21 @@
+{
+  "name": "FZ Poket!",
+  "short_name": "FZ Poket",
+  "description": "福州文旅实景收集小游戏：到场、停留、扫描，获得专属卡包。",
+  "start_url": "/play/map",
+  "display": "standalone",
+  "background_color": "#F6F6F7",
+  "theme_color": "#F6F6F7",
+  "icons": [
+    {
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

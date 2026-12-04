@@ -1,0 +1,55 @@
+/* 四叶草圃样式：cz-clover-* 前缀，不动 global.css */
+.cz-clover-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  border: 2px solid var(--wood-line-soft);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  box-shadow: var(--shadow);
+}
+
+.cz-clover-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.cz-clover-count {
+  margin-left: auto;
+  color: var(--leaf-deep);
+  font-weight: 800;
+}
+
+.cz-clover-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-deep);
+  overflow: hidden;
+}
+
+.cz-clover-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--leaf-soft), var(--leaf));
+  transition: width 0.3s ease;
+}
+
+.cz-clover-sub,
+.cz-clover-owned {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.cz-clover-full {
+  margin: 0;
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+}

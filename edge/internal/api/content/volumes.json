@@ -1,0 +1,20 @@
+[
+  {
+    "id": "culture-axis",
+    "name": "文化中轴卷",
+    "cardCount": 24,
+    "reward": "动态全景卷轴 + 纪念海报"
+  },
+  {
+    "id": "min-river",
+    "name": "诗画闽江卷",
+    "cardCount": 20,
+    "reward": "动态全景卷轴 + 纪念海报"
+  },
+  {
+    "id": "seaside",
+    "name": "魅力海滨卷",
+    "cardCount": 16,
+    "reward": "动态全景卷轴 + 纪念海报"
+  }
+]

@@ -1,0 +1,51 @@
+@font-face {
+  font-family: 'Alibaba PuHuiTi 2';
+  src: url('/fonts/alibaba-puhuiti-2-85-bold.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alibaba PuHuiTi 2';
+  src: url('/fonts/alibaba-puhuiti-2-85-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alibaba PuHuiTi 2';
+  src: url('/fonts/alibaba-puhuiti-2-85-bold.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alimama ShuHeiTi';
+  src: url('/fonts/alimama-shuheiti-bold.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alimama ShuHeiTi';
+  src: url('/fonts/alimama-shuheiti-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Alimama ShuHeiTi';
+  src: url('/fonts/alimama-shuheiti-bold.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'YanShi FoXi Ti';
+  src: url('/fonts/yan-shi-fo-xi-ti.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

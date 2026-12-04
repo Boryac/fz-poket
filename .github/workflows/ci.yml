@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  engine:
+    name: engine (cargo test + clippy)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      # Windows runner 差异：edition 2024 需 rustup 稳定通道；Linux runner 自带 1.7x+，
+      # 这里显式 pin 1.99（与 Dockerfile rust:1.99-alpine 对齐），避免工具链漂移。
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.99.0
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+      - run: cargo test --workspace
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  edge:
+    name: edge (go vet + go test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: edge
+    steps:
+      - uses: actions/checkout@v4
+      # Windows runner 差异：go.mod 声明 go 1.27，Windows runner 自带 Go 可能低于此；
+      # 用 setup-go 显式装 1.27。Linux runner 通常已 ≥ 1.27，但显式更稳。
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache-dependency-path: edge/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+
+  web:
+    name: web (npm ci + tsc + eslint + vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # 仓库是 npm workspaces（web + caizong），安装与脚本都从根目录执行。
+      - run: npm ci
+      - run: npm --workspace web run check      # tsc -b && eslint . --max-warnings=0
+      - run: npm --workspace web run test       # vitest run（jsdom）
+
+  contract:
+    name: contract (tests/unit-contract)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      # 契约 job：概率公示与 odds.json 逐数一致、卡池上限、数值红线。
+      # W5 已交付 tests/unit-contract/odds-consistency.test.ts（Node 原生 runner）。
+      - run: node --test tests/unit-contract/*.test.ts
+
+  docker:
+    name: docker (edge + engine images)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build edge runtime
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runtime
+          push: false
+          tags: fzpoket-edge:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build engine runtime
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: engine-runtime
+          push: false
+          tags: fzpoket-engine:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

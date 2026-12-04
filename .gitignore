@@ -1,0 +1,34 @@
+node_modules/
+dist/
+server-dist/
+*.tsbuildinfo
+.research-columbina/
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.db-*
+target/
+.lan-bin/
+.lan-certs/
+.lan-logs/
+.integration-logs/
+.tmpbuild/
+.caizong-agents/
+.zcode/
+.DS_Store
+*.log
+coverage/
+playwright-report/
+test-results/
+
+# 原始素材/字体/本地构建产物：保留在磁盘，不纳入 Git 仓库
+fz-poket-assets/
+fz-poket-postcard-assets/
+FZ Poket 菜总素材包 v1/
+vendor/openpack/
+*.ttf
+*.blend1
+fzd.exe
+.tmp-seed-full.sql

@@ -1,0 +1,93 @@
+{
+  "configVersion": "2026-12-04.1",
+  "prdCardCount": 60,
+  "packs": {
+    "S": {
+      "name": "坊巷珍匣",
+      "countMin": 3,
+      "countMax": 5,
+      "weights": {
+        "N": 0.82,
+        "R": 0,
+        "SR": 0.12,
+        "SSR": 0.05,
+        "UR": 0.01
+      },
+      "guaranteedRPlus": true,
+      "pity10Ssr": true,
+      "note": "当前卡池无 R 卡，R 权重并入 N；UR 仅船政任务完成后 1%，未解锁时权重归入 SSR。"
+    },
+    "A": {
+      "name": "闽都匣",
+      "countMin": 2,
+      "countMax": 3,
+      "weights": {
+        "N": 0.88,
+        "R": 0,
+        "SR": 0.09,
+        "SSR": 0.03,
+        "UR": 0
+      },
+      "guaranteedRPlus": true,
+      "pity10Ssr": false,
+      "note": "当前卡池无 R 卡，R 权重并入 N。"
+    },
+    "B": {
+      "name": "榕城囊",
+      "countMin": 1,
+      "countMax": 2,
+      "weights": {
+        "N": 0.962,
+        "R": 0,
+        "SR": 0.038,
+        "SSR": 0,
+        "UR": 0
+      },
+      "guaranteedRPlus": false,
+      "pity10Ssr": false,
+      "note": "按 B 级稀有上限 SR 口径执行，不实现概率表 0.2% SSR 冲突项。"
+    }
+  },
+  "economy": {
+    "dustPerDuplicate": {
+      "N": 2,
+      "R": 6,
+      "SR": 20,
+      "SSR": 0,
+      "UR": 0
+    },
+    "dailyDecomposeLimit": 300,
+    "exchangeCost": 120,
+    "monthlyExchangeLimit": 2,
+    "ssrDuplicateGoesToSet": true
+  },
+  "limits": {
+    "fenceM": {
+      "S": 150,
+      "A": 300,
+      "B": 500
+    },
+    "staySec": {
+      "S": 900,
+      "A": 900,
+      "B": 900
+    },
+    "dailyPack": {
+      "S": 5,
+      "A": 8,
+      "B": 12
+    },
+    "siteDailyCap": 12,
+    "speedKmh": 15,
+    "accuracyMaxM": 65,
+    "stayRangeSec": {
+      "minSec": 900,
+      "maxSec": 2400
+    }
+  },
+  "currentPool": true,
+  "currentCardCount": 6,
+  "shop": {
+    "luckyCharmMultiplier": 1.3
+  }
+}

@@ -1,0 +1,69 @@
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useGameStore } from '@/store/useGameStore';
+import { IconDiamond } from '@/components/ui/Icons';
+import { NAV_ITEMS, isNavItemActive } from '@/components/ui/nav';
+
+export function DesktopNav() {
+  const { pathname } = useLocation();
+  const dust = useGameStore((s) => s.getDust());
+  const account = useGameStore((s) => s.account);
+  const initial = account?.authenticated ? account.username.slice(0, 1).toUpperCase() : '旅';
+
+  return (
+    <header className="hidden h-16 shrink-0 items-center gap-7 border-b border-[var(--line-200)] bg-[var(--surface-0)]/95 px-8 lg:flex xl:px-10">
+      <Link to="/play/map" className="flex shrink-0 items-baseline gap-2.5" aria-label="FZ Poket 首页">
+        <span className="font-display text-[19px] font-black tracking-[0.4px]">FZ POKET!</span>
+        <span className="text-[10px] font-semibold tracking-[1.5px]" style={{ color: 'var(--ink-300)' }}>
+          福州文旅集卡
+        </span>
+      </Link>
+
+      <nav className="flex h-full items-center gap-1" aria-label="主导航">
+        {NAV_ITEMS.map((item) => {
+          const forceActive = isNavItemActive(pathname, item.key);
+          return (
+            <NavLink
+              key={item.key}
+              to={item.to}
+              className={({ isActive }) => {
+                const active = forceActive || isActive;
+                return `relative flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-bold transition-colors ${
+                  active ? 'bg-[var(--ink-900)] text-white' : 'text-[var(--ink-500)] hover:bg-[var(--surface-50)] hover:text-[var(--ink-900)]'
+                }`;
+              }}
+            >
+              {({ isActive }) => {
+                const active = forceActive || isActive;
+                return (
+                  <>
+                    <item.Icon size={15} />
+                    <span>{item.label}</span>
+                    {active && <span className="absolute inset-x-3 -bottom-[13px] h-[2px] rounded-full bg-[var(--lime)]" />}
+                  </>
+                );
+              }}
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <Link
+          to="/play/exchange"
+          aria-label={`坊巷尘 ${dust}`}
+          className="flex h-9 items-center gap-1.5 rounded-full bg-[var(--surface-50)] px-3 text-[11px] font-bold transition-colors hover:bg-[var(--surface-100)]"
+        >
+          <IconDiamond size={12} className="text-[var(--gold)]" />
+          {dust}
+        </Link>
+        <Link
+          to="/play/settings"
+          aria-label="我的"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--ink-900)] font-display text-[13px] font-black text-white transition-transform hover:scale-105"
+        >
+          {initial}
+        </Link>
+      </div>
+    </header>
+  );
+}

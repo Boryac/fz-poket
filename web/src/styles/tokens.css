@@ -1,0 +1,27 @@
+:root {
+  --ink-900: #0A0A0B;
+  --ink-700: #1C1C1E;
+  --ink-500: #6B6B70;
+  --ink-300: #B9B9BE;
+  --surface-0: #FFFFFF;
+  --surface-50: #F6F6F7;
+  --surface-100: #EFEFF1;
+  --line-200: #E4E4E7;
+  --gold: #C9A227;
+  --teal: #0E7C74;
+  --violet: #7C5CBF;
+  --lime: #B8F135;
+  --lime-soft: #E2FBB0;
+  --danger: #B03A2E;
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-24: 24px;
+  --shadow-float: 0 10px 24px rgba(0, 0, 0, 0.16);
+  --shadow-panel: 0 16px 40px rgba(20, 30, 50, 0.08);
+  --font: 'Alibaba PuHuiTi 2', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-display: 'Alimama ShuHeiTi', 'Alibaba PuHuiTi 2', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-hand: 'YanShi FoXi Ti', 'STKaiti', 'KaiTi', serif;
+  --font-num: 'Alibaba PuHuiTi 2', Inter, ui-monospace, SFMono-Regular, Menlo, monospace;
+}

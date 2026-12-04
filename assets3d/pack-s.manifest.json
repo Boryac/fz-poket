@@ -1,0 +1,9 @@
+{
+  "file": "pack-s.glb",
+  "bytes": 143836,
+  "triangles": 35024,
+  "seal_node": "SealStrip",
+  "front_material": "PackFront",
+  "license": "original",
+  "max_bytes": 307200
+}

@@ -1,0 +1,313 @@
+openapi: 3.1.0
+info:
+  title: FZ Poket! API
+  version: 1.0.0
+  description: 全服务端权威：定种、保底、地理、经济全部由服务端裁决，客户端只做展示。
+servers:
+  - url: /api/v1
+paths:
+  /session:
+    post:
+      summary: 创建匿名玩家会话
+      responses:
+        '200':
+          description: 会话创建成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  playerId: { type: string }
+                  recoverySecret: { type: string, description: 恢复码 playerId.secret }
+                  mode: { type: string, enum: [real] }
+  /session/recover:
+    post:
+      summary: 用恢复码恢复会话
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                secret: { type: string }
+      responses:
+        '200': { description: 恢复成功 }
+        '404': { description: 恢复码无效 }
+  /bootstrap:
+    get:
+      summary: 玩家初始状态（卡包/卡/尘/保底/每日次数）
+      responses:
+        '200':
+          description: 初始状态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  playerId: { type: string }
+                  mode: { type: string, enum: [real] }
+                  configVersion: { type: string }
+                  csrfToken: { type: string }
+                  packs: { type: array, items: { type: object } }
+                  cards: { type: array, items: { type: object } }
+                  dust: { type: array, items: { type: object } }
+                  pity: { type: array, items: { type: object } }
+                  daily: { type: object, additionalProperties: { type: integer } }
+  /pois:
+    get:
+      summary: 点位列表（公开）
+      responses:
+        '200':
+          description: 点位列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pois:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        level: { type: string, enum: [S, A, B] }
+                        lat: { type: number }
+                        lng: { type: number }
+                        radiusM: { type: integer }
+                        staySec: { type: integer }
+                        dailyLimit: { type: integer }
+                        packType: { type: string, enum: [S, A, B] }
+                        theme: { type: string }
+                        needsScan: { type: boolean }
+                        volumeId: { type: string }
+  /checkins:
+    post:
+      summary: 开始打卡
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                poiId: { type: string }
+      responses:
+        '200':
+          description: 打卡开始
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  poi_id: { type: string }
+                  stay_sec: { type: integer, description: 本次随机停留目标秒数 }
+                  started_at: { type: integer, description: unix ms }
+  /checkins/{id}/complete:
+    post:
+      summary: 提交采样完成打卡（服务端 Rust 复算围栏/停留/速度）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                samples:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      lat: { type: number }
+                      lng: { type: number }
+                      accuracyM: { type: number }
+                      speedKmh: { type: number }
+                      tMs: { type: integer }
+      responses:
+        '200':
+          description: 打卡完成并发包
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid: { type: boolean }
+                  reason: { type: string }
+                  packId: { type: string, description: valid=true 时返回 }
+                  packType: { type: string }
+        '422':
+          description: 打卡无效
+  /packs/{id}/open:
+    post:
+      summary: 开包（幂等）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 包内卡牌
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  packId: { type: string }
+                  cards:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        cardDefId: { type: string }
+                        name: { type: string }
+                        rarity: { type: string, enum: [N, R, SR, SSR, UR] }
+                        isNew: { type: boolean }
+  /packs/{id}/settle:
+    post:
+      summary: 结算入库（幂等）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 结算结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  settled: { type: boolean }
+                  newCards: { type: integer }
+                  duplicates: { type: integer }
+                  dustEarned: { type: integer }
+  /cards/{id}/dust:
+    post:
+      summary: 分解单张重复卡
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: 分解结果 }
+  /exchange:
+    post:
+      summary: 120 尘兑换 SR
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                targetCardId: { type: string }
+                poiId: { type: string }
+      responses:
+        '200': { description: 兑换成功 }
+        '422': { description: 尘不足/已拥有/月限 }
+  /shop:
+    get:
+      summary: 商店商品与库存
+      responses:
+        '200':
+          description: 商品、持有数量与坊巷尘余额
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  configVersion: { type: string }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        description: { type: string }
+                        price: { type: integer }
+                        icon: { type: string }
+                  inventory:
+                    type: object
+                    additionalProperties: { type: integer }
+                  dust: { type: integer }
+  /shop/purchase:
+    post:
+      summary: 用坊巷尘购买一次性道具
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemId]
+              properties:
+                itemId: { type: string }
+      responses:
+        '200': { description: 购买成功，返回库存与余额 }
+        '409': { description: 坊巷尘不足 }
+  /collection:
+    get:
+      summary: 图鉴（三卷进度 + 已拥有卡 + 套装）
+      responses:
+        '200': { description: 图鉴数据 }
+  /records:
+    get:
+      summary: 打卡与开包历史
+      responses:
+        '200': { description: 历史 }
+  /leaderboard:
+    get:
+      summary: 周榜（按本周开包数）
+      parameters:
+        - name: week
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: 排行榜 }
+  /odds:
+    get:
+      summary: 概率公示（与 shared/odds.json 同源）
+      responses:
+        '200':
+          description: 概率表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OddsConfig'
+components:
+  schemas:
+    OddsConfig:
+      type: object
+      properties:
+        configVersion: { type: string }
+        currentPool: { type: boolean }
+        currentCardCount: { type: integer }
+        packs:
+          type: object
+          properties:
+            S:
+              type: object
+              properties:
+                name: { type: string }
+                weights:
+                  type: object
+                  properties:
+                    N: { type: number }
+                    R: { type: number }
+                    SR: { type: number }
+                    SSR: { type: number }
+                    UR: { type: number }
+                guaranteedRPlus: { type: boolean }
+                pity10Ssr: { type: boolean }
+    Error:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }

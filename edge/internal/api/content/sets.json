@@ -1,0 +1,29 @@
+[
+  {
+    "id": "set-fangxiang",
+    "name": "坊巷双璧",
+    "cardIds": [
+      "card-sr-01",
+      "card-sr-03"
+    ],
+    "reward": "坊巷双璧称号 + 图鉴特效"
+  },
+  {
+    "id": "set-minwei",
+    "name": "闽味双绝",
+    "cardIds": [
+      "card-n-01",
+      "card-n-02"
+    ],
+    "reward": "闽味双绝称号"
+  },
+  {
+    "id": "set-mindu",
+    "name": "闽都珍艺",
+    "cardIds": [
+      "card-ssr-02",
+      "card-ur-02-chuanzheng"
+    ],
+    "reward": "闽都珍艺称号 + 流光图鉴特效"
+  }
+]
