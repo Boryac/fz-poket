@@ -1,0 +1,76 @@
+/* 称号模块样式：复用 global.css 成就行视觉语言（圆角卡片 / 木色描边 / 解锁提亮）。 */
+.cz-titles-panel {
+  padding: 10px 0 4px;
+  border-top: 1.5px dashed var(--wood-line-soft);
+}
+
+.cz-titles-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 2px;
+  color: var(--wood-line);
+}
+
+.cz-titles-panel-head b { font-size: 14px; }
+
+.cz-titles-manage {
+  margin-left: auto;
+  padding: 5px 12px;
+  border: 1.5px solid var(--wood-line);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--wood-line);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cz-titles-manage:hover { background: var(--leaf-soft); }
+
+.cz-titles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.cz-titles-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 12px;
+  background: rgba(255, 253, 242, 0.55);
+  opacity: 0.58;
+}
+
+.cz-titles-row.unlocked { opacity: 1; background: rgba(255, 249, 219, 0.92); }
+.cz-titles-row.equipped { border-color: var(--wood-line); box-shadow: var(--shadow); }
+
+.cz-titles-name b { font-size: 13px; color: var(--wood-line); }
+.cz-titles-name small { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-soft); }
+.cz-titles-cond { font-style: normal; }
+.cz-titles-grow { color: #9b7434; }
+
+.cz-titles-effect {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.cz-titles-toggle {
+  justify-self: end;
+  padding: 5px 12px;
+  border: 1.5px solid var(--wood-line);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--wood-line);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cz-titles-toggle:hover { background: var(--leaf-soft); }
+.cz-titles-row.equipped .cz-titles-toggle { background: var(--wood-line); color: var(--paper-2); }

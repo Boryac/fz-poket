@@ -1,0 +1,18 @@
+# FZ Poket! Caddy 站点模板
+# - 默认（FZ_SITE 未设置）：监听 :80，HTTP 直连，适合本地/内网预览
+# - 生产：在根目录 .env 设置 FZ_SITE=你的域名，Caddy 自动签发 HTTPS
+# - ACME_EMAIL 可选，填写后会作为 Let's Encrypt 账户联系方式（当前模板不强制）
+
+{$FZ_SITE::80} {
+	reverse_proxy edge:8080 {
+		# Caddy 会自动补充 X-Forwarded-For / X-Forwarded-Proto / X-Forwarded-Host
+	}
+	encode zstd gzip
+
+	# edge 已输出 CSP / nosniff / X-Frame-Options / Permissions-Policy，
+	# 网关只补 HSTS（HTTP 下浏览器会忽略）。
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}

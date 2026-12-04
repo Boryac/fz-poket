@@ -1,0 +1,27 @@
+# 构建上下文排除清单：只减少上传体积，不影响 Dockerfile 的 COPY 路径。
+# 源素材不进镜像：fz-poket-assets/（PNG 原图）由 scripts/optimize-assets.mjs
+# 预编译为 webp 后 COPY web/public/assets 进镜像。
+
+node_modules/
+dist/
+data/
+target/
+.git/
+.gitignore
+.zcode/
+vendor/
+fz-poket-assets/
+3d/
+ui/
+docs/
+deploy/
+*.log
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+.env
+.env.*
+!.env.example
+*.db
+*.db-*

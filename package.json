@@ -1,0 +1,36 @@
+{
+  "name": "fz-poket",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "web",
+    "caizong"
+  ],
+  "scripts": {
+    "dev": "npm --workspace web run dev",
+    "build": "npm --workspace web run build",
+    "check": "npm --workspace web run check",
+    "test": "npm --workspace web run test",
+    "dev:caizong": "npm --workspace caizong run dev",
+    "build:caizong": "npm --workspace caizong run build",
+    "test:caizong": "npm --workspace caizong run test",
+    "assets:postcard": "node scripts/prepare-postcard-assets.mjs",
+    "assets:special": "node scripts/prepare-special-postcard-assets.mjs",
+    "audio:assets": "node scripts/audio-assets.mjs",
+    "assets": "node scripts/optimize-assets.mjs",
+    "brand": "node scripts/brand.mjs",
+    "fonts": "node scripts/build-fonts.mjs",
+    "glb": "node scripts/make-placeholder-glb.mjs",
+    "e2e": "playwright test --config tests/e2e/playwright.config.ts",
+    "lan": "node scripts/serve-lan.mjs",
+    "lan:https": "node scripts/serve-lan.mjs --https",
+    "serve": "go run ./edge/cmd/fzd",
+    "engine": "cargo run --release -p fz-service",
+    "asset-check": "cargo run --manifest-path engine/Cargo.toml --release -p fz-asset -- check assets3d/pack-s.glb assets3d/pack-s.manifest.json",
+    "assets:caizong-v1": "node scripts/prepare-caizong-v1-assets.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "sharp": "^0.35.6"
+  }
+}

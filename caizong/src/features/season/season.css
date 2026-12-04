@@ -1,0 +1,21 @@
+/* 季节天气特性样式：cz-season-* 前缀，不动 global.css */
+.cz-season-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--wood-line-soft);
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cz-season-chip-season {
+  color: var(--leaf-deep);
+}
+
+.cz-season-chip-weather {
+  color: var(--ink-soft);
+}

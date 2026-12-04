@@ -1,0 +1,288 @@
+/* 集章护照 + 月度回顾（cz-collection-*） */
+
+/* ---------------- 集章护照：图鉴插槽面板 ---------------- */
+.cz-collection-passport-panel {
+  margin: 10px 16px 0;
+  padding: 12px 14px 13px;
+  border: 3px solid var(--wood-line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 rgba(107, 74, 42, 0.22);
+}
+
+.cz-collection-passport-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--wood-line);
+}
+
+.cz-collection-passport-panel-head b {
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.cz-collection-passport-panel-nums {
+  display: flex;
+  gap: 16px;
+  margin: 9px 0 11px;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.cz-collection-passport-panel-nums em {
+  font-style: normal;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--ink);
+  margin-right: 3px;
+}
+
+/* ---------------- 集章护照 Sheet ---------------- */
+.cz-collection-passport-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.cz-collection-passport-progress b {
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.cz-collection-passport-progress span {
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.cz-collection-passport-track {
+  flex: 1;
+  height: 8px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 99px;
+  background: #ece3c8;
+  overflow: hidden;
+}
+
+.cz-collection-passport-track span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #9fcd5b, #7fae3e);
+  transition: width 0.35s ease;
+}
+
+.cz-collection-passport-banner {
+  margin: 10px 0 12px;
+  padding: 8px 11px;
+  border: 2px solid var(--gold);
+  border-radius: 11px;
+  background: #fff8dd;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #8a6a1f;
+  text-align: center;
+}
+
+.cz-collection-stamp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.cz-collection-stamp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px 6px 10px;
+  border: 2px solid var(--wood-line);
+  border-radius: 13px;
+  background: var(--paper-2);
+  box-shadow: 0 2px 0 rgba(107, 74, 42, 0.16);
+  text-align: center;
+}
+
+.cz-collection-stamp-card.locked {
+  border-style: dashed;
+  border-color: var(--wood-line-soft);
+  background: rgba(255, 253, 242, 0.55);
+  color: var(--ink-faint);
+}
+
+.cz-collection-stamp-mark {
+  color: #b5533c;
+}
+
+.cz-collection-stamp-silhouette {
+  color: var(--ink-faint);
+  opacity: 0.55;
+}
+
+.cz-collection-stamp-name {
+  font-size: 12.5px;
+  font-family: var(--font-display);
+}
+
+.cz-collection-stamp-meta {
+  font-size: 9.5px;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+.cz-collection-stamp-tier {
+  font-size: 9px;
+  color: var(--ink-faint);
+}
+
+.cz-collection-hint {
+  margin: 10px 2px 0;
+  font-size: 11px;
+  color: var(--ink-faint);
+  line-height: 1.5;
+}
+
+/* ---------------- 月度回顾：图鉴插槽面板 ---------------- */
+.cz-collection-review-panel {
+  margin: 10px 16px 0;
+  padding: 12px 14px 13px;
+  border: 3px solid var(--wood-line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 rgba(107, 74, 42, 0.22);
+}
+
+.cz-collection-review-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--wood-line);
+}
+
+.cz-collection-review-panel-head b {
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.cz-collection-review-panel-nums {
+  display: flex;
+  gap: 16px;
+  margin: 9px 0 11px;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.cz-collection-review-panel-nums em {
+  font-style: normal;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--ink);
+  margin-right: 3px;
+}
+
+/* ---------------- 月度回顾 Sheet ---------------- */
+.cz-collection-review-months {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.cz-collection-month-chip {
+  padding: 5px 11px 6px;
+  border: 2px solid var(--wood-line-soft);
+  border-radius: 999px;
+  background: var(--paper-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.cz-collection-month-chip.active {
+  border-color: var(--leaf-deep);
+  background: #f8ffea;
+  color: var(--leaf-deep);
+  box-shadow: 0 0 0 2px rgba(143, 191, 77, 0.25);
+}
+
+.cz-collection-review-nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cz-collection-review-num {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px 9px;
+  border: 2px solid var(--wood-line);
+  border-radius: 13px;
+  background: var(--paper-2);
+  box-shadow: 0 2px 0 rgba(107, 74, 42, 0.16);
+}
+
+.cz-collection-review-num span {
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.cz-collection-review-num b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.cz-collection-review-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.cz-collection-review-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: 2px solid var(--wood-line-soft);
+  border-radius: 11px;
+  background: rgba(255, 253, 242, 0.8);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.cz-collection-review-row b {
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.cz-collection-review-share {
+  margin-bottom: 14px;
+}
+
+.cz-collection-review-share-text {
+  margin: 0 2px 9px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--wood-line-soft);
+  border-radius: 11px;
+  background: rgba(255, 253, 242, 0.72);
+  font-family: var(--font-hand);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.btn.done {
+  opacity: 0.75;
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 4/3) {
+  .cz-collection-stamp-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cz-collection-review-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 560px; }
+}

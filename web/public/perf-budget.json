@@ -1,0 +1,40 @@
+{
+  "name": "fz-poket-perf-budget",
+  "version": "1.0.0",
+  "updated": "2026-12-03",
+  "budgets": {
+    "frontend": {
+      "firstScreenJS_gzip_kb": 350,
+      "note": "web/dist/assets/index-*.js gzip 后体积，由 scripts/perf/check-bundle.mjs 校验"
+    },
+    "coldStartMs": 3000,
+    "threeDFps": 50,
+    "packOpenLatencyMs": 50
+  },
+  "assets": {
+    "glb": {
+      "dir": "web/public/assets3d",
+      "pattern": "**/*.glb",
+      "singleFile_kb": 300,
+      "total_mb": 1,
+      "check": "scripts/perf/asset-budget.mjs"
+    },
+    "webp": {
+      "dir": "web/public/assets",
+      "pattern": "**/*.webp",
+      "singleImage_kb": 150,
+      "check": "scripts/perf/asset-budget.mjs"
+    }
+  },
+  "api": {
+    "read_p95_ms": 300,
+    "write_p95_ms": 500,
+    "error_rate": 0.01,
+    "loadTest": "scripts/load/k6.js"
+  },
+  "checks": [
+    "node scripts/perf/asset-budget.mjs",
+    "node scripts/perf/check-bundle.mjs",
+    "node scripts/perf/lighthouse-audit.mjs"
+  ]
+}

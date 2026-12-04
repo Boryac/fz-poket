@@ -1,0 +1,27 @@
+{
+  "configVersion": "2026-12-04.1",
+  "items": [
+    {
+      "id": "lucky-charm",
+      "name": "幸运符",
+      "description": "下一包 SR / SSR / UR 概率小幅提升，生成下一包时自动消耗。",
+      "price": 60,
+      "effect": {
+        "type": "luckBoost",
+        "multiplier": 1.3
+      },
+      "icon": "charm"
+    },
+    {
+      "id": "treasure-charm",
+      "name": "聚宝符",
+      "description": "下一包重复卡分解获得的坊巷尘 +50%，生成下一包时自动消耗。",
+      "price": 40,
+      "effect": {
+        "type": "dustBonus",
+        "dustBonusPct": 50
+      },
+      "icon": "treasure"
+    }
+  ]
+}

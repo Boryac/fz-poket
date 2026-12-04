@@ -1,0 +1,208 @@
+/* 福签模块样式：cz-lottery-* 前缀，复用全局设计变量。 */
+
+.cz-lottery {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 2px 2px 6px;
+}
+
+/* 头部：签券 / 金签 / 保底 */
+.cz-lottery-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cz-lottery-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 2px solid var(--wood-line);
+  border-radius: 99px;
+  background: var(--paper-2);
+  box-shadow: 0 2px 0 rgba(107, 74, 42, 0.2);
+  color: var(--ink);
+}
+
+.cz-lottery-chip b { font-size: 14px; }
+.cz-lottery-chip small { font-size: 10px; color: var(--ink-faint); }
+
+.cz-lottery-chip-gold {
+  border-color: var(--gold);
+  color: #8a6413;
+  background: #fdf3d8;
+}
+
+.cz-lottery-pity {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+.cz-lottery-pity b { color: var(--leaf-deep); }
+
+/* 抽签按钮 */
+.cz-lottery-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+/* 结果列表 */
+.cz-lottery-result {
+  border: 2px solid var(--wood-line-soft);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  padding: 10px 12px 12px;
+}
+
+.cz-lottery-loot {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cz-lottery-loot-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.cz-lottery-loot-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(127, 162, 77, 0.14);
+  color: var(--leaf-deep);
+  flex: none;
+}
+
+.cz-lottery-loot-item.rare {
+  color: #8a6413;
+  font-weight: 700;
+}
+
+.cz-lottery-loot-item.rare .cz-lottery-loot-icon {
+  background: rgba(217, 164, 65, 0.18);
+  color: #a87b1c;
+}
+
+.cz-lottery-loot-tag {
+  margin-left: auto;
+  font-size: 10px;
+  font-style: normal;
+  padding: 1px 7px;
+  border-radius: 99px;
+  border: 1.5px solid var(--gold);
+  color: #8a6413;
+}
+
+/* 签文收藏格 */
+.cz-lottery-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.cz-lottery-cell {
+  min-height: 58px;
+  border: 2px solid var(--wood-line-soft);
+  border-radius: 11px;
+  background: var(--paper-2);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  color: var(--ink-faint);
+}
+
+.cz-lottery-cell.owned {
+  border-color: var(--wood-line);
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.cz-lottery-cell.owned b { font-size: 12px; line-height: 1.2; }
+.cz-lottery-cell.owned small { font-size: 9.5px; color: var(--ink-faint); }
+
+.cz-lottery-cell:not(.owned) svg { opacity: 0.32; }
+
+/* 金签兑换 */
+.cz-lottery-redeem-hint {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.cz-lottery-redeem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.cz-lottery-redeem-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 11px;
+  background: rgba(255, 253, 242, 0.72);
+}
+
+.cz-lottery-redeem-name { font-size: 13px; color: var(--ink); }
+
+/* 背包插槽面板 */
+.cz-lottery-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--wood-line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  box-shadow: var(--shadow);
+}
+
+.cz-lottery-chips {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.cz-lottery-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 2px solid var(--leaf-deep);
+  border-radius: 11px;
+  background: var(--leaf-soft);
+  color: var(--leaf-deep);
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: 0 2.5px 0 rgba(94, 132, 52, 0.28);
+  cursor: pointer;
+  flex: none;
+}
+
+.cz-lottery-go:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}

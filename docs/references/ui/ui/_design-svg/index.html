@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>FZ Poket! · 三屏设计稿</title>
+<style>
+  :root { --ink:#0A0A0B; --muted:#6B6B70; --line:#E4E4E7; --bg:#F6F6F7; --gold:#C9A227; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family:'Noto Sans SC','Microsoft YaHei','PingFang SC',system-ui,sans-serif; }
+  header { padding:28px 40px 8px; }
+  h1 { margin:0 0 6px; font-size:22px; letter-spacing:.5px; }
+  .sub { color:var(--muted); font-size:13px; line-height:1.7; }
+  .flow { display:flex; align-items:center; gap:10px; padding:14px 40px 0; font-size:12px; color:var(--muted); flex-wrap:wrap; }
+  .flow b { color:var(--ink); font-weight:700; }
+  .arrow { color:var(--gold); font-weight:700; }
+  .board { display:flex; gap:48px; padding:24px 40px 56px; overflow-x:auto; align-items:flex-start; }
+  .phone { flex:0 0 auto; width:393px; }
+  .cap { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .cap .n { font-size:13px; font-weight:700; }
+  .cap .d { font-size:11px; color:var(--muted); }
+  .frame { width:393px; height:852px; border-radius:34px; overflow:hidden; background:#fff;
+           box-shadow:0 18px 48px rgba(0,0,0,.12); border:1px solid var(--line); }
+  .frame img { display:block; width:100%; height:100%; }
+  footer { padding:0 40px 40px; color:var(--muted); font-size:11px; line-height:1.8; }
+  code { background:#fff; border:1px solid var(--line); border-radius:4px; padding:1px 5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FZ Poket! · 三屏设计稿</h1>
+  <div class="sub">393×852 · 黑白极简 · 文案与数值按 PRD V1.0（Kiss / 到场获得卡包 / 无付费抽卡）<br/>
+  可直接编辑的源文件：<code>A1-open.svg</code> <code>A2-torn.svg</code> <code>B-map.svg</code> <code>C-route.svg</code></div>
+</header>
+
+<div class="flow">
+  <b>地图</b> 发现点位 <span class="arrow">→</span>
+  <b>路线</b> 选出行方式 <span class="arrow">→</span>
+  <b>开包</b> 撕开 <span class="arrow">→</span>
+  <b>已撕开</b> 逐张翻卡
+</div>
+
+<div class="board">
+  <div class="phone">
+    <div class="cap"><span class="n">B · 地图</span><span class="d">P-02 地图首页</span></div>
+    <div class="frame"><img src="B-map.svg" alt="地图页" /></div>
+  </div>
+  <div class="phone">
+    <div class="cap"><span class="n">C · 路线</span><span class="d">P-02 路线态</span></div>
+    <div class="frame"><img src="C-route.svg" alt="路线页" /></div>
+  </div>
+  <div class="phone">
+    <div class="cap"><span class="n">A1 · 开包</span><span class="d">P-05 / P-06 入口</span></div>
+    <div class="frame"><img src="A1-open.svg" alt="开包页" /></div>
+  </div>
+  <div class="phone">
+    <div class="cap"><span class="n">A2 · 已撕开</span><span class="d">P-06 撕开态</span></div>
+    <div class="frame"><img src="A2-torn.svg" alt="已撕开" /></div>
+  </div>
+</div>
+
+<footer>
+  占位说明：卡包为 3D（GLB / Three.js）占位；地图为 OSM 瓦片灰度底图（Leaflet 接入）；线路号 / 票价 / 距离为设计占位，接路由 API 后替换。<br/>
+  设计令牌见 <code>tokens.json</code>。
+</footer>
+</body>
+</html>

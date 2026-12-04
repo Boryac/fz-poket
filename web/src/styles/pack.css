@@ -1,0 +1,370 @@
+/* pack.css — openpack 撕包阶段样式（移植自 vendor/openpack/index.html 的 pack 相关块）。
+   适配：容器 #pack-stage、卡包宽度变量、gloss 遮罩指向本项目剪影。 */
+
+#pack-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  touch-action: none; /* 撕开手势不滚动页面 */
+  z-index: 2;
+  --tell: #ffd49e;
+  --idle-heat: 0;
+  transition: transform 0.7s cubic-bezier(0.45, 0, 0.7, 0.45), opacity 0.6s cubic-bezier(0.45, 0, 0.7, 0.45);
+}
+body.revealing #pack-stage {
+  pointer-events: none;
+  transform: translate(var(--exit-x, 0px), var(--exit-y, 0px)) rotate(var(--exit-rot, 0deg));
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.pack-wrap {
+  position: relative;
+  display: inline-block;
+  animation: float 5s ease-in-out infinite;
+  will-change: transform;
+  isolation: isolate;
+}
+.pack-light {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: -1;
+  transition: transform 0.7s cubic-bezier(0.45, 0, 0.7, 0.45);
+}
+body.revealing .pack-light {
+  transform: translate(calc(var(--exit-x, 0px) * -1), calc(var(--exit-y, 0px) * -1));
+}
+.pack {
+  display: block;
+  width: var(--pack-w, 252px);
+  height: auto;
+  overflow: visible;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  filter:
+    drop-shadow(0 26px 52px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 0 13px rgba(255, 210, 156, 0.22));
+  animation: rim 4.6s ease-in-out infinite;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.pack.ready { opacity: 1; }
+.pack image { -webkit-user-drag: none; pointer-events: none; }
+
+.pack-glow {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 134%; height: 122%;
+  transform: translate(-50%, -50%) scale(1);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--tell, #ffd49e) 80%, #fff) 0%,
+    var(--tell, #ffb877) 34%,
+    transparent 72%);
+  filter: blur(16px);
+  mix-blend-mode: screen;
+}
+.pack.ready ~ .pack-glow { animation: heartbeat 4.6s ease-in-out infinite; }
+@keyframes heartbeat {
+  0%        { opacity: calc(var(--idle-heat, 0) * 0.5);  transform: translate(-50%, -50%) scale(1); }
+  14%       { opacity: calc(var(--idle-heat, 0) * 0.85); transform: translate(-50%, -50%) scale(1.06); }
+  28%       { opacity: calc(var(--idle-heat, 0) * 0.6);  transform: translate(-50%, -50%) scale(1.02); }
+  46%       { opacity: calc(var(--idle-heat, 0) * 0.78); transform: translate(-50%, -50%) scale(1.05); }
+  70%, 100% { opacity: calc(var(--idle-heat, 0) * 0.5);  transform: translate(-50%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pack.ready ~ .pack-glow { animation: none; opacity: calc(var(--idle-heat, 0) * 0.6); }
+}
+#pack-stage.chase .pack.ready ~ .pack-glow { animation-duration: 3.1s; }
+#pack-stage.chase .pack.ready ~ .crimp-streak .cs-beam { animation-duration: 1.9s; }
+
+.tear-guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  z-index: 2;
+}
+.pack-wrap.guide .tear-guide { opacity: 1; }
+.pack-wrap.tearing .tear-guide,
+.pack-wrap.opening .tear-guide { opacity: 0; }
+.tg-line {
+  position: absolute;
+  left: 50%; top: 12%;
+  width: 3px; height: 70%;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  background: repeating-linear-gradient(to bottom,
+    rgba(255, 240, 215, 0.6) 0 6px, transparent 6px 13px);
+  opacity: 0.7;
+}
+.tg-dot {
+  position: absolute;
+  left: 50%; top: 12%;
+  width: 16px; height: 16px;
+  margin-left: -8px; margin-top: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 222, 150, 0.95) 42%, transparent 72%);
+  box-shadow: 0 0 16px 5px rgba(255, 210, 150, 0.7);
+  animation: tg-travel 2.4s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+@keyframes tg-travel {
+  0%   { top: 12%; opacity: 0; transform: scale(0.6); }
+  12%  { opacity: 1; transform: scale(1); }
+  55%  { top: 82%; opacity: 1; transform: scale(1); }
+  72%  { top: 82%; opacity: 0; transform: scale(0.9); }
+  100% { top: 82%; opacity: 0; transform: scale(0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tg-dot { animation: none; opacity: 0.85; top: 32%; }
+}
+
+.pack-cut {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.gap-glow-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: screen;
+}
+.pack-wrap.tearing .pack,
+.pack-wrap.tearing .pack-sheen,
+.pack-wrap.tearing .pack-glow,
+.pack-wrap.tearing .crimp-streak .cs-beam { animation-play-state: paused; }
+.pack-wrap.opening .pack { animation: none; filter: none; }
+
+.tear-zone {
+  fill: color-mix(in srgb, var(--accent, #6ea8fe) 18%, transparent);
+  stroke: var(--accent, #6ea8fe);
+  stroke-width: 1.5;
+  stroke-dasharray: 7 5;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+body.show-tear-zone .tear-zone { opacity: 1; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(-6px) rotate(-0.4deg); }
+  50% { transform: translateY(6px) rotate(0.4deg); }
+}
+@keyframes rim {
+  0%, 100% { filter: drop-shadow(0 26px 52px rgba(0,0,0,.6)) drop-shadow(0 0 10px rgba(255,212,158,.15)); }
+  50%      { filter: drop-shadow(0 26px 52px rgba(0,0,0,.6)) drop-shadow(0 0 19px rgba(255,216,166,.32)); }
+}
+.pack-sheen { opacity: 0; pointer-events: none; animation: sheen 5.4s ease-in-out infinite; }
+@keyframes sheen {
+  0%   { transform: translateX(-170px); opacity: 0; }
+  8%   { opacity: 1; }
+  30%  { transform: translateX(330px); opacity: 1; }
+  40%  { opacity: 0; }
+  100% { transform: translateX(330px); opacity: 0; }
+}
+
+.pack-gloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 40%),
+    rgba(255, 255, 255, 0.34), rgba(255, 246, 224, 0.08) 28%, transparent 52%);
+  mix-blend-mode: screen;
+  -webkit-mask: url("/assets/packs/pack-s-gloss.webp") center / 100% 100% no-repeat;
+  mask: url("/assets/packs/pack-s-gloss.webp") center / 100% 100% no-repeat;
+}
+.pack-wrap.glossing .pack-gloss { opacity: 1; }
+.pack-wrap.tearing .pack-gloss,
+.pack-wrap.opening .pack-gloss { opacity: 0; }
+
+.spark-layer {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 10%;
+  pointer-events: none;
+}
+.spark {
+  position: absolute;
+  bottom: 0;
+  width: 2.5px;
+  height: 140%;
+  border-radius: 2px;
+  background: linear-gradient(#fff, rgba(255, 180, 110, 0));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--tell, #ffa050) calc(var(--idle-heat, 0) * 75%), rgba(255, 160, 80, 0.9));
+  transform-origin: bottom center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.crimp-streak {
+  position: absolute;
+  top: 10%;
+  transform: translateY(-50%);
+  left: 0; width: 100%;
+  height: 24px;
+  pointer-events: none;
+  opacity: 0;
+  overflow: visible;
+  transition: opacity 0.35s ease;
+}
+.pack.ready ~ .crimp-streak { opacity: 1; }
+.pack-wrap.tearing .crimp-streak { opacity: 0; }
+.cs-base, .cs-beam { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.cs-base { stroke: rgba(255, 205, 150, 0.5); stroke-width: 9; }
+.cs-beam {
+  stroke: #fff; stroke-width: 9;
+  stroke-dasharray: 15 200;
+  filter: drop-shadow(0 0 6px rgba(255, 175, 90, 0.95)) drop-shadow(0 0 2px #fff);
+}
+.pack.ready ~ .crimp-streak .cs-beam { animation: csbeam 2.8s ease-in-out infinite alternate; }
+@keyframes csbeam {
+  0%   { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -85; }
+}
+
+.pack-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 揭示扇形入场（PackReveal haul） */
+@keyframes haul-in {
+  from { opacity: 0; translate: 0 24px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+.haul-card { animation: haul-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .haul-card { animation: none; }
+}
+/* ---------- card flip / rare inspect (requirement 9) ---------- */
+.pack-flip-scene { perspective: 1200px; }
+.pack-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.66s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: transform;
+}
+.pack-flip-inner.is-flipped { transform: rotateY(180deg); }
+.pack-flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.pack-flip-front { transform: rotateY(180deg); }
+.pack-flip-back { transform: rotateY(0deg); }
+
+.rare-flash {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  animation: rare-flash-in 0.75s ease-out both;
+}
+.rare-flash-SR { background: radial-gradient(58% 55% at 50% 44%, rgba(14, 124, 116, 0.55), transparent 72%); }
+.rare-flash-SSR { background: radial-gradient(58% 55% at 50% 44%, rgba(255, 214, 120, 0.75), transparent 72%); }
+.rare-flash-UR { background: radial-gradient(58% 55% at 50% 44%, rgba(124, 92, 191, 0.8), transparent 72%); }
+@keyframes rare-flash-in {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.rare-rays {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 760px;
+  height: 760px;
+  margin: -380px 0 0 -380px;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  animation: rare-spin 1.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.55) 0deg 3deg,
+    transparent 3deg 13deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9), transparent 68%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9), transparent 68%);
+}
+@keyframes rare-spin {
+  0% { opacity: 0; transform: rotate(-28deg) scale(0.6); }
+  35% { opacity: 0.8; }
+  100% { opacity: 0; transform: rotate(22deg) scale(1.08); }
+}
+.rare-stamp {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  transform: translate(-50%, -50%);
+  font: 900 54px/1 var(--font-display);
+  letter-spacing: 4px;
+  color: #fff;
+  text-shadow: 0 0 24px rgba(255, 255, 255, 0.9), 0 6px 26px rgba(0, 0, 0, 0.3);
+  animation: rare-stamp-in 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rare-stamp-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(0.96); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+
+.inspect-stage { perspective: 1200px; min-height: 420px; }
+.inspect-card {
+  width: min(78vw, 300px);
+  aspect-ratio: 501 / 695;
+  transform-style: preserve-3d;
+}
+.inspect-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 620px;
+  height: 620px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 62%);
+  filter: blur(2px);
+  animation: inspect-breathe 3.4s ease-in-out infinite;
+}
+@keyframes inspect-breathe {
+  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.94); }
+  50% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.05); }
+}
+.inspect-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.55) 48%, rgba(140, 200, 255, 0.25) 55%, transparent 70%);
+  transform: translateX(-130%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: inspect-shine 2.8s ease-in-out infinite;
+}
+@keyframes inspect-shine {
+  0%, 45% { transform: translateX(-130%); }
+  70%, 100% { transform: translateX(130%); }
+}

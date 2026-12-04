@@ -1,0 +1,498 @@
+/* home 模块样式：明信片墙 + 菜总心情，cz-home-* 前缀，不动 global.css */
+
+/* ---- 场景层：明信片墙相框 ---- */
+.cz-home-wall-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cz-home-frame {
+  position: absolute;
+  z-index: 4;
+  pointer-events: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cz-home-frame-img {
+  display: block;
+  padding: 3px 3px 6px;
+  border: 2px solid var(--wood-line);
+  border-radius: 8px;
+  background: linear-gradient(#d8b57e, #c69d61);
+  box-shadow: 0 3px 0 rgba(107, 74, 42, 0.24);
+  transition: transform 0.18s ease;
+}
+
+.cz-home-frame-img::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--wood-line);
+  border-radius: 50%;
+  background: var(--paper-2);
+  transform: translateX(-50%);
+}
+
+.cz-home-frame img {
+  display: block;
+  width: 62px;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #efe7cc;
+}
+
+.cz-home-frame:hover .cz-home-frame-img {
+  transform: translateY(-2px) rotate(-1deg);
+}
+
+/* ---- 场景层：菜总心情气泡 ---- */
+.cz-home-bubble {
+  position: absolute;
+  z-index: 6;
+  left: var(--char-x, 50%);
+  top: calc(var(--char-y, 72%) - 14%);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px 6px;
+  border: 2px solid var(--wood-line);
+  border-radius: 999px;
+  background: var(--paper-2);
+  box-shadow: 0 3px 0 rgba(107, 74, 42, 0.22);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+
+.cz-home-bubble:hover {
+  transform: translateX(-50%) translateY(-2px);
+}
+
+@media (min-aspect-ratio: 4/3) {
+  .cz-home-bubble { padding: 4px 9px 5px; font-size: 11px; }
+}
+
+.cz-home-bubble-value {
+  color: var(--leaf-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 明信片墙 Sheet ---- */
+.cz-home-wall {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cz-home-wall-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 6px 14px 12px;
+}
+
+.cz-home-wall-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.cz-home-wall-thumb {
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+
+.cz-home-wall-thumb:hover {
+  transform: translateY(-2px) rotate(-0.6deg);
+}
+
+.cz-home-wall-thumb-frame {
+  position: relative;
+  display: block;
+  padding: 4px 4px 7px;
+  border: 2.5px solid var(--wood-line);
+  border-radius: 10px;
+  background: linear-gradient(#d8b57e, #c69d61);
+  box-shadow: 0 3px 0 rgba(107, 74, 42, 0.24);
+}
+
+.cz-home-wall-thumb-frame::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--wood-line);
+  border-radius: 50%;
+  background: var(--paper-2);
+  transform: translateX(-50%);
+}
+
+.cz-home-wall-thumb-frame img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1.5px solid rgba(107, 74, 42, 0.35);
+  background: #efe7cc;
+}
+
+.cz-home-wall-thumb-name {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.cz-home-wall-rarity {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+}
+
+.cz-home-wall-empty-slot {
+  display: grid;
+  place-items: center;
+  min-height: 84px;
+  border: 2px dashed var(--wood-line-soft);
+  border-radius: 10px;
+  color: var(--ink-faint);
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--paper-2);
+}
+
+.cz-home-wall-change,
+.cz-home-wall-remove {
+  align-self: flex-start;
+  padding: 4px 10px 5px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cz-home-wall-change:hover:not(:disabled),
+.cz-home-wall-remove:hover {
+  border-color: var(--wood-line);
+  color: var(--ink);
+}
+
+.cz-home-wall-change:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cz-home-wall-hint {
+  margin: 0;
+  padding: 0 14px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.cz-home-wall-picker-title {
+  margin: 0;
+  padding: 0 14px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* 选择列表：复用 postcard-grid 视觉骨架，样式自写 */
+.cz-home-postcard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 9px;
+  padding: 6px 14px 10px;
+}
+
+.cz-home-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+
+.cz-home-pick:hover {
+  transform: rotate(0deg) translateY(-2px);
+}
+
+.cz-home-pick-frame {
+  position: relative;
+  display: block;
+  padding: 4px 4px 7px;
+  border: 2.5px solid var(--wood-line);
+  border-radius: 10px;
+  background: linear-gradient(#d8b57e, #c69d61);
+  box-shadow: 0 3px 0 rgba(107, 74, 42, 0.24);
+}
+
+.cz-home-pick-frame::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--wood-line);
+  border-radius: 50%;
+  background: var(--paper-2);
+  transform: translateX(-50%);
+}
+
+.cz-home-pick-frame img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1.5px solid rgba(107, 74, 42, 0.35);
+  background: #efe7cc;
+}
+
+.cz-home-pick-rarity {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+}
+
+.cz-home-pick-name {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.cz-home-pick-region {
+  font-size: 9px;
+  color: var(--ink-faint);
+}
+
+.cz-home-empty {
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+/* 已陈列卡的故事 */
+.cz-home-wall-story {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 16px 4px;
+}
+
+.cz-home-wall-story-frame {
+  display: block;
+  padding: 5px 5px 8px;
+  border: 2.5px solid var(--wood-line);
+  border-radius: 12px;
+  background: linear-gradient(#d8b57e, #c69d61);
+  box-shadow: 0 3px 0 rgba(107, 74, 42, 0.24);
+}
+
+.cz-home-wall-story-frame img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1.5px solid rgba(107, 74, 42, 0.35);
+  background: #efe7cc;
+}
+
+.cz-home-wall-story-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cz-home-wall-story-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.cz-home-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cz-home-chip {
+  padding: 2px 9px 3px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cz-home-wall-story-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* ---- 菜总心情 Sheet ---- */
+.cz-home-mood {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 16px 4px;
+}
+
+.cz-home-mood-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cz-home-mood-label {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.cz-home-mood-score {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cz-home-mood-bar {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--bg-deep);
+  overflow: hidden;
+}
+
+.cz-home-mood-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--leaf-soft), var(--leaf));
+  transition: width 0.4s ease;
+}
+
+.cz-home-mood-base {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 60%;
+  width: 2px;
+  background: var(--wood-line-soft);
+}
+
+.cz-home-mood-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.cz-home-mood-recent h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.cz-home-mood-recent ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cz-home-mood-recent li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 6px;
+  border-radius: 9px;
+  background: var(--paper-2);
+  font-size: 12px;
+}
+
+.cz-home-mood-event {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.cz-home-mood-delta {
+  margin-left: auto;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.cz-home-mood-delta.up {
+  color: var(--leaf-deep);
+}
+
+.cz-home-mood-delta.down {
+  color: var(--danger);
+}
+
+.cz-home-mood-time {
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.cz-home-mood-empty {
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+
+.cz-home-mood-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cz-home-mood-cooldown {
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+
+.cz-home-mood-scale {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--ink-faint);
+  font-size: 11px;
+}
