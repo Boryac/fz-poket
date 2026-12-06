@@ -20,8 +20,8 @@
   --radius-24: 24px;
   --shadow-float: 0 10px 24px rgba(0, 0, 0, 0.16);
   --shadow-panel: 0 16px 40px rgba(20, 30, 50, 0.08);
-  --font: 'Alibaba PuHuiTi 2', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --font-display: 'Alimama ShuHeiTi', 'Alibaba PuHuiTi 2', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font: 'Alibaba PuHuiTi 2', 'Alibaba PuHuiTi 2 Cards', 'Alibaba PuHuiTi 2 Quiz', 'Alibaba PuHuiTi 2 CZ', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-display: 'Alimama ShuHeiTi', 'Alimama ShuHeiTi Cards', 'Alimama ShuHeiTi Quiz', 'Alimama ShuHeiTi CZ', 'Alibaba PuHuiTi 2', 'Alibaba PuHuiTi 2 Cards', 'Alibaba PuHuiTi 2 Quiz', 'Alibaba PuHuiTi 2 CZ', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --font-hand: 'YanShi FoXi Ti', 'STKaiti', 'KaiTi', serif;
-  --font-num: 'Alibaba PuHuiTi 2', Inter, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-num: 'Alibaba PuHuiTi 2', 'Alibaba PuHuiTi 2 Cards', 'Alibaba PuHuiTi 2 Quiz', 'Alibaba PuHuiTi 2 CZ', Inter, ui-monospace, SFMono-Regular, Menlo, monospace;
 }

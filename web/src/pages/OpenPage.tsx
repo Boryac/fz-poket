@@ -178,7 +178,7 @@ export default function OpenPage() {
             className="flex h-12 flex-1 items-center justify-center rounded-full text-[13px] font-semibold"
             style={{ background: 'var(--surface-50)', color: 'var(--ink-500)' }}
           >
-            点击卡片逐张翻开
+            点击任意卡背或横扫连翻
           </span>
         ) : (
           <span
@@ -212,7 +212,7 @@ export default function OpenPage() {
           <section className="mt-4 rounded-[24px] border border-[var(--line-200)] p-6">
             <div className="text-[10px] font-bold tracking-[2px]" style={{ color: 'var(--ink-300)' }}>开包流程</div>
             <ol className="mt-4 space-y-4">
-              {['按住封口向左拖动撕开', '点击卡背逐张翻开', '翻完后查看结算并入册'].map((text, index) => (
+              {['按住封口向左拖动撕开', '点击任意卡背 / 按住横扫连翻', '翻完后查看结算并入册'].map((text, index) => (
                 <li key={text} className="flex items-start gap-3">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--surface-50)] text-[10px] font-black" style={{ color: 'var(--ink-500)' }}>0{index + 1}</span>
                   <span className="pt-0.5 text-[12px] leading-relaxed" style={{ color: 'var(--ink-700)' }}>{text}</span>

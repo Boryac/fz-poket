@@ -1,5 +1,5 @@
 // 「我的」页的主程序 ↔ 菜总出门联动卡：绑定状态与旅行进度。
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchGrowthStatus } from '@/api/endpoints';
 import { useGameStore } from '@/store/useGameStore';
@@ -11,6 +11,7 @@ export function CaizongLinkCard() {
   const authenticated = useGameStore((s) => s.account?.authenticated ?? false);
   const [status, setStatus] = useState<GrowthStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const lastLoadAt = useRef(0);
   const load = useCallback(async (silent = false) => {
     if (!playerId || !authenticated) {
       setLoading(false);
@@ -24,6 +25,7 @@ export function CaizongLinkCard() {
       setStatus({ linked: false, available: false, url: '/caizong/' });
     } finally {
       if (!silent) setLoading(false);
+      lastLoadAt.current = Date.now();
     }
   }, [playerId, authenticated]);
 
@@ -32,8 +34,10 @@ export function CaizongLinkCard() {
   }, [load]);
 
   // 从养成返回/切回本页时刷新，避免卡片停留在上一份快照。
+  // 挂载后页面立刻可见会连发 focus/visibilitychange，紧跟首次加载时跳过，避免重复请求。
   useEffect(() => {
     const refresh = () => {
+      if (Date.now() - lastLoadAt.current < 1500) return;
       if (document.visibilityState === 'visible') void load(true);
     };
     window.addEventListener('focus', refresh);

@@ -4,6 +4,8 @@ import { create } from 'zustand';
 import { useGame, saveOf, normalizeSave } from './store';
 import type { SaveData } from './types';
 import { apiUrl } from './apiBase';
+import { newRequestId } from './ids';
+import { migrateHomeMarkers } from './homeMarkers';
 
 export type OnlineStatus = 'offline' | 'connecting' | 'online' | 'error';
 
@@ -46,6 +48,8 @@ interface OnlineState {
   blockCode: 'login_required' | null;
   /** 后台同步失败不锁界面，只在状态条提示。 */
   syncError: string | null;
+  /** 主程序 CSRF 令牌（session 下发），调用受保护的主程序接口时携带。 */
+  csrfToken: string;
   /** 当前小店对应的主程序账号（即本模块唯一身份）。 */
   link: MainLinkInfo | null;
   /** 浏览器当前主程序会话身份（与 link 始终一致）。 */
@@ -64,6 +68,7 @@ export const useOnline = create<OnlineState>()((set) => ({
   error: null,
   blockCode: null,
   syncError: null,
+  csrfToken: '',
   link: null,
   currentMain: null,
   mainUrl: '',
@@ -71,23 +76,6 @@ export const useOnline = create<OnlineState>()((set) => ({
   feed: [],
   set: (patch) => set(patch),
 }));
-
-/** v0.5 进度分：加入称号/集章/福签/好感/UR 奇遇，避免两端同分被 lastSeenAt 覆盖。 */
-export function progressScore(s: Partial<SaveData>): number {
-  const stamps = s.stamps ? Object.keys(s.stamps).length : 0;
-  const affinity = s.affinity ? Object.values(s.affinity).reduce((a, b) => a + b, 0) : 0;
-  return (s.stats?.trips ?? 0) * 100
-    + (s.postcards?.length ?? 0) * 20
-    + (s.achievements?.length ?? 0)
-    + (s.title?.unlocked?.length ?? 0) * 5
-    + stamps * 8
-    + (s.charms?.length ?? 0) * 2
-    + affinity
-    + (s.urCards?.length ?? 0) * 30
-    + (s.specialNotes?.length ?? 0) * 5
-    + (s.stats?.hiddenTrips ?? 0) * 10
-    + (s.link?.claimed?.length ?? 0) * 3;
-}
 
 export class ApiError extends Error {
   status: number;
@@ -126,33 +114,112 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 let syncTimer: number | null = null;
 let syncInFlight: Promise<void> | null = null;
 let suppressSync = false;
+// 最近一次成功落盘的存档内容；与当前内容一致就不再发 PUT。
+let syncedContent = '';
+let syncedContentNoAnchor = '';
+let syncedAt = 0;
+let idleTimer: number | null = null;
+// 客户端最近一次看到/确认的服务端余额；PUT 以此为收入差分基线，
+// 避免主程序已在服务端扣费后，滞后的 iframe 用旧值把余额记回。
+let serverDust = 0;
+let serverFragments = 0;
+/** 只有草圃锚点在变时，最多这么久落一次盘；切后台/退出前 flushNow 会强制落盘。 */
+const IDLE_SYNC_MS = 60_000;
+
+interface SyncOptions {
+  /** 强制落盘：不受空闲节流（切后台、退出前、兑换前）。 */
+  force?: boolean;
+  /** 页面即将卸载时仍要把请求发完。 */
+  keepalive?: boolean;
+}
 
 function setStatus(patch: Partial<OnlineState>) {
   useOnline.getState().set(patch);
 }
 
+/** 服务端权威余额到达时同步差分基线（兑换、邮件领取等非存档接口）。 */
+export function setServerWallet(dust?: number, fragments?: number): void {
+  if (typeof dust === 'number') serverDust = dust;
+  if (typeof fragments === 'number') serverFragments = fragments;
+}
+
 /** 把服务端存档灌进本地 store；服务端是唯一真相，本地只作缓存。 */
 export function hydrateServerSave(save: SaveData) {
+  const normalized = normalizeSave(save);
+  serverDust = normalized.dust;
+  serverFragments = normalized.fragments;
   suppressSync = true;
-  useGame.getState().hydrateSave(normalizeSave(save));
+  useGame.getState().hydrateSave(normalized);
   window.setTimeout(() => {
     suppressSync = false;
   }, 0);
 }
 
-async function pushSave(keepalive = false): Promise<void> {
+/**
+ * 存档内容指纹：lastSeenAt 每次发送都是当前时间，不计入；
+ * dropAnchor 时再排除草圃锚点（每个 tick 都会被推进）。
+ */
+function contentKey(save: SaveData, dropAnchor = false): string {
+  const copy: Record<string, unknown> = { ...save, lastSeenAt: 0 };
+  if (dropAnchor && save.cloverPatch) copy.cloverPatch = { ...save.cloverPatch, updatedAt: 0 };
+  return JSON.stringify(copy);
+}
+
+/** 新会话（或重连）开始：之前记的「已落盘内容」不再对应当前存档。 */
+export function resetSyncTracking(): void {
+  syncedContent = '';
+  syncedContentNoAnchor = '';
+  syncedAt = 0;
+  serverDust = 0;
+  serverFragments = 0;
+  if (idleTimer != null) window.clearTimeout(idleTimer);
+  idleTimer = null;
+}
+
+async function pushSave(save: SaveData, key: string, keyNoAnchor: string, keepalive: boolean): Promise<void> {
   try {
     const state = useGame.getState();
     const sentDust = state.dust;
-    const save = { ...saveOf(state), lastSeenAt: Date.now() };
-    const data = await api<{ version: number; dust?: number }>('/api/save', {
+    const sentFragments = state.fragments;
+    const data = await api<{ version: number; dust?: number; fragments?: number }>('/api/save', {
       method: 'PUT',
-      body: JSON.stringify({ save }),
-      ...(keepalive ? { keepalive: true } : {}),
+      body: JSON.stringify({
+        save: { ...save, lastSeenAt: Date.now() },
+        // 服务端以「本次上传值 − 客户端上次确认值」计算真实收支，
+        // 这样主程序扣费后旧 iframe 的存档不会把余额记回。
+        baseDust: serverDust,
+        baseFragments: serverFragments,
+      }),
+      keepalive,
     });
-    // 服务端按差分落主钱包并回传权威余额；请求期间本地又变了就不要覆盖。
-    if (typeof data.dust === 'number' && useGame.getState().dust === sentDust) {
-      useGame.setState({ dust: data.dust });
+    syncedContent = key;
+    syncedContentNoAnchor = keyNoAnchor;
+    syncedAt = Date.now();
+    // 服务端按差分落共享钱包并回传权威余额；请求期间本地又变了就不要覆盖。
+    // 余额没变就不 setState：任何 set 都会触发 subscribe → scheduleSync，
+    // 否则每次成功响应都会再排队一次保存，形成约 200ms 一轮的存档循环。
+    let walletChanged = false;
+    if (typeof data.dust === 'number') {
+      serverDust = data.dust;
+      if (data.dust !== sentDust) {
+        if (useGame.getState().dust === sentDust) {
+          useGame.setState({ dust: data.dust });
+        }
+        walletChanged = true;
+      }
+    }
+    if (typeof data.fragments === 'number') {
+      serverFragments = data.fragments;
+      if (data.fragments !== sentFragments) {
+        if (useGame.getState().fragments === sentFragments) {
+          useGame.setState({ fragments: data.fragments });
+        }
+        walletChanged = true;
+      }
+    }
+    if (walletChanged) {
+      const next = useGame.getState();
+      notifyParentDust(next.dust, next.fragments);
     }
     setStatus({ version: data.version, lastSyncAt: Date.now(), syncError: null });
   } catch (err) {
@@ -161,30 +228,38 @@ async function pushSave(keepalive = false): Promise<void> {
   }
 }
 
-export type InitialSaveDecision = 'hydrate' | 'reset-upload' | 'upload';
+export type InitialSaveDecision = 'hydrate' | 'upload';
 
-/** 进入同一家店时用哪份存档：服务端有就无条件用它；本地缓存属于别的账号就清掉重开。 */
-export function initialSaveDecision(
-  hasServerSave: boolean,
-  localMainId: string,
-  currentMainId: string,
-): InitialSaveDecision {
-  if (hasServerSave) return 'hydrate';
-  if (localMainId && currentMainId && localMainId !== currentMainId) return 'reset-upload';
-  return 'upload';
+/** 进入同一家店时用哪份存档：服务端有就无条件用它；服务端没有则上传当前空档。 */
+export function initialSaveDecision(hasServerSave: boolean): InitialSaveDecision {
+  return hasServerSave ? 'hydrate' : 'upload';
 }
 
-export async function initOnline(): Promise<void> {
+function notifyParentDust(dust: number, fragments?: number): void {
+  if (window.parent === window) return;
+  window.parent.postMessage({ type: 'caizong:dust', dust, fragments }, window.location.origin);
+}
+
+export interface SessionData {
+  player: { id: string; name: string };
+  save: SaveData | null;
+  version: number;
+  link: MainLinkInfo | null;
+  currentMain: CurrentMainInfo | null;
+  mainUrl: string;
+  linkSnapshot?: unknown;
+  csrfToken?: string;
+}
+
+/**
+ * 单次 session 启动：服务端一次返回存档 + 主程序快照 + 联动目录，
+ * 客户端不再额外请求 /link/snapshot，也不读任何本地存档。
+ */
+export async function initOnline(): Promise<SessionData | null> {
+  resetSyncTracking();
   setStatus({ status: 'connecting', error: null, blockCode: null, syncError: null });
   try {
-    const data = await api<{
-      player: { id: string; name: string };
-      save: SaveData | null;
-      version: number;
-      link: MainLinkInfo | null;
-      currentMain: CurrentMainInfo | null;
-      mainUrl: string;
-    }>('/api/session', { method: 'POST', body: '{}' });
+    const data = await api<SessionData>('/api/session', { method: 'POST', body: '{}' });
 
     setStatus({
       status: 'online',
@@ -192,23 +267,24 @@ export async function initOnline(): Promise<void> {
       version: data.version,
       error: null,
       blockCode: null,
+      csrfToken: data.csrfToken ?? '',
       link: data.link ?? null,
       currentMain: data.currentMain ?? null,
       mainUrl: data.mainUrl ?? '',
     });
 
-    const localMain = useGame.getState().link?.mainPlayerId ?? '';
-    const currentMain = data.currentMain?.playerId ?? '';
-    const decision = initialSaveDecision(!!data.save, localMain, currentMain);
-    if (decision === 'hydrate') {
-      // 同一账号只有一份真相：服务端有存档就无条件采用，本地只当缓存。
-      hydrateServerSave(data.save!);
-      return;
-    }
-    if (decision === 'reset-upload') {
-      useGame.getState().resetSave();
-    }
-    await syncNow();
+	// 旧版 localStorage 的墙满标记/心情日志一次性迁入存档字段（幂等，随存档同步）。
+	if (initialSaveDecision(!!data.save) === 'hydrate') {
+		const migrated = migrateHomeMarkers(data.save!);
+		hydrateServerSave(migrated.save);
+	} else {
+		const migrated = migrateHomeMarkers(saveOf(useGame.getState()));
+		if (migrated.changed) {
+			useGame.setState({ ...migrated.save, booted: true });
+		}
+		await syncNow();
+	}
+	return data;
   } catch (err) {
     const apiError = err instanceof ApiError ? err : null;
     setStatus({
@@ -216,6 +292,7 @@ export async function initOnline(): Promise<void> {
       error: err instanceof Error ? err.message : '无法连接服务端',
       blockCode: apiError?.code === 'login_required' ? 'login_required' : null,
     });
+    return null;
   }
 }
 
@@ -228,10 +305,27 @@ export function scheduleSync(): void {
   }, 200);
 }
 
-export function syncNow(keepalive = false): Promise<void> {
+export function syncNow(options: SyncOptions = {}): Promise<void> {
   if (useOnline.getState().status !== 'online') return Promise.resolve();
   if (syncInFlight) return syncInFlight;
-  syncInFlight = pushSave(keepalive).finally(() => {
+  const save = saveOf(useGame.getState());
+  const key = contentKey(save);
+  if (key === syncedContent) return Promise.resolve();
+  const keyNoAnchor = contentKey(save, true);
+  if (!options.force && keyNoAnchor === syncedContentNoAnchor && Date.now() - syncedAt < IDLE_SYNC_MS) {
+    if (idleTimer == null) {
+      idleTimer = window.setTimeout(() => {
+        idleTimer = null;
+        void syncNow();
+      }, IDLE_SYNC_MS - (Date.now() - syncedAt));
+    }
+    return Promise.resolve();
+  }
+  if (idleTimer != null) {
+    window.clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+  syncInFlight = pushSave(save, key, keyNoAnchor, !!options.keepalive).finally(() => {
     syncInFlight = null;
   });
   return syncInFlight;
@@ -243,25 +337,79 @@ export async function flushNow(keepalive = false): Promise<void> {
     window.clearTimeout(syncTimer);
     syncTimer = null;
   }
-  await syncNow(keepalive);
+  await syncNow({ force: true, keepalive });
   // 第一次都没成功就不必再等第二次超时；保留 syncError 供上层提示。
   if (useOnline.getState().syncError) return;
-  await syncNow(keepalive);
-}
-
-export async function resetCloudSave(): Promise<void> {
-  try {
-    await api('/api/save', { method: 'DELETE', body: '{}' });
-    setStatus({ version: 0 });
-  } catch {
-    /* 离线时忽略 */
-  }
+  await syncNow({ force: true, keepalive });
 }
 
 /** 兑换前确认本地最新进度已经落到服务端，服务端事务才能在不丢进度的基础上扣费/发奖。 */
 export async function ensureSynced(): Promise<boolean> {
-  await syncNow();
+  await syncNow({ force: true });
   return !useOnline.getState().syncError;
+}
+
+export type FragmentExchangeDirection = 'dust-to-fragments' | 'fragments-to-dust';
+
+export interface FragmentExchangeResult {
+  dust: number;
+  fragments: number;
+  rate: number;
+  already: boolean;
+}
+
+/**
+ * 尘/碎片兑换：走主程序服务端 /api/v1/fragments/exchange，
+ * 扣费、发奖、账本与幂等都在服务端；客户端只应用服务端返回的权威余额，
+ * 不再本地扣款（服务端失败时不落本地奖励）。
+ */
+export async function exchangeFragments(
+  direction: FragmentExchangeDirection,
+  count: number,
+): Promise<FragmentExchangeResult | null> {
+  if (count <= 0) return null;
+  // 兑换前先落档，服务端在最新进度上扣费。
+  if (!(await ensureSynced())) {
+    setStatus({ syncError: '存档还没同步上，稍后再试' });
+    return null;
+  }
+  const csrf = useOnline.getState().csrfToken;
+  try {
+    const res = await fetch('/api/v1/fragments/exchange', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
+      },
+      body: JSON.stringify({ direction, count, requestId: newRequestId() }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      setStatus({ syncError: body.error ?? `兑换失败 (${res.status})` });
+      return null;
+    }
+    const data = (await res.json()) as FragmentExchangeResult;
+    setServerWallet(data.dust, data.fragments);
+    useGame.setState({ dust: data.dust, fragments: data.fragments });
+    notifyParentDust(data.dust, data.fragments);
+    setStatus({ syncError: null });
+    return data;
+  } catch (err) {
+    setStatus({ syncError: err instanceof Error ? err.message : '兑换失败' });
+    return null;
+  }
+}
+
+/** 用坊巷尘换碎片（服务端权威）。 */
+export async function buyFragments(count = 1): Promise<boolean> {
+  return (await exchangeFragments('dust-to-fragments', count)) !== null;
+}
+
+/** 用碎片换坊巷尘（服务端权威）。 */
+export async function sellFragments(count = 1): Promise<boolean> {
+  return (await exchangeFragments('fragments-to-dust', count)) !== null;
 }
 
 export async function refreshCommunity(): Promise<void> {

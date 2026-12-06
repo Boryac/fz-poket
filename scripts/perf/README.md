@@ -50,7 +50,7 @@ k6 可选环境变量：
 | `K6_DURATION` | `30` | 持续秒数 |
 | `K6_READ_RPS` | `200` | 读 RPS |
 | `K6_WRITE_RPS` | `50` | 写 flows/s |
-| `K6_POI_ID` / `K6_PACK_ID` | `poi-001` / `pack-s` | 写流程业务 ID |
+| `K6_POI_ID` / `K6_PACK_ID` | `poi-sanfang` / `pack-s` | 写流程业务 ID |
 
 ## 解读 summary
 
@@ -71,7 +71,7 @@ k6 输出形如：
 - 404/501 响应（接口尚未实现，如 W1/W2 落地前）计入 `responses_not_implemented`，**不**计入错误率，避免假失败。
 - k6 退出码非 0 表示有阈值失败，CI 可据此阻断。
 
-## 当前资产审计结果（2026-12-03）
+## 当前资产审计结果（2026-12-05 复核）
 
-- GLB：placeholder 0.9KB，通过。
-- WebP：3 张超标（`card-back.webp` 244KB、`card-sr-03-linzexu.webp` 153KB、`pack-s.webp` 193KB），需 W4 压缩或调整预算口径。
+- GLB：`web/public/assets3d/placeholder/pack-s.glb` 91,160B（约 89KB），符合契约；`assets3d/placeholder/pack-s.glb` 已同步为同一文件。
+- WebP：143 个文件中 67 个超过 150KB 预算；`card-back.webp` 249,960B、`card-sr-03` 156,770B、`pack-s` 197,892B 仍超标，需后续压缩或调整预算口径。

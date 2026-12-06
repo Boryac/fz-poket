@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import localforage from 'localforage';
 import type {
   AccountProfile,
   Bootstrap,
@@ -21,15 +20,18 @@ import {
   fetchAccount,
   fetchBootstrap,
   fetchCollection,
+  fetchConfig,
+  fetchDust,
   fetchOdds,
   fetchPois,
-  fetchRecords,
   loginAccount,
   logoutAccount,
   openPack,
   readDustTotal,
   registerAccount,
   settlePack,
+  updateProfile as updateProfileApi,
+  type DecomposeResult,
   type SettleResult,
 } from '@/api/endpoints';
 import { clearCsrfToken } from '@/api/client';
@@ -86,6 +88,9 @@ interface GameState {
   packs: PackInstance[];
   cards: UserCard[];
   dust: DustBalance[];
+  /** 共享碎片钱包（服务端权威，与菜总同一份）。 */
+  fragments: number;
+  caizong: Bootstrap['caizong'] | null;
   pity: PityState[];
   checkins: CheckinLog[];
   daily: Record<string, number>;
@@ -95,6 +100,8 @@ interface GameState {
   loading: boolean;
   error: string | null;
   lastSettle: SettleResult | null;
+  tileCrs: 'wgs84' | 'gcj02';
+  tileAttribution: string;
 
   init: () => Promise<void>;
   setMode: (mode: GameMode) => Promise<void>;
@@ -104,16 +111,19 @@ interface GameState {
   finishCheckin: (checkinId: string, samples?: unknown[]) => Promise<boolean>;
   openPackNow: (packId: string) => Promise<PackInstance | null>;
   settle: (packId: string) => Promise<void>;
-  decompose: (cardId: string) => Promise<number>;
+  decompose: (cardDefId: string, count?: number, currency?: 'dust' | 'fragment') => Promise<DecomposeResult | null>;
   exchangePack: (packType: 'S' | 'A' | 'B') => Promise<PackInstance | null>;
   reloadCollection: () => Promise<void>;
   reloadData: () => Promise<void>;
   refreshAccount: () => Promise<void>;
+  updateProfile: (displayName: string, avatar: string) => Promise<string | null>;
+  refreshDust: () => Promise<void>;
   login: (username: string, password: string) => Promise<string | null>;
   register: (username: string, password: string) => Promise<string | null>;
   logout: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<string | null>;
   getDust: () => number;
+  getFragments: () => number;
 }
 
 interface DemoSnapshot {
@@ -121,6 +131,7 @@ interface DemoSnapshot {
   packs: PackInstance[];
   cards: UserCard[];
   dust: DustBalance[];
+  fragments?: number;
   pity: PityState[];
   checkins: CheckinLog[];
   daily: Record<string, number>;
@@ -179,8 +190,10 @@ function buildDemoBootstrap(): Bootstrap {
   return {
     playerId: 'demo-player',
     mode: 'demo',
-    configVersion: '2026-12-04.1',
+    configVersion: '2026-12-05.1',
     dust: [{ poiId: 'poi-sanfang', amount: 120 }],
+    fragments: 12,
+    caizong: { linked: false, trips: 0, postcards: 0, stamps: 0, achievements: 0, shopLevel: 1 },
     packs: buildDemoPacks(),
     cards: buildDemoCards(),
     pity: [{ packType: 'S', packsSinceSsr: 4 }],
@@ -191,6 +204,9 @@ function buildDemoBootstrap(): Bootstrap {
 
 async function loadDemoSnapshot(): Promise<DemoSnapshot | null> {
   try {
+    // localforage 只在演示模式才用到：演示快照的读写路径动态导入，
+    // 生产（real）模式的入口不再携带这个库。
+    const { default: localforage } = await import('localforage');
     const value = await localforage.getItem<DemoSnapshot>(DEMO_STORAGE_KEY);
     if (!value) return null;
     if (!Array.isArray(value.packs) || !Array.isArray(value.cards)) return null;
@@ -202,18 +218,20 @@ async function loadDemoSnapshot(): Promise<DemoSnapshot | null> {
 
 async function saveDemoSnapshot(snapshot: DemoSnapshot): Promise<void> {
   try {
+    const { default: localforage } = await import('localforage');
     await localforage.setItem(DEMO_STORAGE_KEY, snapshot);
   } catch {
     // localforage failure is non-fatal; demo data simply resets next launch.
   }
 }
 
-function demoSnapshotFrom(state: Pick<GameState, 'packs' | 'cards' | 'dust' | 'pity' | 'checkins' | 'daily' | 'soundEnabled'>): DemoSnapshot {
+function demoSnapshotFrom(state: Pick<GameState, 'packs' | 'cards' | 'dust' | 'fragments' | 'pity' | 'checkins' | 'daily' | 'soundEnabled'>): DemoSnapshot {
   return {
     playerId: 'demo-player',
     packs: state.packs,
     cards: state.cards,
     dust: state.dust,
+    fragments: state.fragments,
     pity: state.pity,
     checkins: state.checkins,
     daily: state.daily,
@@ -221,13 +239,15 @@ function demoSnapshotFrom(state: Pick<GameState, 'packs' | 'cards' | 'dust' | 'p
   };
 }
 
-function normalizeBootstrap(bootstrap: Bootstrap): Pick<GameState, 'playerId' | 'configVersion' | 'packs' | 'cards' | 'dust' | 'pity' | 'checkins' | 'daily'> {
+function normalizeBootstrap(bootstrap: Bootstrap): Pick<GameState, 'playerId' | 'configVersion' | 'packs' | 'cards' | 'dust' | 'fragments' | 'caizong' | 'pity' | 'checkins' | 'daily'> {
   return {
     playerId: bootstrap.playerId,
     configVersion: bootstrap.configVersion,
     packs: Array.isArray(bootstrap.packs) ? bootstrap.packs : [],
     cards: Array.isArray(bootstrap.cards) ? bootstrap.cards : [],
     dust: Array.isArray(bootstrap.dust) ? bootstrap.dust : [],
+    fragments: Number(bootstrap.fragments ?? 0),
+    caizong: bootstrap.caizong ?? null,
     pity: Array.isArray(bootstrap.pity) ? bootstrap.pity : [],
     checkins: Array.isArray(bootstrap.checkins) ? bootstrap.checkins : [],
     daily: bootstrap.daily ?? {},
@@ -243,6 +263,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   packs: [],
   cards: [],
   dust: [],
+  fragments: 0,
+  caizong: null,
   pity: [],
   checkins: [],
   daily: {},
@@ -252,6 +274,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   loading: false,
   error: null,
   lastSettle: null,
+  tileCrs: 'wgs84',
+  tileAttribution: 'OpenStreetMap contributors',
 
   init: async () => {
     if (get().ready || initRunning) return;
@@ -268,6 +292,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             packs: snapshot.packs,
             cards: snapshot.cards,
             dust: snapshot.dust,
+            fragments: snapshot.fragments ?? base.fragments,
             pity: snapshot.pity,
             checkins: snapshot.checkins,
             daily: snapshot.daily,
@@ -284,17 +309,20 @@ export const useGameStore = create<GameState>((set, get) => ({
       // Bootstrap first: on a fresh browser it creates the anonymous session,
       // so the parallel public reads below do not race into 401s.
       const bootstrap = await fetchBootstrap();
-      const [pois, odds, records] = await Promise.all([
+      // bootstrap 已带回 checkins；不再额外拉 /records（它重复返回同一批记录和全部卡包）。
+      const [pois, odds, config] = await Promise.all([
         fetchPois().catch(() => POIS),
         fetchOdds().catch(() => []),
-        fetchRecords().catch(() => []),
+        fetchConfig().catch(() => ({ tileCrs: 'wgs84' as const, tileAttribution: 'OpenStreetMap contributors' })),
       ]);
       set({
         ...normalizeBootstrap(bootstrap),
         account: bootstrap.account ?? (await fetchAccount().catch(() => null)),
         pois: pois.length > 0 ? pois : POIS,
         odds,
-        checkins: records.length > 0 ? records : bootstrap.checkins,
+        checkins: bootstrap.checkins,
+        tileCrs: config.tileCrs,
+        tileAttribution: config.tileAttribution,
         ready: true,
         loading: false,
       });
@@ -436,37 +464,71 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  decompose: async (cardId) => {
+  decompose: async (cardDefId, count = 1, currency = 'dust') => {
+    const amount = Math.max(1, Math.floor(count));
     if (get().mode === 'demo') {
-      const card = get().cards.find((item) => item.id === cardId);
-      const def = card ? getCard(card.cardDefId) : undefined;
-      const gained = def?.rarity === 'N' ? 2 : def?.rarity === 'R' ? 6 : def?.rarity === 'SR' ? 20 : 0;
-      if (gained > 0) {
-        set((state) => ({
-          dust: state.dust.map((item) =>
-            item.poiId === 'poi-sanfang' ? { ...item, amount: item.amount + gained } : item,
-          ),
-          cards: state.cards.filter((item) => item.id !== cardId),
-        }));
+      const def = getCard(cardDefId);
+      const dustPer = def?.rarity === 'N' ? 2 : def?.rarity === 'R' ? 6 : def?.rarity === 'SR' ? 20 : def?.rarity === 'SSR' ? 60 : def?.rarity === 'UR' ? 120 : 0;
+      const fragmentPer = def?.rarity === 'N' ? 1 : def?.rarity === 'R' ? 1 : def?.rarity === 'SR' ? 2 : def?.rarity === 'SSR' ? 6 : def?.rarity === 'UR' ? 12 : 0;
+      const gainedPer = currency === 'fragment' ? fragmentPer : dustPer;
+      const owned = get().cards.filter((item) => item.cardDefId === cardDefId);
+      const decomposable = Math.min(amount, Math.max(0, owned.length - 1));
+      if (!def || gainedPer <= 0 || decomposable <= 0) {
+        set({ error: '没有可分解的重复卡。' });
+        return null;
       }
+      const gained = gainedPer * decomposable;
+      set((state) => {
+        const cards = [...state.cards];
+        let left = decomposable;
+        for (let i = cards.length - 1; i >= 0 && left > 0; i -= 1) {
+          if (cards[i].cardDefId === cardDefId) {
+            cards.splice(i, 1);
+            left -= 1;
+          }
+        }
+        return {
+          dust:
+            currency === 'fragment'
+              ? state.dust
+              : state.dust.map((item) =>
+                  item.poiId === 'poi-sanfang' ? { ...item, amount: item.amount + gained } : item,
+                ),
+          fragments: currency === 'fragment' ? state.fragments + gained : state.fragments,
+          cards,
+        };
+      });
       await saveDemoSnapshot(demoSnapshotFrom(get()));
-      return gained;
+      return {
+        card_def_id: cardDefId,
+        currency,
+        decomposed: decomposable,
+        remaining: owned.length - decomposable,
+        dust_earned: currency === 'dust' ? gained : 0,
+        fragments_earned: currency === 'fragment' ? gained : 0,
+      };
     }
     try {
-      const result = await decomposeCard(cardId);
-      const gained = result.dust_earned;
-      if (gained > 0) {
+      const result = await decomposeCard(cardDefId, amount, currency);
+      if (result.dust && result.dust.length > 0) {
+        set({ dust: result.dust });
+      } else if (result.dust_earned > 0) {
         set((state) => ({
           dust: state.dust.map((item) =>
-            item.poiId === 'poi-sanfang' ? { ...item, amount: item.amount + gained } : item,
+            item.poiId === 'poi-sanfang' ? { ...item, amount: item.amount + result.dust_earned } : item,
           ),
         }));
       }
+      if (typeof result.fragments_balance === 'number') {
+        set({ fragments: result.fragments_balance });
+      } else if (result.fragments_earned > 0) {
+        set((state) => ({ fragments: state.fragments + result.fragments_earned }));
+      }
       await get().reloadCollection();
-      return gained;
+      return result;
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '分解失败。' });
-      return 0;
+      return null;
     }
   },
 
@@ -482,7 +544,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       const result = await exchangePackApi(packType);
       const record = isRecord(result) ? (result as Record<string, unknown>) : {};
       const pack: PackInstance = {
-        id: String(record.id ?? ''),
+        id: String(record.pack_id ?? record.id ?? ''),
         packType: (String(record.pack_type ?? packType) as PackInstance['packType']),
         poiId: String(record.poi_id ?? 'poi-sanfang'),
         seed: String(record.seed ?? ''),
@@ -491,6 +553,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         cardIds: Array.isArray(record.card_ids) ? (record.card_ids as string[]) : [],
       };
       set((state) => ({ packs: [...state.packs, pack] }));
+      await get().refreshDust();
       return pack;
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '兑换失败。' });
@@ -531,6 +594,27 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({ account: await fetchAccount() });
     } catch {
       // ignore transient account failures
+    }
+  },
+
+  updateProfile: async (displayName, avatar) => {
+    if (get().mode !== 'real') return '演示模式不能改资料';
+    try {
+      const account = await updateProfileApi(displayName, avatar);
+      set({ account });
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : '保存资料失败';
+    }
+  },
+
+  refreshDust: async () => {
+    if (get().mode !== 'real') return;
+    try {
+      const wallet = await fetchDust();
+      set({ dust: wallet.dust, fragments: wallet.fragments });
+    } catch {
+      // keep previous balances on transient failure
     }
   },
 
@@ -579,6 +663,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   getDust: () => readDustTotal(get().dust),
+  getFragments: () => get().fragments,
 }));
 
 export const DEMO_PACK_COUNT = 2;

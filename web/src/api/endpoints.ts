@@ -69,6 +69,7 @@ function normalizeAccount(raw: unknown, playerId = ''): AccountProfile {
     playerId: pick(record, 'playerId', 'player_id', playerId),
     username,
     displayName: pick(record, 'displayName', 'display_name', username || '未登录旅人'),
+    avatar: pick(record, 'avatar', 'avatar', ''),
     recoverySecret: recoverySecret || readRecovery(),
     createdAt: toTime(pick(record, 'createdAt', 'created_at', '')),
   };
@@ -121,6 +122,7 @@ function normalizeUserCard(raw: unknown): UserCard {
     source: pick<UserCard['source']>(record, 'source', 'source', 'pack'),
     isNew: Boolean(pick(record, 'isNew', 'is_new', false)),
     settled: Boolean(pick(record, 'settled', 'settled', true)),
+    count: Number(pick(record, 'count', 'count', 1)) || 1,
   };
 }
 
@@ -161,11 +163,23 @@ function normalizeBootstrap(raw: unknown): Bootstrap {
   rememberCsrfFromResponse(raw);
   const playerId = pick(record, 'playerId', 'player_id', '');
   const account = normalizeAccount(record.account, playerId);
+  const caizongRaw = isRecord(record.caizong) ? record.caizong : null;
   return {
     playerId,
     mode: 'real',
     configVersion: pick(record, 'configVersion', 'config_version', ''),
     dust: (Array.isArray(record.dust) ? record.dust : []).map(normalizeDust),
+    fragments: Number(record.fragments ?? 0),
+    caizong: caizongRaw
+      ? {
+          linked: Boolean(caizongRaw.linked),
+          trips: Number(caizongRaw.trips ?? 0),
+          postcards: Number(caizongRaw.postcards ?? 0),
+          stamps: Number(caizongRaw.stamps ?? 0),
+          achievements: Number(caizongRaw.achievements ?? 0),
+          shopLevel: Number(caizongRaw.shopLevel ?? 1),
+        }
+      : undefined,
     packs: (Array.isArray(record.packs) ? record.packs : []).map(normalizePack),
     cards: (Array.isArray(record.cards) ? record.cards : []).map(normalizeUserCard),
     pity: (Array.isArray(record.pity) ? record.pity : []).map(normalizePity),
@@ -283,13 +297,38 @@ export async function settlePack(id: string, body: unknown): Promise<SettleResul
 }
 
 export interface DecomposeResult {
-  card_id: string;
   card_def_id: string;
+  currency: 'dust' | 'fragment';
+  decomposed: number;
+  remaining: number;
   dust_earned: number;
+  fragments_earned: number;
+  fragments_balance?: number;
+  dust?: { poiId: string; amount: number }[];
 }
 
-export async function decomposeCard(cardId: string): Promise<DecomposeResult> {
-  return api.dustCard(cardId) as Promise<DecomposeResult>;
+export async function decomposeCard(
+  cardDefId: string,
+  count = 1,
+  currency: 'dust' | 'fragment' = 'dust',
+): Promise<DecomposeResult> {
+  const value = (await api.decomposeCard(cardDefId, count, currency)) as Record<string, unknown>;
+  const dust = Array.isArray(value.dust)
+    ? (value.dust as unknown[]).map((item) => {
+        const record = isRecord(item) ? item : {};
+        return { poiId: String(record.poiId ?? record.poi_id ?? ''), amount: Number(record.amount ?? 0) };
+      })
+    : undefined;
+  return {
+    card_def_id: String(value.card_def_id ?? cardDefId),
+    currency: value.currency === 'fragment' ? 'fragment' : 'dust',
+    decomposed: Number(value.decomposed ?? 1),
+    remaining: Number(value.remaining ?? 0),
+    dust_earned: Number(value.dust_earned ?? 0),
+    fragments_earned: Number(value.fragments_earned ?? 0),
+    fragments_balance: value.fragments_balance === undefined ? undefined : Number(value.fragments_balance),
+    dust,
+  };
 }
 
 export interface ExchangePackResult {
@@ -309,6 +348,31 @@ export async function exchangePack(packType: 'S' | 'A' | 'B', poiId = 'poi-sanfa
 export async function fetchAccount(): Promise<AccountProfile> {
   const value = await api.getAccount();
   return normalizeAccount(value);
+}
+
+export async function updateProfile(displayName: string, avatar: string): Promise<AccountProfile> {
+  return normalizeAccount(await api.updateProfile(displayName, avatar));
+}
+
+export interface RuntimeConfig {
+  tileCrs: 'wgs84' | 'gcj02';
+  tileAttribution: string;
+}
+
+export async function fetchConfig(): Promise<RuntimeConfig> {
+  const value = await api.getConfig();
+  const record = isRecord(value) ? value : {};
+  return {
+    tileCrs: record.tileCrs === 'gcj02' ? 'gcj02' : 'wgs84',
+    tileAttribution: String(record.tileAttribution ?? 'OpenStreetMap contributors'),
+  };
+}
+
+export async function fetchDust(): Promise<{ dust: DustBalance[]; fragments: number }> {
+  const value = await api.getDust();
+  const record = isRecord(value) ? value : {};
+  const list = Array.isArray(record.dust) ? record.dust : [];
+  return { dust: list.map(normalizeDust), fragments: Number(record.fragments ?? 0) };
 }
 
 function normalizeAuth(value: unknown): AuthResponse {

@@ -11,10 +11,9 @@ import { SettingsSheet } from './components/SettingsSheet';
 import { TopBar } from './components/TopBar';
 import { ACHIEVEMENTS, POSTCARD_BY_ID } from './game/data';
 import { initOnline, flushNow, postFeedEvent, useOnline } from './game/online';
-import { initLink, exitToMain, mainUrl } from './game/link';
+import { applyLinkSnapshot, exitToMain, mainUrl, type LinkSnapshot } from './game/link';
 import { setFeatureNotifier } from './game/featureHooks';
 import { useGame } from './game/store';
-import { installURBridge } from './game/urBridge';
 import './features';
 import type { Journey, LootEntry, MailDelivery } from './game/types';
 import { AlbumScreen } from './screens/AlbumScreen';
@@ -71,25 +70,26 @@ export default function App() {
 
   useEffect(() => {
     boot();
-    // UR 联动桥：URL 预览 / postMessage / window.caizong 三通道，幂等。
-    return installURBridge();
   }, [boot]);
 
-  // 账号/存档必须先由主程序会话确认，再渲染游戏；本地缓存不作为可玩数据源。
+  // 账号/存档必须先由主程序会话确认，再渲染游戏；本机不做任何存档持久化。
   useEffect(() => {
     let cancelled = false;
     setBootPhase('connecting');
     void (async () => {
-      await initOnline();
-      if (useOnline.getState().status !== 'online') {
+      const session = await initOnline();
+      if (!session || useOnline.getState().status !== 'online') {
         if (!cancelled) setBootPhase('error');
         return;
       }
-      await initLink();
-      await flushNow();
+      // session 已带回主程序快照与联动目录，直接落地，不再额外请求。
+      if (session.linkSnapshot) applyLinkSnapshot(session.linkSnapshot as LinkSnapshot);
       if (cancelled) return;
+      // 存档已随 session 拿到，界面不必等落盘；主程序要等落盘完成后再拉联动数字。
       setBootPhase('ready');
-      notifyParent({ type: 'caizong:ready' });
+      void flushNow().then(() => {
+        if (!cancelled) notifyParent({ type: 'caizong:ready', dust: useGame.getState().dust });
+      });
     })();
     return () => {
       cancelled = true;

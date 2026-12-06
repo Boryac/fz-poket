@@ -4,8 +4,11 @@
 @import 'leaflet/dist/leaflet.css';
 
 @theme {
-  --font-sans: 'Alibaba PuHuiTi 2', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --font-display: 'Alimama ShuHeiTi', 'Alibaba PuHuiTi 2', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  /* 切片字体栈：主家族在前，Cards/Quiz/CZ 子切片在后。
+     每片是独立 @font-face 家族名（Chrome 对同族多面会无视 unicode-range 全量下载），
+     栈回退让浏览器只下载命中字符的切片，未命中的落系统字体。 */
+  --font-sans: 'Alibaba PuHuiTi 2', 'Alibaba PuHuiTi 2 Cards', 'Alibaba PuHuiTi 2 Quiz', 'Alibaba PuHuiTi 2 CZ', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-display: 'Alimama ShuHeiTi', 'Alimama ShuHeiTi Cards', 'Alimama ShuHeiTi Quiz', 'Alimama ShuHeiTi CZ', 'Alibaba PuHuiTi 2', 'Alibaba PuHuiTi 2 Cards', 'Alibaba PuHuiTi 2 Quiz', 'Alibaba PuHuiTi 2 CZ', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --font-hand: 'YanShi FoXi Ti', 'STKaiti', 'KaiTi', serif;
 }
 

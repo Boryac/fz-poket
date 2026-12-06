@@ -1,3 +1,4 @@
+pub mod battle;
 pub mod economy;
 pub mod gacha;
 pub mod geo;
@@ -81,11 +82,7 @@ impl PackType {
                 (Rarity::Sr, 0.09),
                 (Rarity::Ssr, 0.03),
             ],
-            PackType::B => &[
-                (Rarity::N, 0.90),
-                (Rarity::R, 0.06),
-                (Rarity::Sr, 0.04),
-            ],
+            PackType::B => &[(Rarity::N, 0.90), (Rarity::R, 0.06), (Rarity::Sr, 0.04)],
         }
     }
     pub fn guaranteed_r_plus(&self) -> bool {

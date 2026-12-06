@@ -78,9 +78,10 @@ type OddsPack struct {
 
 type OddsEconomy struct {
 	DustPerDuplicate      map[string]int `json:"dustPerDuplicate"`
+	FragmentsPerDuplicate map[string]int `json:"fragmentsPerDuplicate"`
+	FragmentDustRate      int            `json:"fragmentDustRate"`
 	DailyDecomposeLimit   int            `json:"dailyDecomposeLimit"`
 	ExchangeCost          int            `json:"exchangeCost"`
-	MonthlyExchangeLimit  int            `json:"monthlyExchangeLimit"`
 	SSrDuplicateGoesToSet bool           `json:"ssrDuplicateGoesToSet"`
 }
 
@@ -135,14 +136,27 @@ func loadContent() {
 		sets = loadJSON[[]SetDef]("content/sets.json")
 		odds = loadJSON[OddsFile]("content/odds.json")
 		shop = loadJSON[ShopFile]("content/shop.json")
-			store.DustValueFn = func(cardDefID string) int {
-				def, ok := cardsByID[cardDefID]
-				if !ok {
-					return 0
-				}
-				return odds.Economy.DustPerDuplicate[def.Rarity]
+		store.DustValueFn = func(cardDefID string) int {
+			def, ok := cardsByID[cardDefID]
+			if !ok {
+				return 0
 			}
-			buildPackCardPools()
+			return odds.Economy.DustPerDuplicate[def.Rarity]
+		}
+		store.FragmentValueFn = func(cardDefID string) int {
+			def, ok := cardsByID[cardDefID]
+			if !ok {
+				return 0
+			}
+			return odds.Economy.FragmentsPerDuplicate[def.Rarity]
+		}
+		if odds.Economy.DailyDecomposeLimit > 0 {
+			store.DailyDecomposeLimit = odds.Economy.DailyDecomposeLimit
+		}
+		if odds.Economy.FragmentDustRate > 0 {
+			store.FragmentDustRate = odds.Economy.FragmentDustRate
+		}
+		buildPackCardPools()
 	})
 }
 

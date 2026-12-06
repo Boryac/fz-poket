@@ -1,6 +1,7 @@
 // 菜总角色：2D 重绘版（character/ 里的 WebP），绝不回退旧 3D 黏土版。
-// 浏览器原生播放多帧 WebP：循环动画直接换 src；return 播一次后由 sceneState 定时切回 idle。
-// 微动作（CSS bob）常开；影子是独立图层，不烘焙进角色帧。
+// idle 使用单帧静态图：多帧 idle.webp 的帧矩形不稳定，播放时会「鬼畜」抖动。
+// 动作 WebP 播完后由 sceneState 定时切回静态 idle；微动作交给 CSS 呼吸。
+import { memo } from 'react';
 import { useScene } from '../game/sceneState';
 import '../styles/scene.css';
 
@@ -20,8 +21,8 @@ const SRC: Record<Exclude<import('../game/sceneState').CharacterAction, 'idle'>,
   return: 'assets/caizong-v1/character/caizong_return.webp',
 };
 
-const IDLE_SRC = 'assets/caizong-v1/character/caizong_idle.webp';
-const SHADOW_SRC = 'assets/caizong-v1/character/caizong_shadow.png';
+const IDLE_SRC = 'assets/caizong-v1/character/caizong_front.webp';
+const SHADOW_SRC = 'assets/caizong-v1/character/caizong_shadow.webp';
 
 interface Props {
   /** 覆盖 sceneState 的动作（例如首页活动切换时由 HomeScreen 写入） */
@@ -29,7 +30,7 @@ interface Props {
   notify?: (msg: string) => void;
 }
 
-export function CaizongCharacter({ overrideAction = null }: Props) {
+export const CaizongCharacter = memo(function CaizongCharacter({ overrideAction = null }: Props) {
   const scene = useScene((s) => s.scene);
   const action = useScene((s) => s.action);
   const effective = overrideAction ?? action;
@@ -43,6 +44,6 @@ export function CaizongCharacter({ overrideAction = null }: Props) {
       <img className="caizong-sprite" src={src} alt="菜总" draggable={false} />
     </div>
   );
-}
+});
 
 export type { CharacterAction } from '../game/sceneState';

@@ -20,6 +20,15 @@
       "sha256": "8a0339ffc0960dc53e0eaa3254be2a568af8344ffcb0980c77ff808f356754ec"
     },
     {
+      "id": "card-back-thumb",
+      "role": "thumb",
+      "url": "/assets/cards/card-back-thumb.webp",
+      "width": 360,
+      "height": 480,
+      "bytes": 57834,
+      "sha256": "a656712b1d514bf8d495e9e4f046972dee1ea5160dc9ce095e9a7864365d5c99"
+    },
+    {
       "id": "card-n-01-yuwan",
       "role": "card",
       "url": "/assets/cards/card-n-01-yuwan.webp",
@@ -1179,6 +1188,15 @@
       "height": 960,
       "bytes": 197892,
       "sha256": "7780efd1ff58f1634b43ad804a671af437d6cd4ba0da026ba31eb61aea99bfe1"
+    },
+    {
+      "id": "pack-s-thumb",
+      "role": "pack-thumb",
+      "url": "/assets/packs/pack-s-thumb.webp",
+      "width": 360,
+      "height": 480,
+      "bytes": 49934,
+      "sha256": "47ba1618e65c20052f7a5016b886807b64a4c82c94785283bc4ab9bb4c13aaa2"
     },
     {
       "id": "poi-mawei",

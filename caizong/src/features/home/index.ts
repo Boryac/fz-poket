@@ -4,6 +4,7 @@ import { registerHook } from '../../game/featureHooks';
 import { registerMods } from '../../game/modifiers';
 import { registerSlot, registerHub } from '../slots';
 import { useGame } from '../../game/store';
+import { wallSignature, wallFullGrantedFor } from '../../game/homeMarkers';
 import type { FeatureMods } from '../../game/modifiers';
 import { WALL_SLOT_COUNT, MOOD_BASE, MOOD_MAX, MOOD_MIN, advanceMood, moodDelta, wallBonus } from './logic';
 import { WallLayer } from './WallLayer';
@@ -11,23 +12,6 @@ import { WallLayer } from './WallLayer';
 import './WallSheet';
 import './MoodSheet';
 import './home.css';
-
-/** 明信片墙满格奖励只给一次：记录当前墙上配置，变化后再次给。 */
-const WALL_FULL_KEY = 'cz-home-wall-full-granted';
-function wallFullGranted(wall: (string | null)[]): boolean {
-  try {
-    return window.localStorage.getItem(WALL_FULL_KEY) === wall.map(String).join('|');
-  } catch {
-    return false;
-  }
-}
-function markWallFullGranted(wall: (string | null)[]): void {
-  try {
-    window.localStorage.setItem(WALL_FULL_KEY, wall.map(String).join('|'));
-  } catch {
-    /* localStorage 不可用时不重复发放 */
-  }
-}
 
 const isWallFull = (wall: (string | null)[] | undefined, postcards: string[]): boolean =>
   (wall?.filter((id) => !!id && postcards.includes(id)).length ?? 0) >= WALL_SLOT_COUNT;
@@ -39,17 +23,24 @@ registerMods('home', (save) => ({
 
 // 菜总心情：tick 补算回归；settled 回家 +6；访客喂食 favorite +4 / 普通 +1；访客不满离开 -4。
 // 注意：tick 只推进回归值，不覆盖 updatedAt —— updatedAt 是「上次摸头时间」，摸头限频靠它。
+// 墙满奖励只发一次，以存档字段 wallFullGranted 为准（清缓存不重复发放）。
 registerHook('tick', 'home-mood', (api) => {
   const now = Date.now();
   const timeScale = api.get().timeScale;
   api.transact((cur) => {
     const mood = advanceMood(cur.mood, now, timeScale);
     let value = mood.value;
-    if (isWallFull(cur.wall, cur.postcards) && !wallFullGranted(cur.wall ?? [])) {
+    let granted = false;
+    if (isWallFull(cur.wall, cur.postcards) && !wallFullGrantedFor(cur)) {
       value = Math.min(MOOD_MAX, value + moodDelta('wallFull'));
-      markWallFullGranted(cur.wall ?? []);
+      granted = true;
     }
-    return { mood: { value, updatedAt: cur.mood?.updatedAt ?? now } };
+    // 数值没变化就不写 store：4 秒一次的 tick 不应触发整页重渲染/存档同步。
+    if (value === cur.mood?.value && !granted) return;
+    return {
+      mood: { value, updatedAt: cur.mood?.updatedAt ?? now },
+      ...(granted ? { wallFullGranted: wallSignature(cur.wall ?? []) } : {}),
+    };
   });
 });
 

@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { RarityBadge } from '@/components/ui/RarityBadge';
 import { FoilOverlay } from '@/components/ui/FoilOverlay';
@@ -11,7 +12,15 @@ import { useGameStore } from '@/store/useGameStore';
 export default function CardDetailPage() {
   const { cardId } = useParams();
   const card = cardId ? getCard(cardId) : undefined;
-  const owned = useGameStore((s) => s.cards.some((item) => item.cardDefId === cardId));
+  // 选择器必须返回稳定引用：zustand v5 以它作 getSnapshot，每次新建数组会触发无限重渲染（React #185）。
+  const cards = useGameStore((s) => s.cards);
+  const ownedCards = useMemo(() => cards.filter((item) => item.cardDefId === cardId), [cards, cardId]);
+  const owned = ownedCards.length > 0;
+  const ownedCount = ownedCards.reduce((sum, item) => sum + (item.count ?? 1), 0);
+  const decompose = useGameStore((s) => s.decompose);
+  const storeError = useGameStore((s) => s.error);
+  const [decomposing, setDecomposing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const { tilt, onPointerMove, onPointerLeave } = useCardTilt();
 
   if (!card) {
@@ -25,6 +34,18 @@ export default function CardDetailPage() {
   const volume = VOLUME_MAP[card.volumeId];
   const poi = POI_MAP[card.poiId];
   const isFoil = hasFoil(card.rarity);
+  const dustPerDuplicate = card.rarity === 'N' ? 2 : card.rarity === 'R' ? 6 : card.rarity === 'SR' ? 20 : card.rarity === 'SSR' ? 60 : 120;
+
+  const handleDecompose = async (count: number) => {
+    if (decomposing || ownedCount <= 1) return;
+    setDecomposing(true);
+    const result = await decompose(card.id, count);
+    setDecomposing(false);
+    if (result) {
+      setNotice(`已分解 ${result.decomposed} 张重复卡，+${result.dust_earned} 尘`);
+      window.setTimeout(() => setNotice(null), 2600);
+    }
+  };
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
@@ -72,9 +93,42 @@ export default function CardDetailPage() {
           <div className="flex justify-between">
             <span style={{ color: 'var(--ink-500)' }}>状态</span>
             <span className="font-bold" style={{ color: owned ? 'var(--teal)' : 'var(--ink-300)' }}>
-              {owned ? '已拥有' : '未拥有'}
+              {owned ? `已拥有 ×${ownedCount}` : '未拥有'}
             </span>
           </div>
+          {owned && ownedCount > 1 && (
+            <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--line-200)] pt-2">
+              <span className="text-[11px]" style={{ color: 'var(--gold)' }}>
+                重复 {ownedCount - 1} 张 · 每张 +{dustPerDuplicate} 尘
+              </span>
+              <span className="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  disabled={decomposing}
+                  onClick={() => void handleDecompose(1)}
+                  className="rounded-full border px-2.5 py-1 text-[10px] font-bold disabled:opacity-40"
+                  style={{ borderColor: 'var(--gold)', color: 'var(--gold)' }}
+                >
+                  {decomposing ? '分解中…' : '分解 1 张'}
+                </button>
+                {ownedCount > 2 && (
+                  <button
+                    type="button"
+                    disabled={decomposing}
+                    onClick={() => void handleDecompose(ownedCount - 1)}
+                    className="rounded-full bg-[var(--ink-900)] px-2.5 py-1 text-[10px] font-bold text-white disabled:opacity-40"
+                  >
+                    全部 {ownedCount - 1} 张
+                  </button>
+                )}
+              </span>
+            </div>
+          )}
+          {(notice || storeError) && (
+            <div className="text-[11px]" style={{ color: storeError ? 'var(--danger)' : 'var(--teal)' }}>
+              {storeError ?? notice}
+            </div>
+          )}
         </div>
 
         <section className="mt-4 rounded-[var(--radius-16)] border border-[var(--line-200)] bg-[var(--surface-0)] p-5">

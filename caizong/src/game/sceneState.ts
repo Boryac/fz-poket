@@ -38,7 +38,11 @@ export const useScene = create<SceneState>()((set, get) => ({
   action: 'idle',
   settleTimer: null,
   setScene: (scene) => set({ scene }),
-  setAction: (action) => set({ action, settleTimer: null }),
+  setAction: (action) => {
+    const prev = get().settleTimer;
+    if (prev) window.clearTimeout(prev);
+    set({ action, settleTimer: null });
+  },
   playOnce: (action) => {
     const prev = get().settleTimer;
     if (prev) window.clearTimeout(prev);

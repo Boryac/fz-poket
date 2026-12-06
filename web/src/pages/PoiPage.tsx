@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { CARDS } from '@/data/cards';
+import { CARDS, cardThumbUrl } from '@/data/cards';
 import { POI_MAP } from '@/data/pois';
 import { poiArt, poiTagline } from '@/data/poiArt';
 import { poiStory } from '@/data/poiStories';
@@ -99,7 +99,16 @@ export default function PoiPage() {
               <div className="mt-3 grid grid-cols-2 gap-3 pb-2 sm:grid-cols-4">
                 {cards.map((card) => (
                   <Link key={card.id} to={`/play/card/${card.id}`} className="overflow-hidden rounded-[14px] border border-[var(--line-200)] bg-[var(--surface-0)] transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(20,30,50,0.10)]">
-                    <img src={card.artUrl} alt={card.name} className="aspect-[3/4] w-full object-cover" draggable={false} />
+                    <img
+                      src={cardThumbUrl(card)}
+                      srcSet={`${cardThumbUrl(card)} 360w, ${card.artUrl} 720w`}
+                      sizes="(min-width: 640px) 25vw, 50vw"
+                      alt={card.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-[3/4] w-full object-cover"
+                      draggable={false}
+                    />
                     <div className="flex items-center justify-between gap-1 px-2 py-2">
                       <span className="truncate text-[11px] font-bold">{card.name}</span>
                       <RarityBadge rarity={card.rarity} />

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"fzd/internal/engineclient"
 	"fzd/internal/store"
@@ -17,9 +18,13 @@ import (
 type fakeEngine struct {
 	gachaCards []string
 	checkinOK  bool
+	gachaReqs  []engineclient.GachaRequest
+	// rewardDelay 模拟引擎奖励接口的耗时，用于验证结算锁外调引擎。
+	rewardDelay time.Duration
 }
 
 func (f *fakeEngine) gacha(req engineclient.GachaRequest) (*engineclient.GachaResponse, error) {
+	f.gachaReqs = append(f.gachaReqs, req)
 	return &engineclient.GachaResponse{
 		PackType: req.PackType,
 		Seed:     req.SeedHex,
@@ -64,6 +69,70 @@ func newFakeClient(t *testing.T, eng *fakeEngine) *engineclient.Client {
 		_ = json.NewDecoder(r.Body).Decode(&req)
 		resp, _ := eng.checkin(req)
 		_ = json.NewEncoder(w).Encode(resp)
+	})
+	mux.HandleFunc("/battle/config", func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(engineclient.BattleConfig{
+			ConfigVersion: "test",
+			Characters: []engineclient.BattleCharacter{
+				{ID: "rongrong", Name: "榕榕", Category: "history", CategoryLabel: "历史"},
+				{ID: "yuwan", Name: "鱼丸", Category: "food", CategoryLabel: "美食"},
+			},
+			StakeRules: []engineclient.BattleStakeRule{
+				{Rarity: "N", Copies: 10, Draws: 1},
+				{Rarity: "R", Copies: 5, Draws: 1},
+				{Rarity: "SR", Copies: 1, Draws: 1},
+				{Rarity: "SSR", Copies: 1, Draws: 2},
+			},
+			GapTiers: []engineclient.BattleGapTier{
+				{MinGap: 1, MaxGap: 3, Rarity: "R"},
+				{MinGap: 4, MaxGap: 6, Rarity: "SR"},
+				{MinGap: 7, MaxGap: 8, Rarity: "SSR"},
+				{MinGap: 9, MaxGap: 10, Rarity: "UR"},
+			},
+			QuestionSeconds: 15, QuestionsPerPlayer: 2, MaxRounds: 2,
+			PreferredPercent: 60, RevealMS: 0, RoundBreakMS: 0, MatchStartMS: 0,
+		})
+	})
+	mux.HandleFunc("/battle/stake", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Rarity string `json:"rarity"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		rules := map[string]engineclient.BattleStakeRule{
+			"N":   {Rarity: "N", Copies: 10, Draws: 1},
+			"R":   {Rarity: "R", Copies: 5, Draws: 1},
+			"SR":  {Rarity: "SR", Copies: 1, Draws: 1},
+			"SSR": {Rarity: "SSR", Copies: 1, Draws: 2},
+		}
+		rule, ok := rules[req.Rarity]
+		if !ok {
+			http.Error(w, "invalid rarity", http.StatusBadRequest)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(rule)
+	})
+	mux.HandleFunc("/battle/reward", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			StakeRarity string `json:"stake_rarity"`
+			ScoreGap    int    `json:"score_gap"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		rarity := "R"
+		if req.ScoreGap >= 9 {
+			rarity = "UR"
+		} else if req.ScoreGap >= 7 {
+			rarity = "SSR"
+		} else if req.ScoreGap >= 4 {
+			rarity = "SR"
+		}
+		draws := 1
+		if req.StakeRarity == "SSR" {
+			draws = 2
+		}
+		if eng.rewardDelay > 0 {
+			time.Sleep(eng.rewardDelay)
+		}
+		_ = json.NewEncoder(w).Encode(engineclient.BattleReward{Rarity: rarity, Draws: draws})
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
@@ -539,5 +608,72 @@ func TestRollPackTypeDistribution(t *testing.T) {
 	}
 	if counts["B"] < 6000 || counts["B"] > 8000 {
 		t.Fatalf("B roll from B = %d, want ~7000", counts["B"])
+	}
+}
+
+// P0-2：bootstrap 与 /collection 同口径，每卡一条并带副本数 count；
+// 前端对战选卡/图鉴 ×N 以 count 为准，不再依赖行数这种隐式语义。
+func TestBootstrapCardsAggregateCopiesWithCount(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	cookie, _ := sessionFlow(t, h)
+
+	rr := do(t, h, "GET", "/api/v1/bootstrap", nil, cookie, "")
+	if rr.Code != http.StatusOK {
+		t.Fatalf("bootstrap: %d %s", rr.Code, rr.Body.String())
+	}
+	var boot struct {
+		PlayerID string `json:"playerId"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &boot); err != nil {
+		t.Fatal(err)
+	}
+	seedUserCardRows(t, h, boot.PlayerID, "card-sr-01", 3)
+	seedUserCardRows(t, h, boot.PlayerID, "card-n-01", 1)
+	seedUserCardRows(t, h, boot.PlayerID, "card-n-02", 2)
+
+	rr = do(t, h, "GET", "/api/v1/bootstrap", nil, cookie, "")
+	if rr.Code != http.StatusOK {
+		t.Fatalf("bootstrap: %d %s", rr.Code, rr.Body.String())
+	}
+	var cardsResp struct {
+		Cards []struct {
+			CardDefID string `json:"card_def_id"`
+			Count     int    `json:"count"`
+		} `json:"cards"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &cardsResp); err != nil {
+		t.Fatal(err)
+	}
+	if len(cardsResp.Cards) != 3 {
+		t.Fatalf("card entries = %d, want 3（每卡一条，不按副本展开）", len(cardsResp.Cards))
+	}
+	want := map[string]int{"card-sr-01": 3, "card-n-01": 1, "card-n-02": 2}
+	for _, c := range cardsResp.Cards {
+		if c.Count != want[c.CardDefID] {
+			t.Fatalf("card %s count = %d, want %d", c.CardDefID, c.Count, want[c.CardDefID])
+		}
+	}
+}
+
+// P1-6：抽卡侧 UR 门禁下线——开卡包（含尘兑换所得）请求必须带 UR 解锁。
+func TestGachaRequestsUnlockUR(t *testing.T) {
+	eng := &fakeEngine{gachaCards: []string{"N"}}
+	h := newTestHandler(t, eng)
+	cookie, csrf := sessionFlow(t, h)
+	playerID := playerIDForCookie(t, h, cookie)
+	seedDust(t, h, playerID, 500)
+
+	rr := do(t, h, "POST", "/api/v1/exchange",
+		map[string]any{"pack_type": "S", "poi_id": "poi-sanfang"}, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("exchange: %d %s", rr.Code, rr.Body.String())
+	}
+	if len(eng.gachaReqs) == 0 {
+		t.Fatal("exchange did not call gacha")
+	}
+	for i, req := range eng.gachaReqs {
+		if !req.URUnlocked {
+			t.Fatalf("gacha[%d] URUnlocked = false, want true（UR 门禁已下线）", i)
+		}
 	}
 }

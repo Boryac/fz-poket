@@ -347,24 +347,25 @@ interface ResolveInput {
   specialVisits?: Record<string, number>;
 }
 
-/** 隐藏地点结算：首次给第一张特殊明信片，之后按顺序补齐；每次带回一篇未读笔记。 */
+/** 隐藏地点结算：首次给第一张特殊明信片，之后按顺序补齐；每次带回一篇未读笔记。
+ *  奖励额度由目的地配置（rewardDust/rewardFragments/repeatDust/repeatFragments）决定。 */
 function resolveSpecialTrip(input: ResolveInput, dest: DestinationDef): LootEntry[] {
   const rng = mulberry32(input.seed);
   const owned = new Set(input.ownedPostcards);
   const loot: LootEntry[] = [];
   const missing = dest.postcardIds.filter((id) => !owned.has(id));
-  if (missing.length > 0) {
+  if (dest.postcardIds.length > 0 && missing.length > 0) {
     loot.push({ kind: 'postcard', postcardId: missing[0], isNew: true });
   } else {
-    // 特殊明信片集齐后，隐藏地点仍然值得再去：给一点额外的尘和碎片。
-    loot.push({ kind: 'dust', amount: 40 + Math.floor(rng() * 21) });
-    loot.push({ kind: 'fragment', amount: 18 + Math.floor(rng() * 13) });
+    // 特殊明信片集齐（或本事件无明信片）：给可配置的额外尘与碎片。
+    loot.push({ kind: 'dust', amount: dest.repeatDust ?? 40 + Math.floor(rng() * 21) });
+    loot.push({ kind: 'fragment', amount: dest.repeatFragments ?? 18 + Math.floor(rng() * 13) });
   }
   const visit = input.specialVisits?.[dest.id] ?? 0;
   const notes = SPECIAL_NOTES.filter((note) => note.sceneId === dest.id);
   if (visit < notes.length) loot.push({ kind: 'note', noteId: notes[visit].id });
-  loot.push({ kind: 'dust', amount: 55 + Math.floor(rng() * 36) });
-  loot.push({ kind: 'fragment', amount: 20 + Math.floor(rng() * 21) });
+  loot.push({ kind: 'dust', amount: dest.rewardDust ?? 55 + Math.floor(rng() * 36) });
+  loot.push({ kind: 'fragment', amount: dest.rewardFragments ?? 20 + Math.floor(rng() * 21) });
   if (input.packed.includes('tea')) loot.push({ kind: 'dust', amount: 40 });
   return loot;
 }
@@ -683,7 +684,8 @@ export function pickVisitor(placedFurniture: FurnitureId[], seed: number): Frien
   const pool = FRIEND_ORDER.map((id) => {
     const friend = FRIENDS[id];
     const liked = friend.likes.some((f) => placedFurniture.includes(f));
-    return { id, weight: liked ? 4 : 1 };
+    const base = friend.visitWeight ?? 1;
+    return { id, weight: base * (liked ? 4 : 1) };
   });
   const total = pool.reduce((sum, item) => sum + item.weight, 0);
   let r = rng() * total;
@@ -694,10 +696,13 @@ export function pickVisitor(placedFurniture: FurnitureId[], seed: number): Frien
   return pool[pool.length - 1].id;
 }
 
-/** 两次串门之间的间隔（游戏时间），90-240 秒。 */
+/** 两次串门之间的间隔（真实时间）：2–3 天一次，单只动物到访是稀有事件。 */
+export const VISITOR_MIN_DELAY_MS = 2 * 24 * 60 * 60 * 1000;
+export const VISITOR_MAX_DELAY_MS = 3 * 24 * 60 * 60 * 1000;
+
 export function nextVisitorDelay(seed: number): number {
   const rng = mulberry32(seed);
-  return Math.round(90_000 + rng() * 150_000);
+  return Math.round(VISITOR_MIN_DELAY_MS + rng() * (VISITOR_MAX_DELAY_MS - VISITOR_MIN_DELAY_MS));
 }
 
 export function visitorGift(friendId: FriendId, seed: number): { dust: number; fragments: number } {
@@ -790,7 +795,7 @@ export function createInitialSave(now: number): SaveData {
     meals: { guobianhu: 0, luobofan: 0, nanguatang: 0, fotiaoqiang: 0 },
     furniture: { owned: [], placed: [] },
     visitor: null,
-    visitorNextAt: now + 15_000,
+    visitorNextAt: now + nextVisitorDelay(hashSeed(`first-visitor-${now}`)),
     friends: { bee: 0, bird: 0, butterfly: 0, crab: 0, frog: 0, mouse: 0, snail: 0, turtle: 0 },
     mailbox: [],
     achievements: [],

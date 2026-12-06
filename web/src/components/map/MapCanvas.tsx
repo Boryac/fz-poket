@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import type { Poi } from '@/types';
-import { gcj02ToWgs84, type LatLng } from '@/lib/geo';
+import { poiToTile, wgsToTile, type LatLng, type TileCrs } from '@/lib/geo';
 
 const LABEL_OFFSET: Record<string, [number, number]> = {
   'poi-wuta': [58, 16],
@@ -52,6 +52,8 @@ interface Props {
   userPoint: LatLng | null;
   startPoint: LatLng | null;
   focus: FocusTarget | null;
+  tileCrs: TileCrs;
+  tileAttribution: string;
   onSelect: (id: string) => void;
   onMapClick: () => void;
   onMapReady: (map: L.Map) => void;
@@ -64,6 +66,8 @@ export function MapCanvas({
   userPoint,
   startPoint,
   focus,
+  tileCrs,
+  tileAttribution,
   onSelect,
   onMapClick,
   onMapReady,
@@ -82,24 +86,31 @@ export function MapCanvas({
   const onMapClickRef = useRef(onMapClick);
   const poisRef = useRef(pois);
   const destinationRef = useRef(destinationId);
+  const tileAttributionRef = useRef(tileAttribution);
+  const initialCenterRef = useRef<LatLng | null>(null);
 
   onSelectRef.current = onSelect;
   onMapClickRef.current = onMapClick;
   poisRef.current = pois;
   destinationRef.current = destinationId;
+  tileAttributionRef.current = tileAttribution;
+  if (!initialCenterRef.current) {
+    initialCenterRef.current = userPoint ? wgsToTile(userPoint, tileCrs) : poiToTile({ lat: 26.08, lng: 119.3 }, tileCrs);
+  }
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
+    const initial = initialCenterRef.current ?? { lat: 26.08, lng: 119.3 };
     const map = L.map(containerRef.current, {
       zoomControl: false,
       attributionControl: false,
-      center: userPoint ? [userPoint.lat, userPoint.lng] : [26.08, 119.3],
+      center: [initial.lat, initial.lng],
       zoom: 16,
       maxZoom: 19,
       minZoom: 12,
     });
     mapRef.current = map;
-    L.tileLayer(TILE_URL, { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 })
+    L.tileLayer(TILE_URL, { attribution: `&copy; ${tileAttributionRef.current}`, maxZoom: 19 })
       .on('tileload', () => {
         tileLoadedRef.current = true;
         tileErrorsRef.current = 0;
@@ -140,7 +151,7 @@ export function MapCanvas({
     layer.clearLayers();
     markersRef.current.clear();
     pois.forEach((poi) => {
-      const point = gcj02ToWgs84({ lat: poi.lat, lng: poi.lng });
+      const point = poiToTile({ lat: poi.lat, lng: poi.lng }, tileCrs);
       // 所有等级都画围栏圈：B 级此前只画圆点，500m 围栏在地图上不可见。
       L.circle([point.lat, point.lng], {
         radius: poi.radiusM,
@@ -171,7 +182,7 @@ export function MapCanvas({
       marker.addTo(layer);
       markersRef.current.set(poi.id, marker);
     });
-  }, [pois]);
+  }, [pois, tileCrs]);
 
   // Re-style markers when destination changes.
   useEffect(() => {
@@ -196,13 +207,14 @@ export function MapCanvas({
       iconAnchor: [0, 0],
       html: `<span class="map-user-pulse"></span><span class="map-user-dot"></span>`,
     });
+    const point = wgsToTile(userPoint, tileCrs);
     if (!userRef.current) {
-      userRef.current = L.marker([userPoint.lat, userPoint.lng], { icon, interactive: false }).addTo(map);
+      userRef.current = L.marker([point.lat, point.lng], { icon, interactive: false }).addTo(map);
     } else {
-      userRef.current.setLatLng([userPoint.lat, userPoint.lng]);
+      userRef.current.setLatLng([point.lat, point.lng]);
       userRef.current.setIcon(icon);
     }
-  }, [userPoint]);
+  }, [userPoint, tileCrs]);
 
   // Start marker + dashed line to destination.
   useEffect(() => {
@@ -221,23 +233,24 @@ export function MapCanvas({
       iconAnchor: [0, 0],
       html: `<span style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:999px;border:3px solid #0A0A0B;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)"></span>`,
     });
+    const start = wgsToTile(startPoint, tileCrs);
     if (!startRef.current) {
-      startRef.current = L.marker([startPoint.lat, startPoint.lng], { icon, interactive: false }).addTo(map);
+      startRef.current = L.marker([start.lat, start.lng], { icon, interactive: false }).addTo(map);
     } else {
-      startRef.current.setLatLng([startPoint.lat, startPoint.lng]);
+      startRef.current.setLatLng([start.lat, start.lng]);
     }
     const destination = poisRef.current.find((item) => item.id === destinationRef.current);
     if (destination) {
-      const target = gcj02ToWgs84({ lat: destination.lat, lng: destination.lng });
+      const target = poiToTile({ lat: destination.lat, lng: destination.lng }, tileCrs);
       lineRef.current = L.polyline(
         [
-          [startPoint.lat, startPoint.lng],
+          [start.lat, start.lng],
           [target.lat, target.lng],
         ],
         { color: '#0A0A0B', weight: 1.4, dashArray: '6 7', opacity: 0.45, interactive: false },
       ).addTo(map);
     }
-  }, [startPoint, destinationId]);
+  }, [startPoint, destinationId, tileCrs]);
 
   // Focus with vertical offset for the sheet. `paddingBottom` is the full
   // sheet height; shifting the map centre by half of it puts the target at

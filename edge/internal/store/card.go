@@ -9,15 +9,17 @@ import (
 
 // UserCard is a card instance owned by a player.
 type UserCard struct {
-	ID         string `json:"id"`
-	PlayerID   string `json:"-"`
-	PackID     string `json:"pack_id"`
-	CardDefID  string `json:"card_def_id"`
-	PoiID      string `json:"poi_id"`
-	ObtainedAt int64  `json:"obtained_at"`
-	Source     string `json:"source"`
-	IsNew      bool   `json:"is_new"`
-	Settled    bool   `json:"settled"`
+	ID           string `json:"id"`
+	PlayerID     string `json:"-"`
+	PackID       string `json:"pack_id"`
+	CardDefID    string `json:"card_def_id"`
+	PoiID        string `json:"poi_id"`
+	ObtainedAt   int64  `json:"obtained_at"`
+	Source       string `json:"source"`
+	IsNew        bool   `json:"is_new"`
+	Settled      bool   `json:"settled"`
+	Decomposed   bool   `json:"decomposed"`
+	DecomposedAt int64  `json:"decomposed_at,omitempty"`
 }
 
 // OwnedCardDef records whether a player owns a card definition.
@@ -29,7 +31,7 @@ type OwnedCardDef struct {
 // OwnedCardDefs returns card definition ids the player owns.
 func (s *Store) OwnedCardDefs(ctx context.Context, playerID string) (map[string]int, error) {
 	rows, err := s.DB.QueryContext(ctx,
-		`SELECT card_def_id, COUNT(*) FROM user_cards WHERE player_id = ? GROUP BY card_def_id`, playerID)
+		`SELECT card_def_id, COUNT(*) FROM user_cards WHERE player_id = ? AND decomposed = 0 GROUP BY card_def_id`, playerID)
 	if err != nil {
 		return nil, err
 	}
@@ -50,16 +52,20 @@ func (s *Store) OwnedCardDefs(ctx context.Context, playerID string) (map[string]
 func (s *Store) InsertUserCard(ctx context.Context, tx *sql.Tx, c *UserCard) (bool, error) {
 	var existing int
 	err := tx.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM user_cards WHERE player_id = ? AND card_def_id = ?`,
+		`SELECT COUNT(*) FROM user_cards WHERE player_id = ? AND card_def_id = ? AND decomposed = 0`,
 		c.PlayerID, c.CardDefID).Scan(&existing)
 	if err != nil {
 		return false, err
 	}
 	c.IsNew = existing == 0
+	var packID any
+	if c.PackID != "" {
+		packID = c.PackID
+	}
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO user_cards (id, player_id, pack_id, card_def_id, poi_id, obtained_at, source, is_new, settled)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		c.ID, c.PlayerID, c.PackID, c.CardDefID, c.PoiID, c.ObtainedAt, c.Source, boolToInt(c.IsNew), 0); err != nil {
+		c.ID, c.PlayerID, packID, c.CardDefID, c.PoiID, c.ObtainedAt, c.Source, boolToInt(c.IsNew), 0); err != nil {
 		return c.IsNew, fmt.Errorf("insert user card: %w", err)
 	}
 	return c.IsNew, nil
@@ -69,8 +75,8 @@ func (s *Store) InsertUserCard(ctx context.Context, tx *sql.Tx, c *UserCard) (bo
 // pack_id is NULL for exchange-sourced cards; scan it as a nullable value.
 func (s *Store) ListUserCards(ctx context.Context, playerID string) ([]*UserCard, error) {
 	rows, err := s.DB.QueryContext(ctx,
-		`SELECT id, player_id, pack_id, card_def_id, poi_id, obtained_at, source, is_new, settled
-		 FROM user_cards WHERE player_id = ? ORDER BY obtained_at ASC`, playerID)
+		`SELECT id, player_id, pack_id, card_def_id, poi_id, obtained_at, source, is_new, settled, decomposed, decomposed_at
+		 FROM user_cards WHERE player_id = ? AND decomposed = 0 ORDER BY obtained_at ASC`, playerID)
 	if err != nil {
 		return nil, err
 	}
@@ -78,14 +84,17 @@ func (s *Store) ListUserCards(ctx context.Context, playerID string) ([]*UserCard
 	var out []*UserCard
 	for rows.Next() {
 		var c UserCard
-		var isNew, settled int
+		var isNew, settled, decomposed int
 		var packID sql.NullString
-		if err := rows.Scan(&c.ID, &c.PlayerID, &packID, &c.CardDefID, &c.PoiID, &c.ObtainedAt, &c.Source, &isNew, &settled); err != nil {
+		var decomposedAt sql.NullInt64
+		if err := rows.Scan(&c.ID, &c.PlayerID, &packID, &c.CardDefID, &c.PoiID, &c.ObtainedAt, &c.Source, &isNew, &settled, &decomposed, &decomposedAt); err != nil {
 			return nil, err
 		}
 		c.PackID = packID.String
 		c.IsNew = isNew == 1
 		c.Settled = settled == 1
+		c.Decomposed = decomposed == 1
+		c.DecomposedAt = decomposedAt.Int64
 		out = append(out, &c)
 	}
 	return out, rows.Err()
@@ -94,13 +103,14 @@ func (s *Store) ListUserCards(ctx context.Context, playerID string) ([]*UserCard
 // UserCardByID loads a card row by its user card id.
 func (s *Store) UserCardByID(ctx context.Context, playerID, id string) (*UserCard, error) {
 	row := s.DB.QueryRowContext(ctx,
-		`SELECT id, player_id, pack_id, card_def_id, poi_id, obtained_at, source, is_new, settled
+		`SELECT id, player_id, pack_id, card_def_id, poi_id, obtained_at, source, is_new, settled, decomposed, decomposed_at
 		 FROM user_cards WHERE player_id = ? AND id = ?`,
 		playerID, id)
 	var c UserCard
-	var isNew, settled int
+	var isNew, settled, decomposed int
 	var packID sql.NullString
-	if err := row.Scan(&c.ID, &c.PlayerID, &packID, &c.CardDefID, &c.PoiID, &c.ObtainedAt, &c.Source, &isNew, &settled); err != nil {
+	var decomposedAt sql.NullInt64
+	if err := row.Scan(&c.ID, &c.PlayerID, &packID, &c.CardDefID, &c.PoiID, &c.ObtainedAt, &c.Source, &isNew, &settled, &decomposed, &decomposedAt); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -109,18 +119,21 @@ func (s *Store) UserCardByID(ctx context.Context, playerID, id string) (*UserCar
 	c.PackID = packID.String
 	c.IsNew = isNew == 1
 	c.Settled = settled == 1
+	c.Decomposed = decomposed == 1
+	c.DecomposedAt = decomposedAt.Int64
 	return &c, nil
 }
 
 // CardRowForSettle returns one card row belonging to a pack (for settle/decompose).
 func (s *Store) CardRowForSettle(ctx context.Context, playerID, packID, cardDefID string) (*UserCard, error) {
 	row := s.DB.QueryRowContext(ctx,
-		`SELECT id, player_id, pack_id, card_def_id, poi_id, obtained_at, source, is_new, settled
+		`SELECT id, player_id, pack_id, card_def_id, poi_id, obtained_at, source, is_new, settled, decomposed, decomposed_at
 		 FROM user_cards WHERE player_id = ? AND pack_id = ? AND card_def_id = ?`,
 		playerID, packID, cardDefID)
 	var c UserCard
-	var isNew, settled int
-	if err := row.Scan(&c.ID, &c.PlayerID, &c.PackID, &c.CardDefID, &c.PoiID, &c.ObtainedAt, &c.Source, &isNew, &settled); err != nil {
+	var isNew, settled, decomposed int
+	var decomposedAt sql.NullInt64
+	if err := row.Scan(&c.ID, &c.PlayerID, &c.PackID, &c.CardDefID, &c.PoiID, &c.ObtainedAt, &c.Source, &isNew, &settled, &decomposed, &decomposedAt); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -128,6 +141,8 @@ func (s *Store) CardRowForSettle(ctx context.Context, playerID, packID, cardDefI
 	}
 	c.IsNew = isNew == 1
 	c.Settled = settled == 1
+	c.Decomposed = decomposed == 1
+	c.DecomposedAt = decomposedAt.Int64
 	return &c, nil
 }
 

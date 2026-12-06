@@ -18,8 +18,7 @@ interface SheetProps {
   close: () => void;
 }
 
-/** 最近变化记录：模块自己的 localStorage（不新增 SaveData 字段），最多留 5 条。 */
-const LOG_KEY = 'cz-home-mood-log';
+/** 心情变化记录随存档持久化（wallFullGranted/moodLog 为存档字段）。 */
 const MOOD_EVENTS: { label: string; delta: number }[] = [
   { label: '出门回来', delta: moodDelta('tripSettled') },
   { label: '喂了肚子', delta: moodDelta('feed') },
@@ -27,24 +26,11 @@ const MOOD_EVENTS: { label: string; delta: number }[] = [
   { label: '明信片墙挂满', delta: moodDelta('wallFull') },
 ];
 
-function readLog(): { label: string; delta: number; at: number }[] {
-  try {
-    const raw = window.localStorage.getItem(LOG_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as { label: string; delta: number; at: number }[];
-    return Array.isArray(parsed) ? parsed.filter((e) => e && typeof e.at === 'number') : [];
-  } catch {
-    return [];
-  }
-}
-
-function appendLog(entry: { label: string; delta: number }): void {
-  try {
-    const next = [...readLog(), { ...entry, at: Date.now() }].slice(-5);
-    window.localStorage.setItem(LOG_KEY, JSON.stringify(next));
-  } catch {
-    /* localStorage 不可用时只影响历史记录展示 */
-  }
+/** 追加一条心情日志（存进存档，最多 5 条）。 */
+function appendMoodLog(entry: { label: string; delta: number }): void {
+  useGame.getState().transact((cur) => ({
+    moodLog: [...(cur.moodLog ?? []), { ...entry, at: Date.now() }].slice(-5),
+  }));
 }
 
 function clockOf(at: number): string {
@@ -57,13 +43,14 @@ export function MoodSheet({ notify, close }: SheetProps) {
   const now = useNow();
   const timeScale = useGame((s) => s.timeScale);
   const mood = useGame((s) => s.mood) ?? { value: MOOD_BASE, updatedAt: now };
+  const moodLog = useGame((s) => s.moodLog ?? []);
   const [tick, setTick] = useState(0);
   const advanced = advanceMood(mood, now, timeScale);
   const label = moodLabel(advanced.value);
   const petable = canPetMood(mood, now, timeScale);
 
   // 打开时记一条「看看心情」不算变化，只在发生动作后刷新历史。
-  const log = readLog();
+  const log = moodLog;
 
   const pet = () => {
     if (!petable) {
@@ -79,7 +66,7 @@ export function MoodSheet({ notify, close }: SheetProps) {
         },
       };
     });
-    appendLog({ label: '摸摸头', delta: moodDelta('pet') });
+    appendMoodLog({ label: '摸摸头', delta: moodDelta('pet') });
     notify('菜总眯起眼睛，心情 +3');
     setTick((t) => t + 1);
   };
