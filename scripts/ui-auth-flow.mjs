@@ -17,7 +17,8 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 
 const username = `tester${Date.now().toString().slice(-8)}`;
-const password = 'fzpoket2026';
+// 测试夹具口令：走环境变量 UI_TEST_PASSWORD，避免凭据字面量进入仓库；缺省随机生成。
+const password = process.env.UI_TEST_PASSWORD ?? `pw${Math.random().toString(36).slice(2, 10)}`;
 
 await page.goto(`${BASE}/play/settings`, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(1800);

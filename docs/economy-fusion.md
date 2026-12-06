@@ -76,7 +76,7 @@ economy_ledger(
 
 ### 演示路线
 
-1. 用已注册账号登录（本地真实库示例：`lfdemo01`）。
+1. 用任一已注册账号登录。
 2. 打开 `/play/collection` → 选一张持有 `×2` 以上的卡 → 点「转 +N 碎片」。
 3. 页头碎片数立即变化；打开 `GET /api/v1/economy/ledger?currency=fragment` 可见 `source=decompose`。
 4. 进入 `/play/growth`，在菜总里消耗碎片（种子/家具/建设/出行），顶栏碎片立即扣减。
