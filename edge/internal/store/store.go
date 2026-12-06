@@ -348,6 +348,10 @@ func (s *Store) migrate() error {
 	if err := s.migrateEconomyV1(); err != nil {
 		return fmt.Errorf("migrate economy: %w", err)
 	}
+	// 故事模式：剧情进度表 + 老玩家跳过标记。
+	if err := s.migrateStoryV1(); err != nil {
+		return fmt.Errorf("migrate story: %w", err)
+	}
 	return nil
 }
 

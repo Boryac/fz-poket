@@ -116,9 +116,17 @@ export function kickAudio(): Promise<boolean> {
     void preloadSamples();
   }
   if (ctx.state === 'suspended') {
-    return ctx.resume().then(() => { void preloadSamples(); if (!musicStarted && scene !== 'silent') startMusic(scene); return true; }).catch(() => false);
+    return ctx.resume()
+      .then(() => {
+        void preloadSamples();
+        if (!musicStarted && scene !== 'silent') startMusic(scene);
+        if (pendingScene) startMusic(pendingScene);
+        return true;
+      })
+      .catch(() => false);
   }
   if (!musicStarted && scene !== 'silent') startMusic(scene);
+  if (pendingScene) startMusic(pendingScene);
   return Promise.resolve(ctx.state === 'running');
 }
 
@@ -273,16 +281,24 @@ export function flick(): void {
 
 // ---------------- BGM（openpack 原版：原生 <audio> 双 bed + 交叉淡化） ----------------
 // 不经 WebAudio 路由（规避 iOS createMediaElementSource 全静音 bug），音量直接补间 el.volume。
-// open 主题：intro 播 6.1s 后 quick-fade 并 hold，撕开时 resumeOpenTheme() 释放。
+// open 主题：intro 播 OPEN_INTRO_SEC 秒后 quick-fade 并 hold，撕开时 resumeOpenTheme() 释放。
+// 故事模式：每幕一支 BGM，切幕用 setMusicScene 交叉淡化。
 const MUSIC_BASE = 0.5;
+export type MusicScene = 'open' | 'story1' | 'story2' | 'story3' | 'story4' | 'story5' | 'silent';
 const MUSIC_SRC: Record<Exclude<MusicScene, 'silent'>, string> = {
   open: '/audio/bgm-open.mp3',
+  story1: '/audio/story/bgm-act1.mp3',
+  story2: '/audio/story/bgm-act2.mp3',
+  story3: '/audio/story/bgm-act3.mp3',
+  story4: '/audio/story/bgm-act4.mp3',
+  story5: '/audio/story/bgm-act5.mp3',
 };
-export type MusicScene = 'open' | 'silent';
 
 let scene: MusicScene = 'silent';
 let musicStarted = false;
 let musicEnabled = true;
+// 播放被浏览器手势策略拒绝时挂起，下次用户手势（kickAudio）再补播，避免「BGM 消失」。
+let pendingScene: MusicScene | null = null;
 const beds = new Map<MusicScene, HTMLAudioElement>();
 const ramps = new Map<HTMLAudioElement, number>();
 let openHoldHandler: (() => void) | null = null;
@@ -332,13 +348,20 @@ function clearOpenHold(): void {
   if (openPauseTimer != null) { window.clearTimeout(openPauseTimer); openPauseTimer = null; }
 }
 
+/** 播放 bed；被手势策略拒绝时记下场景，等下次 kickAudio 补播。 */
+function playBed(el: HTMLAudioElement, s: MusicScene): void {
+  el.play()
+    .then(() => { pendingScene = null; })
+    .catch(() => { pendingScene = s; });
+}
+
 function startMusic(s: MusicScene): void {
   if (musicStarted || s === 'silent' || !musicEnabled || muted) return;
   const el = bedEl(s);
   if (!el) return;
   musicStarted = true;
   el.currentTime = 0;
-  el.play().catch(() => {});
+  playBed(el, s);
   rampElVolume(el, musicTarget(s), 1.2);
 }
 
@@ -348,7 +371,7 @@ export function setMusicEnabled(on: boolean): void {
 }
 
 export function setMusicScene(s: MusicScene, seconds = 1.6): void {
-  if (s === scene || (s !== 'silent' && s !== 'open')) return;
+  if (s === scene) return;
   const prev = scene;
   scene = s;
   if (!musicStarted) {
@@ -357,7 +380,7 @@ export function setMusicScene(s: MusicScene, seconds = 1.6): void {
       if (el) {
         musicStarted = true;
         el.currentTime = 0;
-        el.play().catch(() => {});
+        playBed(el, s);
         rampElVolume(el, musicTarget(s), 0.8);
       }
     }
@@ -366,8 +389,8 @@ export function setMusicScene(s: MusicScene, seconds = 1.6): void {
   if (s !== 'silent') {
     const el = bedEl(s);
     if (el) {
-      if (s === 'open') { try { el.currentTime = 0; } catch { /* ignore */ } }
-      el.play().catch(() => {});
+      try { el.currentTime = 0; } catch { /* ignore */ }
+      playBed(el, s);
       rampElVolume(el, musicTarget(s), Math.max(0.05, seconds / 3));
     }
   }
@@ -403,7 +426,7 @@ export function resumeOpenTheme(): void {
   clearOpenHold();
   if (scene !== 'open' || !bed) return;
   if (wasHeld) { try { bed.volume = 0; } catch { /* ignore */ } }
-  if (bed.paused) bed.play().catch(() => {});
+  if (bed.paused) playBed(bed, 'open');
   rampElVolume(bed, musicTarget('open'), OPEN_FADE / 3);
 }
 
@@ -423,6 +446,33 @@ export function duck(depth = 0.3, holdMs = 650, releaseMs = 800): void {
     rampElVolume(el, musicTarget(s) * depth, 0.15);
     window.setTimeout(() => rampElVolume(el, musicTarget(s), releaseMs / 1000), holdMs);
   }
+}
+
+/** 故事模式：切到第 act 幕的 BGM（1–5），离开剧情页时用 silenceMusic 停。 */
+export function playStoryMusic(act: number): void {
+  if (act < 1 || act > 5) return;
+  setMusicScene(`story${act}` as MusicScene, 0.8);
+}
+
+// 故事模式一次性音效：翻页 / 落印（MP3，独立元素，不进 WebAudio 采样层）
+const STORY_SFX_SRC: Record<'page' | 'seal', string> = {
+  page: '/audio/story/sfx-page.mp3',
+  seal: '/audio/story/sfx-seal.mp3',
+};
+const storySfxEls = new Map<'page' | 'seal', HTMLAudioElement>();
+
+export function playStorySfx(name: 'page' | 'seal'): void {
+  if (!musicEnabled || muted) return;
+  const src = STORY_SFX_SRC[name];
+  let el = storySfxEls.get(name);
+  if (!el) {
+    el = new Audio(src);
+    el.preload = 'auto';
+    storySfxEls.set(name, el);
+  }
+  try { el.currentTime = 0; } catch { /* ignore */ }
+  el.volume = userVol * 0.6;
+  el.play().catch(() => {});
 }
 
 // 缺失 cue：刮擦（包内面轻蹭）与星尘

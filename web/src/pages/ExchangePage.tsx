@@ -53,6 +53,7 @@ export default function ExchangePage() {
               <div className="mt-1 text-[30px] font-black lg:text-[38px]" style={{ color: 'var(--gold)' }}>{dust}</div>
               <button
                 type="button"
+                data-story-anchor="exchange.tab"
                 disabled={dust < cost || busy}
                 onClick={() => void submit()}
                 className="mt-5 w-full rounded-full py-3 text-[14px] font-bold text-white transition-colors hover:bg-[var(--ink-700)] disabled:opacity-40 disabled:hover:bg-[var(--ink-900)]"

@@ -101,7 +101,6 @@ export default function LoginPage() {
               <IconUser size={26} />
             </div>
             <div className="mt-3 text-[18px] font-black">{account.username}</div>
-            <p className="mt-1 text-[12px]" style={{ color: 'var(--ink-500)' }}>已登录，账号进度保存在服务器。</p>
             <Link
               to={returnTo}
               className="mt-5 flex h-11 items-center justify-center rounded-full bg-[var(--ink-900)] text-[14px] font-bold text-white"

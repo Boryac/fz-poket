@@ -140,8 +140,9 @@ export default function PacksPage() {
                 </div>
 
                 <Link
-                  to={`/play/open/${selectedPacks[0].id}`}
-                  className="flex shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--ink-900)] px-6 py-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[var(--ink-700)] lg:px-8"
+                  to={`/play/open/${selectedPacks[0]?.id ?? ''}`}
+                  data-story-anchor="open.pack"
+                  className="flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--ink-900)] px-5 text-[13px] font-bold text-white"
                 >
                   <IconBag size={15} /> 撕开卡包
                 </Link>
@@ -155,10 +156,7 @@ export default function PacksPage() {
               </div>
               <div className="relative lg:min-w-0 lg:flex-1">
                 <h3 className="font-display relative mt-3 text-[20px] font-black lg:mt-0 lg:text-[26px]">还没有这种卡包</h3>
-                <p className="relative mx-auto mt-1.5 max-w-[300px] text-[12px] leading-relaxed lg:mx-0 lg:max-w-[480px]" style={{ color: 'var(--ink-500)' }}>
-                  去对应等级的点位走走，新的卡包会在围栏内驻留随机时长后自动出现。
-                </p>
-                <Link to="/play/map" className="relative mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--ink-900)] px-6 text-[13px] font-bold text-white transition-colors hover:bg-[var(--ink-700)]">
+                <Link to="/play/map" className="relative mt-8 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--ink-900)] px-6 text-[13px] font-bold text-white transition-colors hover:bg-[var(--ink-700)]">
                   去地图寻找卡包 <IconArrowRight size={14} />
                 </Link>
               </div>

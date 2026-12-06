@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { playQuietCue } from '@/audio/quiet';
 import { fetchShop, purchaseShopItem } from '@/api/endpoints';
 import { useGameStore } from '@/store/useGameStore';
+import { useStoryStore } from '@/store/useStoryStore';
 import { IconArrowLeft, IconDiamond, IconStar } from '@/components/ui/Icons';
 import type { ShopItem, ShopState } from '@/types';
 
@@ -57,6 +58,8 @@ export default function ShopPage() {
       setMessage(`「${item.name}」已放入背包，下一包生成时自动生效`);
       void playQuietCue('sparkle', 0.28);
       await reloadData();
+      // 购买成功：通知剧情系统（服务端核验 shop_purchase_any）。
+      void useStoryStore.getState().completeCurrentStep();
       const flash = flashRef.current;
       if (flash) {
         flash.animate(
@@ -165,7 +168,7 @@ export default function ShopPage() {
             )}
 
             <p className="mt-6 text-center text-[10px] lg:hidden" style={{ color: 'var(--ink-300)' }}>
-              补给仅在下一包生成时消耗一次 · 不改变已获得卡包
+              补给只在下一包生成时消耗
             </p>
           </div>
 
@@ -174,11 +177,11 @@ export default function ShopPage() {
             <div className="mt-4 space-y-4">
               <div>
                 <div className="text-[12px] font-black">生效时机</div>
-                <p className="mt-1 text-[11px] leading-relaxed" style={{ color: 'var(--ink-500)' }}>下一包在景点围栏内生成时自动生效并消耗一次。</p>
+                <p className="mt-1 text-[11px] leading-relaxed" style={{ color: 'var(--ink-500)' }}>下一包生成时生效。</p>
               </div>
               <div>
                 <div className="text-[12px] font-black">作用范围</div>
-                <p className="mt-1 text-[11px] leading-relaxed" style={{ color: 'var(--ink-500)' }}>只影响尚未生成的卡包，不改变已获得卡包。</p>
+                <p className="mt-1 text-[11px] leading-relaxed" style={{ color: 'var(--ink-500)' }}>仅未生成的卡包。</p>
               </div>
             </div>
             <div className="mt-5 border-t border-[var(--line-200)] pt-4">

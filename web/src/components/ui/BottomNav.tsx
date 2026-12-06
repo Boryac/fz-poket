@@ -1,14 +1,21 @@
 import { motion } from 'framer-motion';
 import * as sfx from '@/vendor/openpack/sfx';
 import { NavLink, useLocation } from 'react-router-dom';
-import { NAV_ITEMS, isNavItemActive } from '@/components/ui/nav';
+import { NAV_ITEMS, NAV_UNLOCK, isNavItemActive } from '@/components/ui/nav';
+import { useStoryUnlocks } from '@/components/story/useStoryUnlocks';
 
 const ITEMS = NAV_ITEMS;
 
 export function BottomNav({ hidden }: { hidden: boolean }) {
   const { pathname } = useLocation();
+  const unlocks = useStoryUnlocks();
 
   if (hidden) return null;
+
+  // 未解锁的入口不渲染（渐进披露）；地图与「我的」永远可用。
+  const items = ITEMS.filter(
+    (item) => !NAV_UNLOCK[item.key] || unlocks.includes(NAV_UNLOCK[item.key] as never),
+  );
 
   return (
     <nav
@@ -16,7 +23,7 @@ export function BottomNav({ hidden }: { hidden: boolean }) {
       aria-label="主导航"
     >
       <div className="pointer-events-auto flex w-full max-w-[520px] items-center gap-1 rounded-full border border-white/90 bg-white/88 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.14)] backdrop-blur-2xl">
-        {ITEMS.map((item) => {
+        {items.map((item) => {
           const forceActive = isNavItemActive(pathname, item.key);
           return (
             <NavLink

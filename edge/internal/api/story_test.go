@@ -1,0 +1,191 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"testing"
+)
+
+func TestStoryIndexIsPublic(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	rr := do(t, h, "GET", "/api/v1/story", nil, "", "")
+	if rr.Code != http.StatusOK {
+		t.Fatalf("story index: %d %s", rr.Code, rr.Body.String())
+	}
+	var file StoryFile
+	if err := json.Unmarshal(rr.Body.Bytes(), &file); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(file.Acts) != 5 {
+		t.Fatalf("expect 5 acts, got %d", len(file.Acts))
+	}
+	// 归一化：剧情里的点位别名应已指向仓内真实 id。
+	act1 := file.Acts[0]
+	if act1.EntryRewards[0].Pack.PoiID != "poi-sanfang" {
+		t.Fatalf("act1 pack poi not normalized: %s", act1.EntryRewards[0].Pack.PoiID)
+	}
+}
+
+func TestStoryEntryRewardGrantedOnce(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	cookie, csrf := sessionFlow(t, h)
+	playerID := playerIDOf(t, h, cookie)
+
+	body := map[string]any{"actId": "act1", "beat": 0}
+	rr := do(t, h, "PUT", "/api/v1/story/progress", body, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("progress: %d %s", rr.Code, rr.Body.String())
+	}
+	var resp struct {
+		Granted []string `json:"granted"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(resp.Granted) != 1 || resp.Granted[0] != "pack:act1-entry-pack" {
+		t.Fatalf("expect one pack grant, got %v", resp.Granted)
+	}
+	if n := packCount(t, h, playerID); n != 1 {
+		t.Fatalf("expect 1 pack after first entry, got %d", n)
+	}
+
+	// 再次进入同一幕：不重复发奖。
+	rr = do(t, h, "PUT", "/api/v1/story/progress", body, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("progress again: %d %s", rr.Code, rr.Body.String())
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(resp.Granted) != 0 {
+		t.Fatalf("second entry should not grant, got %v", resp.Granted)
+	}
+	if n := packCount(t, h, playerID); n != 1 {
+		t.Fatalf("pack count should stay 1, got %d", n)
+	}
+}
+
+func TestStoryStepVerifyBlocksThenPasses(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	cookie, csrf := sessionFlow(t, h)
+	playerID := playerIDOf(t, h, cookie)
+
+	do(t, h, "PUT", "/api/v1/story/progress", map[string]any{"actId": "act1", "beat": 0}, cookie, csrf)
+
+	// 尚未开包：pack_opened 核验不通过。
+	rr := do(t, h, "POST", "/api/v1/story/steps/s1-1/complete", nil, cookie, csrf)
+	if rr.Code != http.StatusConflict {
+		t.Fatalf("expect 409 before opening, got %d %s", rr.Code, rr.Body.String())
+	}
+
+	// 造一个已开包，核验通过后可完成。
+	insertOpenedPack(t, h, playerID)
+
+	rr = do(t, h, "POST", "/api/v1/story/steps/s1-1/complete", nil, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("complete: %d %s", rr.Code, rr.Body.String())
+	}
+	var resp struct {
+		Completed bool `json:"completed"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if !resp.Completed {
+		t.Fatalf("expect completed=true")
+	}
+
+	// 幂等：重复完成返回 already，不重复发奖。
+	rr = do(t, h, "POST", "/api/v1/story/steps/s1-1/complete", nil, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("complete again: %d %s", rr.Code, rr.Body.String())
+	}
+	var again struct {
+		Completed bool `json:"completed"`
+		Already   bool `json:"already"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &again); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if again.Completed || !again.Already {
+		t.Fatalf("repeat should be already, got %+v", again)
+	}
+}
+
+func TestStorySkipUnlocksAll(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	cookie, csrf := sessionFlow(t, h)
+
+	rr := do(t, h, "POST", "/api/v1/story/skip", nil, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("skip: %d %s", rr.Code, rr.Body.String())
+	}
+	var resp struct {
+		Story storyProgressView `json:"story"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if !resp.Story.Skipped {
+		t.Fatalf("expect skipped=true")
+	}
+	if len(resp.Story.Unlocks) != 6 {
+		t.Fatalf("expect all 6 unlocks, got %v", resp.Story.Unlocks)
+	}
+}
+
+func TestStoryBootstrapCarriesProgress(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	cookie, _ := sessionFlow(t, h)
+	rr := do(t, h, "GET", "/api/v1/bootstrap", nil, cookie, "")
+	if rr.Code != http.StatusOK {
+		t.Fatalf("bootstrap: %d %s", rr.Code, rr.Body.String())
+	}
+	var boot struct {
+		Story storyProgressView `json:"story"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &boot); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if boot.Story.ActID != "" || boot.Story.Skipped {
+		t.Fatalf("fresh player should have empty act and not skipped: %+v", boot.Story)
+	}
+	// 从未进入剧情：按第一幕解锁，保证自动入场前开包页可用。
+	if len(boot.Story.Unlocks) != 2 || boot.Story.Unlocks[0] != "open" {
+		t.Fatalf("fresh unlocks should be act1 set: %v", boot.Story.Unlocks)
+	}
+}
+
+// ---- 辅助 ----
+
+func playerIDOf(t *testing.T, h *Handler, cookie string) string {
+	t.Helper()
+	rr := do(t, h, "GET", "/api/v1/bootstrap", nil, cookie, "")
+	var boot struct {
+		PlayerID string `json:"playerId"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &boot); err != nil {
+		t.Fatalf("decode bootstrap: %v", err)
+	}
+	return boot.PlayerID
+}
+
+func packCount(t *testing.T, h *Handler, playerID string) int {
+	t.Helper()
+	var n int
+	if err := h.store.DB.QueryRow(`SELECT COUNT(1) FROM packs WHERE player_id = ?`, playerID).Scan(&n); err != nil {
+		t.Fatalf("pack count: %v", err)
+	}
+	return n
+}
+
+func insertOpenedPack(t *testing.T, h *Handler, playerID string) {
+	t.Helper()
+	_, err := h.store.DB.Exec(
+		`INSERT INTO packs (id, player_id, pack_type, poi_id, seed, card_ids, status, granted_at, opened_at, idempotency_key)
+		 VALUES ('pack-test-1', ?, 'S', 'poi-sanfang', 'seed', '["card-n-01"]', 'opened', 1, 2, 'test-1')`,
+		playerID)
+	if err != nil {
+		t.Fatalf("insert pack: %v", err)
+	}
+}

@@ -178,7 +178,8 @@ img { display: block; max-width: 100%; }
   inset: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-bottom: 96px;
+  /* 底部留白须随安全区增高：底栏含 env(safe-area-inset-bottom)，固定 96px 会被带 Home 条的机型压住内容 */
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
   scrollbar-width: none;
 }
 .screen::-webkit-scrollbar { display: none; }
@@ -568,7 +569,8 @@ img { display: block; max-width: 100%; }
   border-radius: 18px;
   background: var(--paper);
   box-shadow: 0 4px 0 rgba(107, 74, 42, 0.25);
-  overflow: hidden;
+  /* 贴图（.travel-cat）按设计要探出卡片右下，不能用 overflow:hidden 裁掉它 */
+  overflow: visible;
 }
 .travel-card.ready { border-color: var(--leaf-deep); box-shadow: 0 0 0 3px rgba(143, 191, 77, 0.35), 0 4px 0 rgba(94, 132, 52, 0.28); }
 .travel-kicker { font-size: 10.5px; letter-spacing: 0.12em; color: var(--ink-faint); }
@@ -581,7 +583,7 @@ img { display: block; max-width: 100%; }
 .travel-ready-line { margin: 12px 0 0; font-size: 14px; font-weight: 800; color: var(--leaf-deep); }
 .packed-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .packed-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1.5px solid var(--wood-line-soft); border-radius: 99px; background: var(--paper-2); font-size: 10.5px; }
-.travel-cat { position: absolute; right: -10px; bottom: -16px; width: 120px; opacity: 0.2; transform: rotate(-6deg); }
+.travel-cat { position: absolute; right: -10px; bottom: -16px; width: 120px; opacity: 0.2; transform: rotate(-6deg); border-radius: 14px; }
 
 /* 装包抽屉 */
 .item-pick-list { display: flex; flex-direction: column; gap: 8px; }
@@ -811,31 +813,32 @@ img { display: block; max-width: 100%; }
 
 /* ---------------- 抽屉 ---------------- */
 .sheet-mask {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 90;
   display: flex;
-  align-items: flex-end;
-  background: rgba(52, 41, 26, 0.45);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(52, 41, 26, 0.5);
   animation: fade-in 0.18s ease;
 }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .sheet {
-  width: 100%;
-  max-height: 84%;
+  width: min(100%, 480px);
+  max-height: 86%;
   display: flex;
   flex-direction: column;
   padding: 0 16px calc(16px + env(safe-area-inset-bottom));
   border: 3px solid var(--wood-line);
-  border-bottom: none;
-  border-radius: 22px 22px 0 0;
+  border-radius: 22px;
   background: var(--paper);
-  box-shadow: 0 -8px 30px rgba(52, 41, 26, 0.35);
+  box-shadow: 0 10px 34px rgba(52, 41, 26, 0.35);
   animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   overflow: hidden;
   overflow-x: hidden;
 }
-.sheet-wide { max-height: 90%; }
+.sheet-wide { width: min(100%, 720px); max-height: 90%; }
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheet-grab { width: 44px; height: 5px; border-radius: 99px; background: rgba(107, 74, 42, 0.3); margin: 8px auto 0; }
 .sheet-head {
@@ -1288,16 +1291,9 @@ img { display: block; max-width: 100%; }
   .bag-cards { grid-area: cards; padding: 16px 0 0; }
   .build-strip { grid-area: build; width: 100%; margin: 20px 0 0; }
 
-  /* 弹层改为居中对话框 */
-  .sheet-mask { align-items: center; justify-content: center; padding: 28px; }
-  .sheet {
-    max-width: 520px;
-    max-height: 86%;
-    border-radius: 22px;
-    border-bottom: 3px solid var(--wood-line);
-    padding-bottom: 16px;
-  }
-  .sheet-wide { max-width: 720px; }
+  /* 弹层已在基础样式里固定并居中，横屏只放宽宽度 */
+  .sheet { max-width: 560px; }
+  .sheet-wide { max-width: 820px; }
 
   /* info 气泡在右侧元素上改为右对齐，避免被裁切 */
   .shop-item .info-tip::after,

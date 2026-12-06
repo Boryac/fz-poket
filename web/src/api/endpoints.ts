@@ -14,6 +14,9 @@ import type {
   GrowthSyncResult,
   ShopItem,
   ShopState,
+  StoryFile,
+  StoryProgress,
+  StoryUnlockKey,
   UserCard,
 } from '@/types';
 import { ApiRequestError, api, rememberCsrfFromResponse } from './client';
@@ -186,7 +189,77 @@ function normalizeBootstrap(raw: unknown): Bootstrap {
     checkins: (Array.isArray(record.checkins) ? record.checkins : []).map(normalizeCheckin),
     daily: isRecord(record.daily) ? (record.daily as Record<string, number>) : {},
     account,
+    story: normalizeStoryProgress(record.story),
   };
+}
+
+const STORY_UNLOCK_KEYS: readonly StoryUnlockKey[] = ['open', 'collection', 'shop', 'exchange', 'battle', 'growth'];
+
+function normalizeStoryProgress(raw: unknown): StoryProgress | undefined {
+  if (!isRecord(raw)) return undefined;
+  const unlocks = Array.isArray(raw.unlocks)
+    ? (raw.unlocks as unknown[]).filter(
+        (key): key is StoryUnlockKey => typeof key === 'string' && STORY_UNLOCK_KEYS.includes(key as StoryUnlockKey),
+      )
+    : [];
+  return {
+    actId: typeof raw.actId === 'string' ? raw.actId : '',
+    beat: Number(raw.beat ?? 0) || 0,
+    skipped: Boolean(raw.skipped),
+    steps: Array.isArray(raw.steps) ? (raw.steps as unknown[]).filter((id): id is string => typeof id === 'string') : [],
+    unlocks,
+  };
+}
+
+export async function fetchStory(): Promise<StoryFile> {
+  const value = await api.getStory();
+  if (!isRecord(value) || !Array.isArray(value.acts)) {
+    throw new Error('剧情内容格式不对');
+  }
+  return value as unknown as StoryFile;
+}
+
+export interface StoryProgressResult {
+  story: StoryProgress;
+  granted: string[];
+}
+
+export async function putStoryProgress(actId: string, beat: number): Promise<StoryProgressResult> {
+  const value = await api.putStoryProgress(actId, beat);
+  const record = isRecord(value) ? value : {};
+  const story = normalizeStoryProgress(record.story);
+  if (!story) throw new Error('剧情进度格式不对');
+  return {
+    story,
+    granted: Array.isArray(record.granted) ? (record.granted as string[]) : [],
+  };
+}
+
+export interface StoryStepResult {
+  completed: boolean;
+  already: boolean;
+  granted: string[];
+  story: StoryProgress;
+}
+
+export async function completeStoryStep(stepId: string): Promise<StoryStepResult> {
+  const value = await api.completeStoryStep(stepId);
+  const record = isRecord(value) ? value : {};
+  const story = normalizeStoryProgress(record.story);
+  if (!story) throw new Error('剧情进度格式不对');
+  return {
+    completed: Boolean(record.completed),
+    already: Boolean(record.already),
+    granted: Array.isArray(record.granted) ? (record.granted as string[]) : [],
+    story,
+  };
+}
+
+export async function skipStory(): Promise<StoryProgress> {
+  const value = await api.skipStory();
+  const story = normalizeStoryProgress(isRecord(value) ? value.story : value);
+  if (!story) throw new Error('剧情进度格式不对');
+  return story;
 }
 
 export async function fetchBootstrap(): Promise<Bootstrap> {

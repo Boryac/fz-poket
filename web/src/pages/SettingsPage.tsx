@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useGameStore } from '@/store/useGameStore';
+import { useStoryStore } from '@/store/useStoryStore';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { CaizongLinkCard } from '@/components/growth/CaizongLinkCard';
 import { AVATARS, avatarSrc } from '@/data/avatars';
@@ -20,6 +21,7 @@ export default function SettingsPage() {
   const checkins = useGameStore((s) => s.checkins);
   const dust = useGameStore((s) => s.getDust());
   const updateProfile = useGameStore((s) => s.updateProfile);
+  const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState(account?.displayName || account?.username || '');
   const [avatarDraft, setAvatarDraft] = useState(account?.avatar || '');
@@ -159,6 +161,42 @@ export default function SettingsPage() {
 
         <div className="mt-4 space-y-4 lg:mt-0">
           <CaizongLinkCard />
+          <section className="rounded-[22px] border border-[var(--line-200)] bg-[var(--surface-0)] p-2">
+            <Link
+              to="/play/story"
+              className="flex items-center gap-3 rounded-[16px] px-3 py-3.5 transition-colors hover:bg-[var(--surface-50)] lg:px-4 lg:py-4"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-50)]" style={{ color: 'var(--gold)' }}>
+                <IconCards size={19} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-bold lg:text-[15px]">剧情与新手引导</span>
+                <span className="mt-0.5 block text-[11px]" style={{ color: 'var(--ink-500)' }}>
+                  回看开场 · 查看当前任务
+                </span>
+              </span>
+              <IconArrowRight size={16} />
+            </Link>
+            <button
+              type="button"
+              className="flex w-full items-center gap-3 rounded-[16px] px-3 py-3.5 text-left transition-colors hover:bg-[var(--surface-50)] lg:px-4 lg:py-4"
+              onClick={() => {
+                void useStoryStore.getState().skip();
+                navigate('/play/map');
+              }}
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-50)]" style={{ color: 'var(--ink-500)' }}>
+                <IconSettings size={19} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-bold lg:text-[15px]">跳过剧情</span>
+                <span className="mt-0.5 block text-[11px]" style={{ color: 'var(--ink-500)' }}>
+                  不再强制进入开场，全部玩法立即可用
+                </span>
+              </span>
+            </button>
+          </section>
+
           <section className="rounded-[22px] border border-[var(--line-200)] bg-[var(--surface-0)] p-2">
             <Link
               to="/play/settings/preferences"

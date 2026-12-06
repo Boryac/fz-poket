@@ -15,6 +15,7 @@ import {
   type BattleStakeCard,
   type BattleStakeRarity,
 } from '@/api/battle';
+import { useStoryStore } from './useStoryStore';
 
 type BattleUiPhase = 'prep' | 'queue' | 'matched' | 'playing' | 'roundEnd' | 'result';
 
@@ -163,6 +164,11 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         // 玩家确认认输后主动离开：忽略服务端回推的终态，保持 prep。
         if (get().leaveAfterForfeit) return;
         set({ result: parsed.data as BattleResultView, phase: 'result', selectedOption: null });
+        // 对局结束：通知剧情系统（服务端核验 battle_finished）。
+        const data = parsed.data as BattleResultView;
+        if (data && Object.keys(data).length > 0) {
+          void useStoryStore.getState().completeCurrentStep();
+        }
         return;
       }
       if (parsed.type === 'error') {

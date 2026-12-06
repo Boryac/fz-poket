@@ -30,10 +30,7 @@ export default function GrowthPage() {
               <IconSprout size={36} />
             </div>
             <div className="font-display mt-5 text-[22px] font-black">登录后和菜总一起出门</div>
-            <p className="mt-1.5 max-w-[360px] text-[12px] leading-relaxed" style={{ color: 'var(--ink-500)' }}>
-              菜总出门是主程序的附属模块，不单独注册账号。登录后小店存档随账号保存在服务端。
-            </p>
-            <div className="mt-6 flex items-center gap-2">
+            <div className="mt-8 flex items-center gap-2">
               <Link
                 to="/play/login?return=/play/growth"
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--ink-900)] px-5 text-[13px] font-bold text-white"
@@ -54,5 +51,7 @@ export default function GrowthPage() {
   }
 
   // 已登录：常驻 iframe 层已在 App 中挂载并覆盖此区域。
-  return <div className="h-full w-full bg-[var(--surface-0)]" />;
+  return (
+    <div className="h-full w-full bg-[var(--surface-0)]" data-story-anchor="growth.entry" />
+  );
 }

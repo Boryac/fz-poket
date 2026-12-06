@@ -137,6 +137,8 @@ export interface Bootstrap {
   checkins: CheckinLog[];
   daily: Record<string, number>;
   account?: AccountProfile;
+  /** 故事模式进度：幕位置、已完成步骤、累计解锁（服务端权威）。 */
+  story?: StoryProgress;
 }
 
 export interface AccountProfile {
@@ -217,3 +219,94 @@ export interface GrowthSyncResult {
   dust: DustBalance[];
   caizong?: CaizongSummary;
 }
+
+// ---------------- 故事模式 + 新手模式 ----------------
+// 内容源为 shared/story.json（edge 内容副本同源），客户端只消费不改写。
+
+export type StoryUnlockKey = 'open' | 'collection' | 'shop' | 'exchange' | 'battle' | 'growth';
+
+export type StoryVerify =
+  | 'pack_opened'
+  | 'pack_settled'
+  | 'cards_owned_min'
+  | 'duplicate_min'
+  | 'decompose_any'
+  | 'exchange_any'
+  | 'shop_purchase_any'
+  | 'checkin_success'
+  | 'battle_finished'
+  | 'cz_trip'
+  | 'attested';
+
+export type StoryBeatKind = 'narration' | 'say' | 'scene' | 'task';
+
+export type StoryWho = 'rongrong' | 'xiaofang' | 'xiangxiang' | 'qiqi' | 'yuwan' | 'fufu' | 'caizong' | 'you';
+
+export interface StoryPackReward {
+  packType: PackType;
+  poiId: string;
+  cards: string[];
+}
+
+export interface StoryReward {
+  id: string;
+  pack?: StoryPackReward;
+  dust?: number;
+  fragments?: number;
+  cards?: string[];
+}
+
+export interface StoryBeat {
+  id: string;
+  kind: StoryBeatKind;
+  text: string;
+  who?: StoryWho;
+  /** kind === 'task' 时指向本幕的 step id，剧情在此交接给新手模式。 */
+  step?: string;
+}
+
+export interface StoryVerifyParam {
+  minCards?: number;
+  cardId?: string;
+  minDuplicates?: number;
+}
+
+export interface StoryStep {
+  id: string;
+  title: string;
+  hint: string;
+  anchor?: string;
+  /** 约定路由（如 /pack/open），客户端映射到真实路由。 */
+  route?: string;
+  verify: StoryVerify;
+  verifyParam?: StoryVerifyParam;
+  optional?: boolean;
+  reward?: StoryReward;
+}
+
+export interface StoryAct {
+  id: string;
+  no: number;
+  title: string;
+  summary: string;
+  scene: { bg: string; tone: string };
+  unlocks: StoryUnlockKey[];
+  entryRewards: StoryReward[];
+  beats: StoryBeat[];
+  steps: StoryStep[];
+}
+
+export interface StoryFile {
+  version: string;
+  acts: StoryAct[];
+}
+
+/** 服务端权威的剧情进度（bootstrap.story 与 /api/v1/story/progress 响应同形）。 */
+export interface StoryProgress {
+  actId: string;
+  beat: number;
+  skipped: boolean;
+  steps: string[];
+  unlocks: StoryUnlockKey[];
+}
+

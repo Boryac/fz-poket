@@ -1,16 +1,23 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useGameStore } from '@/store/useGameStore';
 import { IconDiamond } from '@/components/ui/Icons';
-import { NAV_ITEMS, isNavItemActive } from '@/components/ui/nav';
+import { NAV_ITEMS, NAV_UNLOCK, isNavItemActive } from '@/components/ui/nav';
+import { useStoryUnlocks } from '@/components/story/useStoryUnlocks';
 import { avatarSrc } from '@/data/avatars';
 
 export function DesktopNav() {
   const { pathname } = useLocation();
   const dust = useGameStore((s) => s.getDust());
   const account = useGameStore((s) => s.account);
+  const unlocks = useStoryUnlocks();
   const displayName = account?.displayName || account?.username || '';
   const initial = account?.authenticated ? displayName.slice(0, 1).toUpperCase() : '旅';
   const avatar = avatarSrc(account?.avatar);
+
+  const items = NAV_ITEMS.filter(
+    (item) => !NAV_UNLOCK[item.key] || unlocks.includes(NAV_UNLOCK[item.key] as never),
+  );
+  const exchangeOpen = unlocks.includes('exchange');
 
   return (
     <header className="hidden h-16 shrink-0 items-center gap-7 border-b border-[var(--line-200)] bg-[var(--surface-0)]/95 px-8 lg:flex xl:px-10">
@@ -22,7 +29,7 @@ export function DesktopNav() {
       </Link>
 
       <nav className="flex h-full items-center gap-1" aria-label="主导航">
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const forceActive = isNavItemActive(pathname, item.key);
           return (
             <NavLink
@@ -51,14 +58,16 @@ export function DesktopNav() {
       </nav>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <Link
-          to="/play/exchange"
-          aria-label={`坊巷尘 ${dust}`}
-          className="flex h-9 items-center gap-1.5 rounded-full bg-[var(--surface-50)] px-3 text-[11px] font-bold transition-colors hover:bg-[var(--surface-100)]"
-        >
-          <IconDiamond size={12} className="text-[var(--gold)]" />
-          {dust}
-        </Link>
+        {exchangeOpen && (
+          <Link
+            to="/play/exchange"
+            aria-label={`坊巷尘 ${dust}`}
+            className="flex h-9 items-center gap-1.5 rounded-full bg-[var(--surface-50)] px-3 text-[11px] font-bold transition-colors hover:bg-[var(--surface-100)]"
+          >
+            <IconDiamond size={12} className="text-[var(--gold)]" />
+            {dust}
+          </Link>
+        )}
         <Link
           to="/play/settings"
           aria-label="我的"
