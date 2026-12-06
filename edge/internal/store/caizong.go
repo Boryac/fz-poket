@@ -88,66 +88,6 @@ func (s *Store) CZSave(ctx context.Context, playerID string) (*CZSave, error) {
 	return &row, nil
 }
 
-func (s *Store) PutCZSave(ctx context.Context, playerID string, raw []byte) (int, error) {
-	version, _, err := s.CZSavePutMerged(ctx, playerID, raw)
-	return version, err
-}
-
-func (s *Store) DeleteCZSave(ctx context.Context, playerID string) error {
-	// 先清掉自己墙帖下的互动，再删帖，避免留下孤立行。
-	posts, err := s.DB.QueryContext(ctx, `SELECT id FROM cz_wall_posts WHERE player_id = ?`, playerID)
-	if err != nil {
-		return err
-	}
-	postIDs := []int64{}
-	for posts.Next() {
-		var id int64
-		if err := posts.Scan(&id); err != nil {
-			posts.Close()
-			return err
-		}
-		postIDs = append(postIDs, id)
-	}
-	if err := posts.Err(); err != nil {
-		posts.Close()
-		return err
-	}
-	posts.Close()
-	for _, id := range postIDs {
-		for _, q := range []string{
-			`DELETE FROM cz_wall_likes WHERE post_id = ?`,
-			`DELETE FROM cz_wall_comments WHERE post_id = ?`,
-			`DELETE FROM cz_wall_reports WHERE post_id = ?`,
-		} {
-			if _, err := s.DB.ExecContext(ctx, q, id); err != nil {
-				return err
-			}
-		}
-	}
-	stmts := []string{
-		`DELETE FROM cz_saves WHERE player_id = ?`,
-		`DELETE FROM cz_friends WHERE player_id = ? OR friend_id = ?`,
-		`DELETE FROM cz_visits WHERE host_id = ? OR guest_id = ?`,
-		`DELETE FROM cz_postcard_mail WHERE from_id = ? OR to_id = ?`,
-		`DELETE FROM cz_wall_posts WHERE player_id = ?`,
-		`DELETE FROM cz_wall_likes WHERE player_id = ?`,
-		`DELETE FROM cz_wall_comments WHERE player_id = ?`,
-		`DELETE FROM cz_wall_reports WHERE player_id = ?`,
-		`DELETE FROM cz_friend_codes WHERE player_id = ?`,
-		`DELETE FROM cz_feed WHERE player_id = ?`,
-	}
-	for _, q := range stmts {
-		args := []any{playerID}
-		if strings.Contains(q, "OR friend_id") || strings.Contains(q, "OR guest_id") || strings.Contains(q, "OR to_id") {
-			args = append(args, playerID)
-		}
-		if _, err := s.DB.ExecContext(ctx, q, args...); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 func (s *Store) CZSnapshot(ctx context.Context, playerID string) (*CZSnapshot, error) {
 	var snap CZSnapshot
 	var raw string
@@ -236,10 +176,14 @@ func (s *Store) CZCreditRewardTx(ctx context.Context, tx *sql.Tx, playerID, kind
 		switch kind {
 		case "dust":
 			// 坊巷尘与菜总共用主钱包；存档里的 dust 同步为钱包余额。
-			if err := s.mergeStoredDustTx(ctx, tx, playerID, data); err != nil {
+			if err := s.mergeStoredCurrenciesTx(ctx, tx, playerID, data); err != nil {
 				return err
 			}
 			if err := s.AddDust(ctx, tx, playerID, CZDustPOI, qty); err != nil {
+				return err
+			}
+			if _, err := s.AppendLedgerTx(ctx, tx, playerID, CurrencyDust, qty,
+				"cz_reward", "cz_save", id, ""); err != nil {
 				return err
 			}
 			total, err := totalDustTx(ctx, tx, playerID)
@@ -247,6 +191,11 @@ func (s *Store) CZCreditRewardTx(ctx context.Context, tx *sql.Tx, playerID, kind
 				return err
 			}
 			data["dust"] = total
+			fragments, err := s.fragmentBalanceTx(ctx, tx, playerID)
+			if err != nil {
+				return err
+			}
+			data["fragments"] = fragments
 		case "clover":
 			items := czMap(data["items"])
 			items["clover"] = czInt(items["clover"]) + qty
@@ -267,7 +216,7 @@ func (s *Store) CZCreditRewardTx(ctx context.Context, tx *sql.Tx, playerID, kind
 
 func (s *Store) CZSpendTx(ctx context.Context, tx *sql.Tx, playerID string, dust, clover int) error {
 	return s.CZUpdateSaveTx(ctx, tx, playerID, func(data map[string]any) error {
-		if err := s.mergeStoredDustTx(ctx, tx, playerID, data); err != nil {
+		if err := s.mergeStoredCurrenciesTx(ctx, tx, playerID, data); err != nil {
 			return err
 		}
 		if dust > 0 {
@@ -276,6 +225,10 @@ func (s *Store) CZSpendTx(ctx context.Context, tx *sql.Tx, playerID string, dust
 				if errors.Is(err, ErrNotEnoughDust) {
 					return ErrCZCurrency
 				}
+				return err
+			}
+			if _, err := s.AppendLedgerTx(ctx, tx, playerID, CurrencyDust, -dust,
+				"cz_spend", "cz_save", playerID, ""); err != nil {
 				return err
 			}
 		}
@@ -292,6 +245,11 @@ func (s *Store) CZSpendTx(ctx context.Context, tx *sql.Tx, playerID string, dust
 			return err
 		}
 		data["dust"] = total
+		fragments, err := s.fragmentBalanceTx(ctx, tx, playerID)
+		if err != nil {
+			return err
+		}
+		data["fragments"] = fragments
 		return nil
 	})
 }
@@ -320,7 +278,10 @@ func (s *Store) CZAccountExists(ctx context.Context, playerID string) bool {
 
 func (s *Store) CZName(ctx context.Context, playerID string) string {
 	var name string
-	if err := s.DB.QueryRowContext(ctx, `SELECT username FROM accounts WHERE player_id = ?`, playerID).Scan(&name); err == nil {
+	if err := s.DB.QueryRowContext(ctx, `
+		SELECT COALESCE(NULLIF(TRIM(p.display_name), ''), a.username)
+		FROM accounts a JOIN players p ON p.id = a.player_id
+		WHERE a.player_id = ?`, playerID).Scan(&name); err == nil {
 		return name
 	}
 	return "旅人"
@@ -328,9 +289,10 @@ func (s *Store) CZName(ctx context.Context, playerID string) string {
 
 func (s *Store) CZFriends(ctx context.Context, playerID string) ([]CZFriend, error) {
 	rows, err := s.DB.QueryContext(ctx, `
-		SELECT f.friend_id, COALESCE(a.username, ''), COALESCE(s.json, ''), COALESCE(s.shop_level, 1)
+		SELECT f.friend_id, COALESCE(NULLIF(TRIM(p.display_name), ''), a.username, ''), COALESCE(s.json, ''), COALESCE(s.shop_level, 1)
 		FROM cz_friends f
 		LEFT JOIN accounts a ON a.player_id = f.friend_id
+		LEFT JOIN players p ON p.id = f.friend_id
 		LEFT JOIN cz_saves s ON s.player_id = f.friend_id
 		WHERE f.player_id = ? ORDER BY f.created_at ASC
 	`, playerID)
@@ -504,17 +466,90 @@ func (s *Store) CZMail(ctx context.Context, playerID string) ([]CZMail, error) {
 	return out, rows.Err()
 }
 
-func (s *Store) CZClaimMail(ctx context.Context, playerID string, mailID int64) (string, error) {
+// CZClaimResult 是明信片邮件领取的结果。
+type CZClaimResult struct {
+	PostcardID string
+	// Already 为 true 表示该邮件此前已领取：幂等返回，不重复发奖。
+	Already bool
+	// Granted 为 "postcard"（首次收入）或 "fragments"（重复卡转 10 碎片）；
+	// Already 为 true 时为空。
+	Granted string
+}
+
+// CZClaimMail 在单事务内标记领取并发放奖励，服务端是唯一发奖方：
+// 已拥有该明信片 → +10 碎片并入账本；未拥有 → 收入明信片列表并更新计数。
+// claimed_at 已存在时直接幂等返回，重复点击/重进只发一次奖励。
+func (s *Store) CZClaimMail(ctx context.Context, playerID string, mailID int64) (CZClaimResult, error) {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return CZClaimResult{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
 	var postcardID string
-	err := s.DB.QueryRowContext(ctx, `SELECT postcard_id FROM cz_postcard_mail WHERE id = ? AND to_id = ?`, mailID, playerID).Scan(&postcardID)
+	var claimed sql.NullInt64
+	err = tx.QueryRowContext(ctx, `SELECT postcard_id, claimed_at FROM cz_postcard_mail WHERE id = ? AND to_id = ?`,
+		mailID, playerID).Scan(&postcardID, &claimed)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNotFound
+		return CZClaimResult{}, ErrNotFound
 	}
 	if err != nil {
-		return "", err
+		return CZClaimResult{}, err
 	}
-	_, err = s.DB.ExecContext(ctx, `UPDATE cz_postcard_mail SET claimed_at = ? WHERE id = ?`, time.Now().UnixMilli(), mailID)
-	return postcardID, err
+	if claimed.Valid {
+		return CZClaimResult{PostcardID: postcardID, Already: true}, tx.Commit()
+	}
+
+	if _, err := tx.ExecContext(ctx, `UPDATE cz_postcard_mail SET claimed_at = ? WHERE id = ?`,
+		time.Now().UnixMilli(), mailID); err != nil {
+		return CZClaimResult{}, err
+	}
+
+	res := CZClaimResult{PostcardID: postcardID}
+	if s.czOwnsPostcardTx(ctx, tx, playerID, postcardID) {
+		if err := s.AddFragmentsTx(ctx, tx, playerID, 10); err != nil {
+			return CZClaimResult{}, err
+		}
+		if _, err := s.AppendLedgerTx(ctx, tx, playerID, CurrencyFragment, 10,
+			"cz_mail", "cz_postcard_mail", fmt.Sprintf("%d", mailID),
+			fmt.Sprintf("cz-mail-claim-%d", mailID)); err != nil {
+			return CZClaimResult{}, err
+		}
+		res.Granted = "fragments"
+	} else {
+		if err := s.CZUpdateSaveTx(ctx, tx, playerID, func(data map[string]any) error {
+			data["postcards"] = append(czSlice(data["postcards"]), postcardID)
+			stats := czMap(data["stats"])
+			stats["postcards"] = czInt(stats["postcards"]) + 1
+			data["stats"] = stats
+			return nil
+		}); err != nil {
+			return CZClaimResult{}, err
+		}
+		res.Granted = "postcard"
+	}
+	if err := tx.Commit(); err != nil {
+		return CZClaimResult{}, err
+	}
+	return res, nil
+}
+
+// czOwnsPostcardTx 在事务内判断是否已拥有明信片（读走 tx，避免同事务内换连接）。
+func (s *Store) czOwnsPostcardTx(ctx context.Context, tx *sql.Tx, playerID, postcardID string) bool {
+	var raw string
+	if err := tx.QueryRowContext(ctx, `SELECT json FROM cz_saves WHERE player_id = ?`, playerID).Scan(&raw); err != nil {
+		return false
+	}
+	data, err := czParse([]byte(raw))
+	if err != nil {
+		return false
+	}
+	for _, id := range czSlice(data["postcards"]) {
+		if s, ok := id.(string); ok && s == postcardID {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Store) CZAddWallPost(ctx context.Context, playerID, playerName, postcardID, text string) error {

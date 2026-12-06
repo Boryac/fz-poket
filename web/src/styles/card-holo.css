@@ -1,0 +1,300 @@
+/* card-holo.css — 卡面全息分层与稀有度演出（fz-poket）
+   与 card-foil 的基础箔膜叠加：glare / clearcoat / rays 都由 --px/--py/--hyp 驱动。 */
+
+.pack-card-back {
+  position: relative;
+  isolation: isolate;
+}
+
+.pack-card-back.has-glow {
+  border-color: var(--back-glow, transparent);
+  box-shadow:
+    0 0 0 1px var(--back-glow, transparent),
+    0 0 26px 3px var(--back-glow, transparent),
+    0 26px 42px -14px rgba(0, 0, 0, 0.72);
+}
+
+.pack-card-back.pulse-soft {
+  animation: back-glow-soft 2.4s ease-in-out infinite;
+}
+
+.pack-card-back.pulse-strong {
+  animation: back-glow-strong 1.5s linear infinite;
+}
+
+@keyframes back-glow-soft {
+  0%, 100% { box-shadow: 0 0 0 1px var(--back-glow), 0 0 22px 2px var(--back-glow), 0 26px 42px -14px rgba(0, 0, 0, 0.72); }
+  50% { box-shadow: 0 0 0 1.5px var(--back-glow), 0 0 34px 6px var(--back-glow), 0 26px 42px -14px rgba(0, 0, 0, 0.72); }
+}
+
+@keyframes back-glow-strong {
+  0%, 100% { box-shadow: 0 0 0 1.5px #ff66dc, 0 0 34px 6px rgba(124, 92, 191, 0.82), 0 26px 42px -14px rgba(0, 0, 0, 0.75); }
+  50% { box-shadow: 0 0 0 1.5px #5ce6ff, 0 0 40px 9px rgba(255, 212, 84, 0.78), 0 26px 42px -14px rgba(0, 0, 0, 0.75); }
+}
+
+.card-holo-foil {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 9px;
+}
+
+.card-holo-foil--art {
+  left: 6.4%;
+  right: 6.4%;
+  top: 4.8%;
+  height: 58.6%;
+}
+
+.card-holo-foil--full {
+  inset: 0;
+  border-radius: inherit;
+}
+
+.card-holo-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    farthest-corner circle at calc(var(--px, 50) * 1%) calc(var(--py, 50) * 1%),
+    rgba(255, 255, 255, 0.9),
+    rgba(255, 255, 255, 0.15) 34%,
+    rgba(0, 0, 0, 0.24) 100%
+  );
+  mix-blend-mode: overlay;
+  opacity: calc(0.18 + var(--hyp, 0) * 0.55);
+}
+
+.card-holo-clearcoat {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.38) 43%,
+    rgba(255, 255, 255, 0.1) 50%,
+    transparent 63%
+  );
+  mix-blend-mode: screen;
+  opacity: calc(0.2 + var(--hyp, 0) * 0.42);
+}
+
+.card-holo-rays {
+  position: absolute;
+  left: 6.4%;
+  right: 6.4%;
+  top: 4.8%;
+  height: 58.6%;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 9px;
+  mix-blend-mode: screen;
+  opacity: 0.58;
+}
+
+.card-holo-rays--SSR {
+  background: repeating-conic-gradient(
+    from calc(var(--px, 50) * 1deg) at 50% 42%,
+    transparent 0deg 3deg,
+    rgba(255, 216, 120, 0.5) 4deg 5deg,
+    transparent 6deg 10deg
+  );
+  animation: holo-rays-turn 8s linear infinite;
+}
+
+.card-holo-rays--UR {
+  background:
+    repeating-conic-gradient(
+      from calc(var(--px, 50) * 1.3deg) at 50% 42%,
+      rgba(255, 110, 218, 0.42) 0 4deg,
+      transparent 4deg 13deg,
+      rgba(92, 230, 255, 0.38) 13deg 17deg,
+      transparent 17deg 26deg
+    ),
+    repeating-conic-gradient(
+      from calc((100 - var(--py, 50)) * 1.3deg) at 50% 58%,
+      rgba(255, 216, 102, 0.35) 0 3deg,
+      transparent 3deg 16deg
+    );
+  animation: holo-rays-turn 10s linear infinite reverse;
+}
+
+@keyframes holo-rays-turn {
+  to { transform: rotate(360deg) scale(1.08); }
+}
+
+.pack-flip-scene.has-tremor {
+  animation: card-tremor 0.16s steps(2, end) infinite;
+}
+
+@keyframes card-tremor {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(0.8px, -0.6px); }
+  100% { transform: translate(-0.7px, 0.5px); }
+}
+
+/* ---------- 稀有度命中演出 ---------- */
+.rare-effect-layer {
+  overflow: hidden;
+}
+
+.rare-screen-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.rare-screen-flash--soft {
+  background: radial-gradient(58% 55% at 50% 44%, var(--rare-flash), transparent 72%);
+  animation: rare-flash-in 0.75s ease-out both;
+}
+
+.rare-screen-flash--hard {
+  background:
+    radial-gradient(50% 46% at 50% 44%, var(--rare-flash), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--rare-flash) 65%, transparent), transparent 68%);
+  animation: rare-flash-hard 0.9s ease-out both;
+}
+
+@keyframes rare-flash-in {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes rare-flash-hard {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  35% { opacity: 0.72; }
+  100% { opacity: 0; }
+}
+
+.rarity-rays {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  width: 880px;
+  height: 880px;
+  margin: -440px 0 0 -440px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  animation: rare-rays-spin 1.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.6) 0deg 3deg,
+    transparent 3deg 13deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.92), transparent 68%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.92), transparent 68%);
+}
+
+.rarity-rays--SSR {
+  filter: sepia(0.5) saturate(1.5) hue-rotate(-8deg);
+}
+
+.rarity-rays--UR {
+  filter: hue-rotate(235deg) saturate(1.5);
+}
+
+@keyframes rare-rays-spin {
+  0% { opacity: 0; transform: rotate(-28deg) scale(0.6); }
+  35% { opacity: 0.9; }
+  100% { opacity: 0; transform: rotate(22deg) scale(1.1); }
+}
+
+.rare-banner {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  z-index: 4;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 230px;
+  padding: 10px 26px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--rare-accent);
+  background:
+    linear-gradient(180deg, rgba(17, 20, 28, 0.92), rgba(8, 10, 16, 0.88)),
+    radial-gradient(90% 120% at 50% 0%, var(--rare-flash), transparent 70%);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.38), 0 0 22px color-mix(in srgb, var(--rare-accent) 45%, transparent);
+  color: #fff;
+  text-align: center;
+}
+
+.rare-banner-kicker {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: var(--rare-accent);
+}
+
+.rare-banner-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.1;
+  font-weight: 900;
+}
+
+.rare-banner-rarity {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  opacity: 0.72;
+}
+
+.rare-shockwave {
+  position: fixed;
+  z-index: 79;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+}
+
+.rare-shockwave i {
+  position: absolute;
+  left: -130px;
+  top: -130px;
+  width: 260px;
+  height: 260px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+  animation: rare-ring 0.62s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+}
+
+@keyframes rare-ring {
+  0% { transform: scale(0.22); opacity: 0.95; }
+  100% { transform: scale(var(--ring-scale, 1)); opacity: 0; }
+}
+
+.inspect-card--UR,
+.inspect-card--SSR {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--rare-accent, var(--gold)) 45%, transparent),
+    0 30px 80px rgba(0, 0, 0, 0.55),
+    0 0 34px color-mix(in srgb, var(--rare-accent, var(--gold)) 36%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-card-back.pulse-soft,
+  .pack-card-back.pulse-strong,
+  .pack-flip-scene.has-tremor,
+  .card-holo-rays,
+  .rare-screen-flash,
+  .rarity-rays,
+  .rare-shockwave i {
+    animation: none;
+  }
+}

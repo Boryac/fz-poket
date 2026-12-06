@@ -32,6 +32,18 @@ export function walkMinutes(meters: number): number {
   return Math.max(1, Math.round(meters / 75));
 }
 
+export type TileCrs = 'wgs84' | 'gcj02';
+
+/** Project a stored GCJ-02 POI onto the datum used by the raster tiles. */
+export function poiToTile(point: LatLng, crs: TileCrs): LatLng {
+  return crs === 'gcj02' ? point : gcj02ToWgs84(point);
+}
+
+/** Project a browser WGS-84 position onto the datum used by the raster tiles. */
+export function wgsToTile(point: LatLng, crs: TileCrs): LatLng {
+  return crs === 'gcj02' ? wgs84ToGcj02(point) : point;
+}
+
 /** Standard GCJ-02 → WGS-84 conversion for drawing Chinese POIs on OSM tiles. */
 export function gcj02ToWgs84(point: LatLng): LatLng {
   if (outOfChina(point.lat, point.lng)) return point;

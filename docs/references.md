@@ -1,5 +1,7 @@
 # 外部参考项目评估
 
+> 注：本文为初期评估记录；`holospot` 等仅为评估项，最终未引入，实际依赖以 `web/package.json` 为准。
+
 ## card-foil — 引入
 
 - 仓库：https://github.com/sawyerWeld/card-foil
@@ -20,7 +22,15 @@
 - 学习价值：手指画撕路径撕包、卡背朝上逐张翻（稀有度升序、最高最后）、可拖拽扇形选卡、指针倾斜镭射卡面、WebAudio 合成音效随速度/稀有度变化、稀有度 tier 映射同时驱动筛选/发光/特效。
 - 我们的原创约束：福州地标剪影、榕纹卡背、坊巷金/闽江青配色，不使用任何 Pokémon/IP 资产。
 
-## holospot（dmitrykurash）— 引入（3D 全息材质）
+## prism-holo-pack（Lone3m-tech）— 动效参考（2026-12-05）
+
+- 仓库：https://github.com/Lone3m-tech/prism-holo-pack
+- 本地：`vendor/prism-holo-pack`（commit `5a94862`，约 981KB）
+- MIT：源代码与 `assets/characters/` 为 MIT；`assets/brand/` 为 SimpleMkt 品牌资产，不引入。
+- 借鉴内容：240Hz 子步进弹簧求解器、96 段可偏折撕裂几何、卡背预发光/稀有度反馈阶梯（冲击波/粒子/震屏/横幅/和弦）、指针驱动全息 glare/clearcoat 分层、扇形展开与横扫连翻。
+- 本项目落地：`web/src/hooks/useRevealSprings.ts`、`web/src/lib/packLayout.ts`、`web/src/components/ui/RarityEffects.tsx`、`CardHoloLayers.tsx`；不引入其 localStorage 图鉴、欧皇包切换、保底测试等 demo 功能。
+
+## holospot（dmitrykurash）— 评估未落地（3D 全息材质）
 
 - 仓库：https://github.com/dmitrykurash/holospot
 - MIT，252★，three.js r170+ 全息箔材质（Prism Rainbow / Gold Shatter / Nebula Glitter / Sky Sparkle / Gilded Vortex / Volume Hologram / Foil Emboss）
@@ -39,6 +49,6 @@
 
 ## 对账注记（与 dependency-decisions.md 交叉引用）
 
-- 本文「引入」项（card-foil、holospot）与 `docs/dependency-decisions.md`「引入（6 项新增）」表一致；`docs/dependency-decisions.md`「仅参考不引入」表中 openpack/card-foil 两行已标注各自去向（vendor / W3 接入），与本文「决策（2026-12-03 用户确认）」口径一致，无冲突。
+- `card-foil` 已引入；`holospot` 仅为评估项、未落地。`openpack` 已 vendor 到 `vendor/openpack/` 作学习参考，与本文「决策（2026-12-03 用户确认）」口径一致。
 - openpack vendor 位置为仓库根 `vendor/openpack/`（非 web 内）；DEPLOY/CI 不引用 vendor 路径，无部署影响。
 - 两份文档均不与 DEPLOY.md 第 4 节（配置热更口径）冲突：依赖引入与概率数值变更是两条独立流程，前者走 npm 依赖锁版本，后者走一 PR 四改。

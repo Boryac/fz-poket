@@ -1,0 +1,290 @@
+import { create } from 'zustand';
+import {
+  cancelBattleQueue,
+  fetchBattleConfig,
+  forfeitBattle,
+  joinBattleQueue,
+  openBattleEventSource,
+  submitBattleAnswer,
+  type BattleConfig,
+  type BattleEventEnvelope,
+  type BattleQueueView,
+  type BattleResultView,
+  type BattleRoomSnapshot,
+  type BattleSnapshotEvent,
+  type BattleStakeCard,
+  type BattleStakeRarity,
+} from '@/api/battle';
+
+type BattleUiPhase = 'prep' | 'queue' | 'matched' | 'playing' | 'roundEnd' | 'result';
+
+interface BattleState {
+  config: BattleConfig | null;
+  configError: string | null;
+  phase: BattleUiPhase;
+  characterId: string;
+  stakeRarity: BattleStakeRarity;
+  stake: Record<string, number>;
+  queue: BattleQueueView | null;
+  room: BattleRoomSnapshot | null;
+  result: BattleResultView | null;
+  error: string | null;
+  connected: boolean;
+  serverOffset: number;
+  selectedOption: number | null;
+  eventSource: EventSource | null;
+  /** 玩家确认认输并离开对局后置真：抑制服务端回推的终态，保持 prep。 */
+  leaveAfterForfeit: boolean;
+
+  loadConfig: () => Promise<void>;
+  connect: () => void;
+  disconnect: () => void;
+  setCharacter: (id: string) => void;
+  setStakeRarity: (rarity: BattleStakeRarity) => void;
+  toggleStakeCard: (cardDefId: string, owned: number, required: number) => void;
+  clearStake: () => void;
+  joinQueue: () => Promise<void>;
+  cancelQueue: () => Promise<void>;
+  answer: (option: number) => Promise<void>;
+  forfeit: () => Promise<void>;
+  forfeitAndReturn: () => Promise<void>;
+  resetToPrep: () => void;
+  syncServerNow: (serverNow: number) => void;
+}
+
+const initial = {
+  config: null as BattleConfig | null,
+  configError: null as string | null,
+  phase: 'prep' as BattleUiPhase,
+  characterId: '',
+  stakeRarity: 'SR' as BattleStakeRarity,
+  stake: {} as Record<string, number>,
+  queue: null as BattleQueueView | null,
+  room: null as BattleRoomSnapshot | null,
+  result: null as BattleResultView | null,
+  error: null as string | null,
+  connected: false,
+  serverOffset: 0,
+  selectedOption: null as number | null,
+  eventSource: null as EventSource | null,
+  leaveAfterForfeit: false,
+};
+
+function phaseFromRoom(room: BattleRoomSnapshot): BattleUiPhase {
+  if (room.phase === 'roundStart') return 'matched';
+  if (room.phase === 'question' || room.phase === 'reveal') return 'playing';
+  if (room.phase === 'roundEnd') return 'roundEnd';
+  return 'playing';
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : '请求失败，请稍后重试';
+}
+
+export const useBattleStore = create<BattleState>((set, get) => ({
+  ...initial,
+
+  loadConfig: async () => {
+    if (get().config) return;
+    try {
+      const config = await fetchBattleConfig();
+      set({
+        config,
+        configError: null,
+        characterId: get().characterId || config.characters[0]?.id || '',
+      });
+    } catch (error) {
+      set({ configError: errorMessage(error) });
+    }
+  },
+
+  connect: () => {
+    if (get().eventSource || typeof EventSource === 'undefined') return;
+    const source = openBattleEventSource();
+    source.onopen = () => set({ connected: true });
+    source.onerror = () => set({ connected: false });
+    source.onmessage = (event) => {
+      let parsed: BattleEventEnvelope;
+      try {
+        parsed = JSON.parse(event.data) as BattleEventEnvelope;
+      } catch {
+        return;
+      }
+      const current = get();
+      if (parsed.type === 'snapshot') {
+        const snapshot = parsed.data as BattleSnapshotEvent;
+        if (snapshot.kind === 'room' && snapshot.room) {
+          if (current.leaveAfterForfeit && snapshot.result) return;
+          current.syncServerNow(snapshot.room.serverNow);
+          set({
+            room: snapshot.room,
+            queue: null,
+            phase: snapshot.result ? 'result' : phaseFromRoom(snapshot.room),
+            result: snapshot.result ?? null,
+          });
+        } else if (snapshot.kind === 'queue' && snapshot.queue) {
+          set({ phase: 'queue', queue: snapshot.queue, room: null });
+        } else {
+          set({ phase: 'prep', queue: null, room: null, result: null });
+        }
+        return;
+      }
+      if (parsed.type === 'queue') {
+        const queue = parsed.data as BattleQueueView;
+        if (queue.inQueue) {
+          set({ phase: 'queue', queue });
+        } else if (!get().room) {
+          set({ phase: 'prep', queue: null });
+        }
+        return;
+      }
+      if (parsed.type === 'matched') {
+        const data = parsed.data as { room?: BattleRoomSnapshot };
+        if (data.room) {
+          current.syncServerNow(data.room.serverNow);
+          set({ phase: 'matched', room: data.room, queue: null, result: null, selectedOption: null });
+        }
+        return;
+      }
+      if (parsed.type === 'state') {
+        const data = parsed.data as { room?: BattleRoomSnapshot };
+        if (data.room) {
+          const previousQuestion = current.room?.current?.id;
+          current.syncServerNow(data.room.serverNow);
+          set({
+            room: data.room,
+            phase: phaseFromRoom(data.room),
+            selectedOption: data.room.current?.id === previousQuestion ? current.selectedOption : null,
+          });
+        }
+        return;
+      }
+      if (parsed.type === 'matchEnd') {
+        // 玩家确认认输后主动离开：忽略服务端回推的终态，保持 prep。
+        if (get().leaveAfterForfeit) return;
+        set({ result: parsed.data as BattleResultView, phase: 'result', selectedOption: null });
+        return;
+      }
+      if (parsed.type === 'error') {
+        const data = parsed.data as { message?: string };
+        set({ error: data.message || '对战服务出错' });
+      }
+    };
+    set({ eventSource: source });
+  },
+
+  disconnect: () => {
+    get().eventSource?.close();
+    set({ eventSource: null, connected: false });
+  },
+
+  setCharacter: (characterId) => set({ characterId }),
+  setStakeRarity: (stakeRarity) => set({ stakeRarity, stake: {} }),
+
+  toggleStakeCard: (cardDefId, owned, required) => {
+    const current = get().stake;
+    const next = { ...current };
+    if (next[cardDefId]) {
+      delete next[cardDefId];
+      set({ stake: next });
+      return;
+    }
+    const used = Object.values(current).reduce((sum, value) => sum + value, 0);
+    if (used >= required || owned <= 0) return;
+    next[cardDefId] = Math.min(owned, required - used);
+    set({ stake: next });
+  },
+
+  clearStake: () => set({ stake: {} }),
+
+  joinQueue: async () => {
+    const { characterId, stake } = get();
+    const cards: BattleStakeCard[] = Object.entries(stake).map(([cardDefId, copies]) => ({ cardDefId, copies }));
+    if (!characterId || cards.length === 0) {
+      set({ error: '请选择角色和赌注' });
+      return;
+    }
+    set({ error: null, phase: 'queue', leaveAfterForfeit: false });
+    try {
+      await joinBattleQueue(characterId, cards);
+    } catch (error) {
+      set({ phase: 'prep', error: errorMessage(error) });
+    }
+  },
+
+  cancelQueue: async () => {
+    try {
+      await cancelBattleQueue();
+    } catch {
+      // the queue is also cleaned up when the SSE connection drops
+    }
+    set({ phase: 'prep', queue: null });
+  },
+
+  answer: async (option) => {
+    const { room, selectedOption } = get();
+    if (!room?.current || selectedOption !== null) return;
+    set({ selectedOption: option, error: null });
+    try {
+      await submitBattleAnswer({
+        matchId: room.matchId,
+        round: room.round,
+        questionId: room.current.id,
+        option,
+      });
+    } catch (error) {
+      set({ selectedOption: null, error: errorMessage(error) });
+    }
+  },
+
+  forfeit: async () => {
+    const { room } = get();
+    if (!room) return;
+    try {
+      await forfeitBattle(room.matchId);
+    } catch (error) {
+      set({ error: errorMessage(error) });
+    }
+  },
+
+  forfeitAndReturn: async () => {
+    const { room } = get();
+    // 先置标志：无论认输请求是否成功，都忽略随后 SSE 回推的终态，直接回到准备页。
+    set({ leaveAfterForfeit: true });
+    if (room) {
+      try {
+        await forfeitBattle(room.matchId);
+      } catch {
+        // 认输请求失败也允许玩家离开对局。
+      }
+    }
+    set({
+      phase: 'prep',
+      queue: null,
+      room: null,
+      result: null,
+      error: null,
+      selectedOption: null,
+      stake: {},
+      stakeRarity: 'SR',
+    });
+  },
+
+  resetToPrep: () =>
+    set({
+      phase: 'prep',
+      queue: null,
+      room: null,
+      result: null,
+      error: null,
+      selectedOption: null,
+      stake: {},
+      stakeRarity: 'SR',
+      leaveAfterForfeit: false,
+    }),
+
+  syncServerNow: (serverNow) => {
+    if (!Number.isFinite(serverNow)) return;
+    set({ serverOffset: serverNow - Date.now() });
+  },
+}));

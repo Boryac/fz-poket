@@ -3,6 +3,7 @@ package api
 import (
 	"io"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -10,6 +11,39 @@ import (
 )
 
 const defaultTileUpstream = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+
+// resolveTileCRS decides which datum the proxied raster tiles use. AMap /
+// Gaode tiles are GCJ-02; OSM and most mirrors are WGS-84. FZ_TILE_CRS wins
+// when set so operators can override a provider that changes its tiles.
+func resolveTileCRS(upstream string) string {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("FZ_TILE_CRS"))) {
+	case "gcj02":
+		return "gcj02"
+	case "wgs84":
+		return "wgs84"
+	}
+	u := strings.ToLower(upstream)
+	if strings.Contains(u, "autonavi") || strings.Contains(u, "amap") || strings.Contains(u, "gaode") {
+		return "gcj02"
+	}
+	return "wgs84"
+}
+
+func tileAttributionFor(crs string) string {
+	if crs == "gcj02" {
+		return "高德地图"
+	}
+	return "OpenStreetMap contributors"
+}
+
+// publicConfig exposes non-secret runtime hints the SPA needs. The map must
+// know the tile datum before it projects POIs/user position.
+func (h *Handler) publicConfig(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"tileCrs":         h.tileCRS,
+		"tileAttribution": h.tileAttribution,
+	})
+}
 
 const tileCacheTTL = 24 * time.Hour
 
@@ -119,8 +153,10 @@ func (h *Handler) tile(w http.ResponseWriter, r *http.Request) {
 		contentType = "image/png"
 	}
 	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Cache-Control", "public, max-age=86400")
 	if resp.StatusCode == http.StatusOK {
+		// 仅成功响应可缓存；上游 404/5xx 等错误若也带长缓存头，客户端会把错误瓦片
+		// 缓存一天，地图出现长时间空白，重试要等缓存过期。
+		w.Header().Set("Cache-Control", "public, max-age=86400")
 		body, readErr := io.ReadAll(resp.Body)
 		if readErr != nil {
 			writeError(w, http.StatusBadGateway, "tile_read", "tile upstream read failed")
@@ -135,6 +171,7 @@ func (h *Handler) tile(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(body)
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(resp.StatusCode)
 	_, _ = io.Copy(w, resp.Body)
 }

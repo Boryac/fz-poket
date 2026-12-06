@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PACKS, PACK_ORDER } from '@/data/packs';
+import { PackArt } from '@/components/ui/PackArt';
 import { useGameStore } from '@/store/useGameStore';
 import type { PackType } from '@/types';
 
@@ -79,7 +80,7 @@ export default function ExchangePage() {
                       boxShadow: active ? `0 10px 24px ${TYPE_COLOR[type]}22` : undefined,
                     }}
                   >
-                    <img src={def.artUrl} alt="" className="h-[72px] w-[52px] rounded-[10px] object-cover shadow-[0_6px_14px_rgba(0,0,0,0.18)]" draggable={false} />
+                    <PackArt def={def} sizes="52px" alt="" className="h-[72px] w-[52px] rounded-[10px] object-cover shadow-[0_6px_14px_rgba(0,0,0,0.18)]" draggable={false} />
                     <div className="min-w-0 flex-1">
                       <div className="text-[10px] font-bold tracking-[2px]" style={{ color: TYPE_COLOR[type] }}>
                         {type} 级卡包

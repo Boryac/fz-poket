@@ -9,24 +9,29 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
+	"fzd/internal/battle"
 	"fzd/internal/engineclient"
 	"fzd/internal/store"
 )
 
 // Handler holds shared dependencies.
 type Handler struct {
-	store         *store.Store
-	engine        *engineclient.Client
-	webDir        string
-	czWeb         string
-	publicOrigin  string
-	tileUpstream  string
-	tileClient    *http.Client
-	tileCache     *tileCache
-	loginAttempts *loginAttemptLimiter
+	store           *store.Store
+	engine          *engineclient.Client
+	webDir          string
+	czWeb           string
+	publicOrigin    string
+	tileUpstream    string
+	tileCRS         string
+	tileAttribution string
+	tileClient      *http.Client
+	tileCache       *tileCache
+	loginAttempts   *loginAttemptLimiter
+	battleHub       *battleHub
 }
 
 func New(s *store.Store, webDir, engineURL, publicOrigin string) (*Handler, error) {
@@ -48,16 +53,25 @@ func New(s *store.Store, webDir, engineURL, publicOrigin string) (*Handler, erro
 	if tileUpstream == "" {
 		tileUpstream = defaultTileUpstream
 	}
+	bank, err := battle.LoadQuestionBank()
+	if err != nil {
+		return nil, err
+	}
+	engineClient := engineclient.New(engineURL)
+	tileCRS := resolveTileCRS(tileUpstream)
 	return &Handler{
-		store:         s,
-		engine:        engineclient.New(engineURL),
-		webDir:        webDir,
-		czWeb:         czWeb,
-		publicOrigin:  strings.TrimRight(publicOrigin, "/"),
-		tileUpstream:  tileUpstream,
-		tileClient:    &http.Client{Timeout: 10 * time.Second},
-		tileCache:     newTileCache(512),
-		loginAttempts: newLoginAttemptLimiter(),
+		store:           s,
+		engine:          engineclient.New(engineURL),
+		webDir:          webDir,
+		czWeb:           czWeb,
+		publicOrigin:    strings.TrimRight(publicOrigin, "/"),
+		tileUpstream:    tileUpstream,
+		tileCRS:         tileCRS,
+		tileAttribution: tileAttributionFor(tileCRS),
+		tileClient:      &http.Client{Timeout: 10 * time.Second},
+		tileCache:       newTileCache(512),
+		loginAttempts:   newLoginAttemptLimiter(),
+		battleHub:       newBattleHub(s, engineClient, bank),
 	}, nil
 }
 
@@ -66,6 +80,7 @@ func (h *Handler) Routes() http.Handler {
 
 	mux.HandleFunc("GET /healthz", h.health)
 	mux.HandleFunc("GET /readyz", h.ready)
+	mux.HandleFunc("GET /api/v1/config", h.publicConfig)
 	mux.HandleFunc("POST /api/v1/session", h.createSession)
 	mux.HandleFunc("POST /api/v1/session/recover", h.recoverSession)
 	mux.HandleFunc("POST /api/v1/auth/register", h.withCSRF(h.register))
@@ -73,6 +88,7 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/logout", h.withCSRF(h.logout))
 	mux.HandleFunc("POST /api/v1/auth/password", h.withCSRF(h.changePassword))
 	mux.HandleFunc("GET /api/v1/account", h.withAuth(h.account))
+	mux.HandleFunc("PATCH /api/v1/account/profile", h.withCSRF(h.withAuth(h.updateProfile)))
 	mux.HandleFunc("GET /api/v1/bootstrap", h.bootstrap)
 	mux.HandleFunc("GET /api/v1/pois", h.withAuth(h.listPois))
 	mux.HandleFunc("POST /api/v1/checkins", h.withCSRF(h.withAuth(h.startCheckin)))
@@ -80,13 +96,26 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/packs/{id}/open", h.withCSRF(h.withAuth(h.openPack)))
 	mux.HandleFunc("POST /api/v1/packs/{id}/settle", h.withCSRF(h.withAuth(h.settlePack)))
 	mux.HandleFunc("POST /api/v1/cards/{id}/dust", h.withCSRF(h.withAuth(h.dustCard)))
+	mux.HandleFunc("POST /api/v1/collection/{id}/decompose", h.withCSRF(h.withAuth(h.decomposeCardDef)))
 	mux.HandleFunc("POST /api/v1/exchange", h.withCSRF(h.withAuth(h.exchangePack)))
 	mux.HandleFunc("GET /api/v1/shop", h.withAuth(h.shopIndex))
 	mux.HandleFunc("POST /api/v1/shop/purchase", h.withCSRF(h.withAuth(h.purchaseShopItem)))
 	mux.HandleFunc("GET /api/v1/collection", h.withAuth(h.collection))
+	mux.HandleFunc("GET /api/v1/dust", h.withAuth(h.dustBalances))
+	// 主/副玩法共享经济：同一份余额、可追溯账本与幂等兑换。
+	mux.HandleFunc("GET /api/v1/economy/summary", h.withAuth(h.economySummary))
+	mux.HandleFunc("GET /api/v1/economy/ledger", h.withAuth(h.economyLedger))
+	mux.HandleFunc("POST /api/v1/fragments/exchange", h.withCSRF(h.withAuth(h.fragmentExchange)))
 	mux.HandleFunc("GET /api/v1/records", h.withAuth(h.records))
 	mux.HandleFunc("GET /api/v1/odds", h.odds)
 	mux.HandleFunc("GET /api/v1/leaderboard", h.leaderboard)
+	// 答题对战：SSE 推送房间状态，REST 提交匹配/答案/认输。
+	mux.HandleFunc("GET /api/v1/battle/config", h.withAuth(h.battleConfig))
+	mux.HandleFunc("GET /api/v1/battle/events", h.withAuth(h.battleEvents))
+	mux.HandleFunc("POST /api/v1/battle/queue", h.withCSRF(h.withAuth(h.battleQueue)))
+	mux.HandleFunc("DELETE /api/v1/battle/queue", h.withCSRF(h.withAuth(h.battleQueueDelete)))
+	mux.HandleFunc("POST /api/v1/battle/answer", h.withCSRF(h.withAuth(h.battleAnswer)))
+	mux.HandleFunc("POST /api/v1/battle/forfeit", h.withCSRF(h.withAuth(h.battleForfeit)))
 	// 主程序「养成」与菜总出门联动：配置 / 只读状态 / 入账同步 / 同源反向代理。
 	mux.HandleFunc("GET /api/v1/growth/config", h.growthConfig)
 	mux.HandleFunc("GET /api/v1/growth/status", h.withAuth(h.growthStatus))
@@ -237,16 +266,57 @@ func (h *Handler) static(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		// SPA fallback: unknown non-asset paths get index.html
+		// SPA fallback 只对无扩展名的前端路由生效。带扩展名的资源缺失必须 404，
+		// 否则旧 chunk 会被回退成 HTML 200，再被浏览器当成脚本缓存。
 		p := filepath.Join(h.webDir, filepath.Clean(r.URL.Path))
 		if _, err := os.Stat(p); err != nil {
+			if filepath.Ext(r.URL.Path) != "" {
+				http.NotFound(w, r)
+				return
+			}
 			r2 := r.Clone(r.Context())
 			r2.URL.Path = "/"
+			w.Header().Set("Cache-Control", "no-cache")
 			fs.ServeHTTP(w, r2)
 			return
 		}
+		w.Header().Set("Cache-Control", staticCacheControl(r.URL.Path))
 		fs.ServeHTTP(w, r)
 	})
+}
+
+// hashedAssetRe matches Vite content-hashed bundles, e.g. /assets/index-T-jecy8a.js
+// or /caizong/assets/index-B1a-Yn3Z.js. Only these may be cached immutably.
+var hashedAssetRe = regexp.MustCompile(`(?:^|/)assets/[^/]+-[A-Za-z0-9_-]{8}\.(js|css)$`)
+
+// hashedFontRe matches the content-hashed font slices written by scripts/build-fonts.mjs,
+// e.g. /fonts/alibaba-first.b7362468.woff2. A changed subset gets a new name.
+var hashedFontRe = regexp.MustCompile(`^/fonts/[a-z-]+-[a-z]+\.[0-9a-f]{8}\.woff2$`)
+
+// staticCacheControl picks the browser cache policy for a static file:
+//   - HTML / SPA routes: revalidate every load so a deploy is picked up;
+//   - content-hashed JS/CSS and font slices: immutable for a year;
+//   - fonts.css: unhashed indirection to hashed slices, so it must revalidate
+//     (a stale copy would point at slices deleted by a later deploy);
+//   - other static media: one week (names are stable; a changed image needs a new name).
+func staticCacheControl(p string) string {
+	if p == "/" || strings.EqualFold(filepath.Ext(p), ".html") || p == "/fonts/fonts.css" {
+		return "no-cache"
+	}
+	if hashedAssetRe.MatchString(p) || hashedFontRe.MatchString(p) {
+		return "public, max-age=31536000, immutable"
+	}
+	switch {
+	case strings.HasPrefix(p, "/assets/"),
+		strings.HasPrefix(p, "/fonts/"),
+		strings.HasPrefix(p, "/audio/"),
+		strings.HasPrefix(p, "/brand/"),
+		strings.HasPrefix(p, "/assets3d/"),
+		strings.HasPrefix(p, "/draco/"),
+		strings.HasPrefix(p, "/share-templates/"):
+		return "public, max-age=604800"
+	}
+	return "no-cache"
 }
 
 func securityHeaders(next http.Handler) http.Handler {

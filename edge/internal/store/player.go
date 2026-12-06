@@ -16,6 +16,8 @@ type Player struct {
 	ID            string
 	CreatedAt     int64
 	RecoveryToken string
+	DisplayName   string
+	Avatar        string
 }
 
 func (s *Store) CreatePlayer(ctx context.Context) (*Player, error) {
@@ -38,15 +40,30 @@ func (s *Store) CreatePlayer(ctx context.Context) (*Player, error) {
 
 func (s *Store) GetPlayer(ctx context.Context, id string) (*Player, error) {
 	row := s.DB.QueryRowContext(ctx,
-		`SELECT id, created_at, recovery_secret FROM players WHERE id = ?`, id)
+		`SELECT id, created_at, recovery_secret, display_name, avatar FROM players WHERE id = ?`, id)
 	var p Player
-	if err := row.Scan(&p.ID, &p.CreatedAt, &p.RecoveryToken); err != nil {
+	if err := row.Scan(&p.ID, &p.CreatedAt, &p.RecoveryToken, &p.DisplayName, &p.Avatar); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
 		return nil, err
 	}
 	return &p, nil
+}
+
+// UpdateProfile stores the player-facing display name and avatar id.
+func (s *Store) UpdateProfile(ctx context.Context, playerID, displayName, avatar string) error {
+	res, err := s.DB.ExecContext(ctx,
+		`UPDATE players SET display_name = ?, avatar = ? WHERE id = ?`,
+		displayName, avatar, playerID)
+	if err != nil {
+		return fmt.Errorf("update profile: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (s *Store) CreateSession(ctx context.Context, playerID string) (string, error) {

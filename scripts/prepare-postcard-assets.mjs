@@ -1,8 +1,8 @@
 // 把 fz-poket-postcard-assets 的原创 PNG 转成 caizong 独立版块用的 WebP。
 // - 明信片 1920×1280 → 1200×800 主图 + 480×320 缩略图
-// - 菜总/动物朋友 1600×1600 → 800×800，按纸色背景抠底（带羽化）
+// - 菜总/动物朋友 1600×1600 → 按 4× 显示密度输出（菜总立绘 384 / 480），按纸色背景抠底（带羽化）
 // - 店铺背景 1760×1232 → 1600×1120
-// - 复制字体与两张 N 卡图
+// - 复制两张 N 卡图；字体不在这里处理，见 build-fonts.mjs
 // 幂等：输出只依赖源文件内容。运行：node scripts/prepare-postcard-assets.mjs
 import { copyFile, mkdir, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -11,11 +11,13 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(root, 'fz-poket-postcard-assets');
 const OUT = join(root, 'caizong', 'public', 'assets');
-const FONTS_OUT = join(root, 'caizong', 'public', 'fonts');
 
 const POST_W = 1200, POST_H = 800;
 const THUMB_W = 480, THUMB_H = 320;
 const CHAR = 800;
+// 运行时在用的两张立绘显示尺寸：caizong-front 84–92px（回礼 / 新人礼包），caizong-side 120px（出行页）。
+// 按 4× 密度输出即可在任何主流屏幕上原生显示；其余朋友立绘暂无引用，维持原尺寸。
+const CHAR_EDGE = { 'caizong-front': 384, 'caizong-side': 480 };
 const SHOP_W = 1600, SHOP_H = 1120;
 
 async function ensure(dir) {
@@ -174,7 +176,6 @@ async function main() {
   await ensure(join(OUT, 'characters'));
   await ensure(join(OUT, 'shop'));
   await ensure(join(OUT, 'cards'));
-  await ensure(FONTS_OUT);
 
   const files = await readdir(SRC);
 
@@ -203,8 +204,9 @@ async function main() {
     const stem = f.replace(/\.png$/i, '');
     const src = join(SRC, f);
     const keyed = await keyPaperBackground(sharp, src, /^caizong-/i.test(f));
+    const edge = CHAR_EDGE[stem] ?? CHAR;
     await keyed
-      .resize(CHAR, CHAR, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .resize(edge, edge, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .webp({ quality: 82, alphaQuality: 90 })
       .toFile(join(OUT, 'characters', `${stem}.webp`));
     nChar++;
@@ -230,13 +232,6 @@ async function main() {
     await copyFile(join(cardDir, f), join(OUT, 'cards', f));
   }
   console.log('cards: 2');
-
-  // 5) 字体
-  const fontDir = join(root, 'web', 'public', 'fonts');
-  for (const f of ['alibaba-puhuiti-2-85-bold.woff2', 'alimama-shuheiti-bold.woff2', 'yan-shi-fo-xi-ti.woff2']) {
-    await copyFile(join(fontDir, f), join(FONTS_OUT, f));
-  }
-  console.log('fonts: 3');
 }
 
 main().catch((err) => {

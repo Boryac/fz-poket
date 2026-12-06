@@ -95,7 +95,7 @@ test('场景交互：yard→indoor→yard 切换、热点响应、无拉伸', as
 
   // 竖屏：背景应为 portrait 1080×1920
   const portraitBg = await bgInfo(page);
-  expect(portraitBg?.src).toContain('yard_portrait_empty.png');
+  expect(portraitBg?.src).toContain('yard_portrait_empty.webp');
   expect(portraitBg?.w, '竖屏背景宽高').toBe(1080);
   expect(portraitBg?.h, '竖屏背景高').toBe(1920);
 
@@ -114,7 +114,7 @@ test('场景交互：yard→indoor→yard 切换、热点响应、无拉伸', as
   await clickHotspot(page, '红门 · 进屋');
   await expect(hotspots(page)).toHaveCount(10, { timeout: 10_000 });
   const indoorBg = await bgSrc(page);
-  expect(indoorBg).toContain('indoor_portrait_empty.png');
+  expect(indoorBg).toContain('indoor_portrait_empty.webp');
 
   // indoor 门 → 回 yard
   await clickHotspot(page, '红门 · 出院子');
@@ -130,7 +130,7 @@ test('场景交互：yard→indoor→yard 切换、热点响应、无拉伸', as
     .poll(
       async () => {
         const bg = await bgInfo(page);
-        return bg?.src.includes('yard_landscape_empty.png') || bg?.src.includes('yard_landscape.png') ? bg : null;
+        return bg?.src.includes('yard_landscape_empty.webp') || bg?.src.includes('yard_landscape.webp') ? bg : null;
       },
       { timeout: 10_000 },
     )
@@ -156,7 +156,7 @@ test('场景交互：yard→indoor→yard 切换、热点响应、无拉伸', as
     .poll(
       async () => {
         const src = await bgSrc(page);
-        return src?.includes('indoor_landscape_empty.png') || src?.includes('indoor_landscape.png') ? src : null;
+        return src?.includes('indoor_landscape_empty.webp') || src?.includes('indoor_landscape.webp') ? src : null;
       },
       { timeout: 10_000 },
     )
@@ -170,7 +170,7 @@ test('场景交互：yard→indoor→yard 切换、热点响应、无拉伸', as
     .poll(
       async () => {
         const src = await bgSrc(page);
-        return src?.includes('indoor_portrait_empty.png') || src?.includes('indoor_portrait.png') ? src : null;
+        return src?.includes('indoor_portrait_empty.webp') || src?.includes('indoor_portrait.webp') ? src : null;
       },
       { timeout: 10_000 },
     )
@@ -199,5 +199,5 @@ test('空态：新存档使用 *_empty 背景', async ({ page }) => {
       },
       { timeout: 30_000 },
     )
-    .toContain('yard_portrait_empty.png');
+    .toContain('yard_portrait_empty.webp');
 });

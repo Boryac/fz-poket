@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { edgeReachable } from './lib/stack';
 
 /**
  * 坊巷尘单一钱包验收：菜总顶栏余额 = 主程序坊巷尘余额；
@@ -25,6 +26,7 @@ async function loginAndEnter(page) {
 
 test('坊巷尘单一钱包：菜总与主程序同余额，碎片可 1:10 兑换', async ({ page }) => {
   test.setTimeout(120_000);
+  test.skip(!(await edgeReachable(MAIN)), '服务未起：请先启动 edge :8080');
   await page.setViewportSize({ width: 720, height: 1280 });
   await loginAndEnter(page);
 

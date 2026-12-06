@@ -22,6 +22,12 @@ const TEAR_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318
 let sampleBank = new Map<string, AudioBuffer[]>();
 let sampleLoad: Promise<void> | null = null;
 
+// 只预载实际会触发的 cue；其余采样按需回退到合成音，避免首屏拉 1.4MB WAV。
+const PRELOAD_CUES = new Set([
+  'ui_tap', 'ui_toggle', 'sheet_snap', 'fence_enter',
+  'reward_burst', 'chime', 'shop_buy', 'reject',
+]);
+
 function live(): AudioContext | null {
   if (!gestureSeen || !ctx || ctx.state !== 'running') return null;
   return ctx;
@@ -60,20 +66,22 @@ function preloadSamples(): Promise<void> {
       if (!res.ok) return;
       const manifest = (await res.json()) as Record<string, string[]>;
       const entries = await Promise.all(
-        Object.entries(manifest).map(async ([cue, files]) => {
-          const buffers = await Promise.all(
-            files.map(async (file) => {
-              try {
-                const audio = await fetch(`/audio/sfx/${file}`, { cache: 'force-cache' });
-                if (!audio.ok) return null;
-                return await ctx!.decodeAudioData(await audio.arrayBuffer());
-              } catch {
-                return null;
-              }
-            }),
-          );
-          return [cue, buffers.filter((item): item is AudioBuffer => item !== null)] as const;
-        }),
+        Object.entries(manifest)
+          .filter(([cue]) => PRELOAD_CUES.has(cue))
+          .map(async ([cue, files]) => {
+            const buffers = await Promise.all(
+              files.map(async (file) => {
+                try {
+                  const audio = await fetch(`/audio/sfx/${file}`, { cache: 'force-cache' });
+                  if (!audio.ok) return null;
+                  return await ctx!.decodeAudioData(await audio.arrayBuffer());
+                } catch {
+                  return null;
+                }
+              }),
+            );
+            return [cue, buffers.filter((item): item is AudioBuffer => item !== null)] as const;
+          }),
       );
       sampleBank = new Map(entries.filter(([, buffers]) => buffers.length > 0));
     } catch {
@@ -269,9 +277,8 @@ export function flick(): void {
 const MUSIC_BASE = 0.5;
 const MUSIC_SRC: Record<Exclude<MusicScene, 'silent'>, string> = {
   open: '/audio/bgm-open.mp3',
-  carousel: '/audio/bgm-carousel.mp3',
 };
-export type MusicScene = 'open' | 'carousel' | 'silent';
+export type MusicScene = 'open' | 'silent';
 
 let scene: MusicScene = 'silent';
 let musicStarted = false;
@@ -289,7 +296,8 @@ function bedEl(s: MusicScene): HTMLAudioElement | null {
   if (!el) {
     el = new Audio(MUSIC_SRC[s]);
     el.loop = true;
-    el.preload = 'auto';
+    // 只在撕包手势后播放时才流式加载；'auto' 会在进页面时预拉整首 4.9MB。
+    el.preload = 'metadata';
     el.volume = 0;
     beds.set(s, el);
   }
@@ -340,7 +348,7 @@ export function setMusicEnabled(on: boolean): void {
 }
 
 export function setMusicScene(s: MusicScene, seconds = 1.6): void {
-  if (s === scene || (s !== 'silent' && s !== 'open' && s !== 'carousel')) return;
+  if (s === scene || (s !== 'silent' && s !== 'open')) return;
   const prev = scene;
   scene = s;
   if (!musicStarted) {

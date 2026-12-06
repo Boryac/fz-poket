@@ -22,9 +22,37 @@ await page.goto(`${BASE}/play/open/${packId}`, { waitUntil: 'domcontentloaded' }
 await page.waitForTimeout(1600);
 await tearPack(page);
 
-for (let i = 0; i < 3; i += 1) {
-  await page.getByRole('button', { name: /翻开/ }).first().click({ force: true }).catch(() => {});
+// 自由翻牌：先点最后一张（不按顺序），再用横扫翻过剩余卡。
+const cards = page.locator('[data-card-id]');
+const cardCount = await cards.count();
+if (cardCount > 1) {
+  const target = page.getByRole('button', { name: /^翻开/ }).last();
+  await target.click({ force: true }).catch(() => {});
   await page.waitForTimeout(900);
+}
+
+const boxes = await cards.evaluateAll((els) =>
+  els.map((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height };
+  }),
+);
+if (boxes.length > 1) {
+  const first = boxes[0];
+  const last = boxes[boxes.length - 1];
+  const y = first.y + first.h * 0.55;
+  await page.mouse.move(first.x + first.w / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(last.x + last.w / 2, y, { steps: 28 });
+  await page.mouse.up();
+  await page.waitForTimeout(900);
+}
+
+for (let i = 0; i < 8; i += 1) {
+  const flip = page.getByRole('button', { name: /^翻开/ }).first();
+  if ((await flip.count()) === 0) break;
+  await flip.click({ force: true }).catch(() => {});
+  await page.waitForTimeout(760);
   await page.screenshot({ path: `${OUT}/reveal-${i + 1}.png` });
   console.log(`[shot] reveal-${i + 1}`);
   const inspect = page.getByRole('button', { name: /检视/ }).first();

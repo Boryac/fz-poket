@@ -73,7 +73,7 @@ const CORNERS = [
   { s: 3, x: 0, y: VB.h },
 ];
 
-export function createPack({ mountEl, onOpen, onGrab, packImg = PACK_IMG }) {
+export function createPack({ mountEl, onOpen, onGrab, onReady, packImg = PACK_IMG }) {
   const artUrl = packImg || PACK_IMG;
   mountEl.innerHTML = `
     <div class="pack-wrap">
@@ -168,6 +168,8 @@ export function createPack({ mountEl, onOpen, onGrab, packImg = PACK_IMG }) {
       <path class="tear-zone" fill-rule="evenodd" d=""/>
 
     </svg>
+      <!-- 镀铝膜动态质感层：按卡包 alpha 剪影遮罩，纯视觉层，不参与撕口几何。 -->
+      <div class="pack-foil" aria-hidden="true"></div>
       <!-- the rip overlay — drawn OVER the foil but OUTSIDE the drop-shadow-filtered
            .pack, so writing the crack each frame never re-rasters the big foil (that
            per-frame filter re-raster was the mobile slice-lag). A thin dark slit +
@@ -219,6 +221,8 @@ export function createPack({ mountEl, onOpen, onGrab, packImg = PACK_IMG }) {
   const svg = mountEl.querySelector(".pack");
   const wrap = mountEl.querySelector(".pack-wrap");
   const glossEl = mountEl.querySelector(".pack-gloss");
+  // 卡包 alpha 剪影，用于 .pack-foil 的 CSS mask（与撕口几何无关）。
+  wrap?.style.setProperty("--pack-alpha", `url("${artUrl}")`);
   const sceneFx = document.querySelector(".scene-fx"); // paused during the tear to free the compositor
   const sealed = mountEl.querySelector(".sealed");
   const gapCrack = mountEl.querySelector(".gap-crack");
@@ -285,7 +289,12 @@ export function createPack({ mountEl, onOpen, onGrab, packImg = PACK_IMG }) {
   // Image just reports the natural size so applyAspect can match the viewBox to
   // it (no crop). A missing file leaves the SVG <image> empty — no broken icon.
   const probe = new Image();
-  probe.onload = () => applyAspect(probe.naturalWidth, probe.naturalHeight);
+  probe.onload = () => {
+    applyAspect(probe.naturalWidth, probe.naturalHeight);
+    onReady?.();
+  };
+  // 即使图片加载失败也要放行，避免卡在 loading 骨架；调用方会决定是否显示空包。
+  probe.onerror = () => onReady?.();
   probe.src = artUrl;
 
   let armed = false; // a tear can't start until the cards behind it are ready
@@ -537,6 +546,8 @@ export function createPack({ mountEl, onOpen, onGrab, packImg = PACK_IMG }) {
     if (gx < -8 || gx > 108 || gy < -8 || gy > 108) { wrap.classList.remove("glossing"); return; }
     glossEl.style.setProperty("--gx", gx.toFixed(1) + "%");
     glossEl.style.setProperty("--gy", gy.toFixed(1) + "%");
+    wrap.style.setProperty("--gx", gx.toFixed(1) + "%");
+    wrap.style.setProperty("--gy", gy.toFixed(1) + "%");
     wrap.classList.add("glossing");
   }
 

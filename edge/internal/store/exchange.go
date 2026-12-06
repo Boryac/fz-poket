@@ -13,12 +13,13 @@ import (
 
 // MonthlyExchangeCount returns the number of exchanges in the current month.
 func (s *Store) MonthlyExchangeCount(ctx context.Context, playerID string) (int, error) {
-	month := time.Now().Format("2006-01")
+	now := time.Now()
+	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local).Unix()
 	var n int
 	err := s.DB.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM packs
 		 WHERE player_id = ? AND id LIKE 'pack-exc-%' AND granted_at >= ?`,
-		playerID, month+"-01").Scan(&n)
+		playerID, monthStart).Scan(&n)
 	if err != nil {
 		return 0, err
 	}
@@ -64,6 +65,10 @@ func (s *Store) ExchangePackTx(ctx context.Context, tx *sql.Tx, playerID, packTy
 	cost := ExchangeCost(packType)
 	// Check and spend the total across POI dust accounts exactly once.
 	if err := s.SpendDustTx(ctx, tx, playerID, cost); err != nil {
+		return err
+	}
+	if _, err := s.AppendLedgerTx(ctx, tx, playerID, CurrencyDust, -cost,
+		"exchange_pack", "pack", id, "exchange-pack:"+id); err != nil {
 		return err
 	}
 	cardIDsJSON, err := json.Marshal(cardIDs)

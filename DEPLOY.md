@@ -76,11 +76,11 @@ docker compose up -d --build          # 代码变更后重建
 
 ## 4. 配置热更（shared/odds.json）——无真正热更
 
-`shared/odds.json`（概率与数值唯一来源）在**构建期**打包进镜像，且引擎权重硬编码于 `engine/crates/fz-core/src/lib.rs` 的 `weights()`。因此**不存在运行时热更**：一切变更（文案与数值同）均需 `docker compose up -d --build` 重新构建镜像才生效。口径与 docs/operations.md 第 2/3 节一致：
+`shared/odds.json` 是概率与数值的唯一配置源；`edge/internal/api/content/odds.json` 是 `go:embed` 实际打包副本，`web/public/odds.json` 供前端兜底与字体子集提取，三份必须一致。引擎权重硬编码于 `engine/crates/fz-core/src/lib.rs` 的 `weights()`。因此**不存在运行时热更**：一切变更（文案与数值同）均需 `docker compose up -d --build` 重新构建镜像才生效。口径与 docs/operations.md 第 2/3 节一致：
 
 - **文案类**（`packs.*.name` 等）：改 `shared/odds.json` + 重建即可，但仍需 bump `configVersion`。
-- **数值红线**（`weights` 概率、`economy` 尘/兑换、`limits` 围栏/停留/次数）：一 PR 四改——`shared/odds.json`、`engine/crates/fz-core/src/lib.rs` 的 `weights()`、`web/public/odds.json`、`docs/prd-deviation.md` 数值红线，CI 契约测试（`node --test tests/unit-contract/`）全绿后合并重建生效；回滚见第 5 节。
-- 概率公示页与 `web/public/odds.json` 逐数一致（当前两份文件内容相同，但无自动同步脚本，属人工同步，改源后必须手动同步，否则契约测试会红）。
+- **数值红线**（`weights` 概率、`economy` 尘/兑换、`limits` 围栏/停留/次数）：一 PR 五改——`shared/odds.json`、`engine/crates/fz-core/src/lib.rs` 的 `weights()`、`edge/internal/api/content/odds.json`、`web/public/odds.json`、`docs/prd-deviation.md` 数值红线，CI 契约测试（`node --test tests/unit-contract/`）全绿后合并重建生效；回滚见第 5 节。
+- 无自动同步脚本，三份 odds 副本属人工同步；`tests/unit-contract/odds-consistency.test.ts` 会校验 `shared/odds.json`、`edge/internal/api/content/odds.json`、`web/public/odds.json` 三份一致，改源后未同步会红。
 
 ## 5. 回滚
 

@@ -4,6 +4,7 @@ import { playQuietCue } from '@/audio/quiet';
 import { Link } from 'react-router-dom';
 import { useGameStore } from '@/store/useGameStore';
 import { readRecovery } from '@/api/endpoints';
+import { avatarSrc } from '@/data/avatars';
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -30,7 +31,9 @@ export default function PreferencesPage() {
   const [logoutConfirm, setLogoutConfirm] = useState(false);
 
   const recovery = account?.recoverySecret || readRecovery();
-  const initial = account?.authenticated ? account.username.slice(0, 1).toUpperCase() : '旅';
+  const displayName = account?.displayName || account?.username || '';
+  const initial = account?.authenticated ? displayName.slice(0, 1).toUpperCase() : '旅';
+  const avatar = avatarSrc(account?.avatar);
 
   const copyRecovery = async () => {
     if (!recovery) return;
@@ -110,9 +113,13 @@ export default function PreferencesPage() {
           {account?.authenticated && (
             <>
               <div className="mt-3 flex items-center gap-3 rounded-[14px] bg-[var(--surface-50)] p-3">
-                <IconUser size={18} />
+                {avatar ? (
+                  <img src={avatar} alt="" className="h-10 w-10 shrink-0 rounded-full bg-[var(--surface-0)] object-contain" />
+                ) : (
+                  <IconUser size={18} />
+                )}
                 <div className="min-w-0 flex-1">
-                  <div className="text-[12px] font-bold">{account.username}</div>
+                  <div className="text-[12px] font-bold">{displayName || account.username}</div>
                   <div className="truncate text-[10px]" style={{ color: 'var(--ink-500)' }}>ID {account.playerId.slice(0, 12)}…</div>
                 </div>
                 {logoutConfirm ? (

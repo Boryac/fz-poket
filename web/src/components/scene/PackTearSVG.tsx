@@ -14,12 +14,14 @@ interface Props {
   pack: PackInstance | undefined;
   onCommitted: () => void;
   onGrab?: () => void;
+  /** pack art 载入并完成 viewBox 适配后触发；宿主据此再显示卡背衬底。 */
+  onReady?: () => void;
 }
 
-export function PackTearSVG({ pack, onCommitted, onGrab }: Props) {
+export function PackTearSVG({ pack, onCommitted, onGrab, onReady }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const cb = useRef({ onCommitted, onGrab });
-  cb.current = { onCommitted, onGrab };
+  const cb = useRef({ onCommitted, onGrab, onReady });
+  cb.current = { onCommitted, onGrab, onReady };
 
   const packKey = pack ? `${pack.id}:${pack.packType}` : 'none';
 
@@ -29,7 +31,20 @@ export function PackTearSVG({ pack, onCommitted, onGrab }: Props) {
     const tier = pack
       ? Math.max(0, ...pack.cardIds.map((id) => TIER[getCard(id)?.rarity ?? 'N']))
       : 0;
-    const api = createPack({
+
+    let cancelled = false;
+    let imageReady = false;
+    let armedOnce = false;
+    let api: ReturnType<typeof createPack> | null = null;
+
+    const maybeArm = () => {
+      if (cancelled || !imageReady || !api || armedOnce) return;
+      armedOnce = true;
+      api.setArmed(true);
+      cb.current.onReady?.();
+    };
+
+    api = createPack({
       mountEl: el,
       packImg: pack ? PACKS[pack.packType].artUrl.replace(/\.webp$/, '-alpha.webp') : undefined,
       onOpen: () => {
@@ -37,12 +52,18 @@ export function PackTearSVG({ pack, onCommitted, onGrab }: Props) {
         cb.current.onCommitted();
       },
       onGrab: () => cb.current.onGrab?.(),
+      onReady: () => {
+        imageReady = true;
+        maybeArm();
+      },
     });
     api.setTell(tier);
-    api.setArmed(true);
+    maybeArm();
+
     return () => {
-      api.setArmed(false);
-      api.destroy?.();
+      cancelled = true;
+      api?.setArmed(false);
+      api?.destroy?.();
       document.body.classList.remove('revealing');
       el.innerHTML = '';
     };

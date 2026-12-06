@@ -59,6 +59,21 @@ jobs:
       - run: npm --workspace web run check      # tsc -b && eslint . --max-warnings=0
       - run: npm --workspace web run test       # vitest run（jsdom）
 
+  caizong:
+    name: caizong (npm ci + tsc + vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      # 菜总出门单测纳入 CI 门禁：tsc 类型检查 + vitest（含联动兑换/迁移/幂等）。
+      - run: npm --workspace caizong run build    # tsc --noEmit && vite build
+      - run: npm --workspace caizong run test    # vitest run
+
   contract:
     name: contract (tests/unit-contract)
     runs-on: ubuntu-latest
@@ -98,3 +113,54 @@ jobs:
           tags: fzpoket-engine:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  e2e:
+    name: e2e (对战双上下文完整流程)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache-dependency-path: edge/go.sum
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.99.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+      - name: Install sqlite3（种子脚本直写测试库）
+        run: sudo apt-get update && sudo apt-get install -y sqlite3
+      - run: npm ci
+      - run: npm --workspace web run build
+      - run: npm --workspace caizong run build
+      - name: Build engine + edge
+        run: |
+          cd engine && cargo build -p fz-service --release
+          cd ../edge && go build -o /tmp/fzd ./cmd/fzd
+      - name: Start engine + edge（临时库）
+        run: |
+          FZ_ENGINE_ADDR=127.0.0.1:8090 ./engine/target/release/fz-service &
+          sleep 2
+          FZ_DB=/tmp/e2e.db FZ_WEB=web/dist CZ_WEB=caizong/dist \
+            FZ_ENGINE=http://127.0.0.1:8090 FZ_ADDR=127.0.0.1:8080 /tmp/fzd &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8080/api/v1/bootstrap >/dev/null && break
+            sleep 1
+          done
+      - name: Seed battle-a / battle-b 全收集账号
+        run: |
+          FZ_DB=/tmp/e2e.db node scripts/seed-full-collection.mjs --account battle-a --password '{{BATTLE_E2E_PASSWORD_CI}}'
+          FZ_DB=/tmp/e2e.db node scripts/seed-full-collection.mjs --account battle-b --password '{{BATTLE_E2E_PASSWORD_CI}}'
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run battle e2e
+        run: |
+          FZ_E2E_NO_WEBSERVER=1 \
+            FZ_E2E_BATTLE_PASSWORD='{{BATTLE_E2E_PASSWORD_CI}}' \
+            npx playwright test --config tests/e2e/playwright.config.ts tests/e2e/battle.spec.ts

@@ -1,64 +1,42 @@
 # 菜总出门 × 主项目：UR 联动协议（v1.2 附属模块）
 
-> v1.2 起，正式链路是**主程序图鉴快照**：菜总通过同源的 `/caizong/api/link/snapshot` 读取当前登录账号已拥有的卡牌 id，自动解锁 UR 对应的隐藏地点；下面的 postMessage/URL 通道保留用于实时预览与联调。详见 `link.md`。
+> 正式链路是**服务端按主程序图鉴计算**：菜总不再接受 URL、postMessage 或 `window.caizong` 的客户端解锁。
+> edge 在每次 session / save 时用主程序 `user_cards` 覆盖菜总存档的 `urCards` / `hiddenUnlocks`。
 
 ## 1. 数据流
 
 ```text
-主程序图鉴（user_cards）──► edge linkSnapshotFor（同进程）──► /caizong/api/link/snapshot
-                                                              │
-                                                              ▼
-                                              caizong store.unlockURCard(UR id)
-                                                              │
-                                                              ├─ urCards: ['card-ur-02-chuanzheng-chuanzheng']
-                                                              ├─ hiddenUnlocks: ['hidden-chuanzheng-night']
-                                                              └─ 隐藏地点「船政旧船坞」解锁
+主程序图鉴（user_cards）──► edge normalizeCZUR（同进程，同一 SQLite）
+                                │
+                                ├─ POST /caizong/api/session 返回的 save
+                                └─ PUT  /caizong/api/save 落库前覆盖
+                                           │
+                                           ▼
+                             urCards: ['card-ur-02-chuanzheng']
+                             hiddenUnlocks: ['hidden-chuanzheng-night']
+                             隐藏地点「船政旧船坞」解锁
 ```
 
-实时通道（联调/演示）：
+服务端映射见 `edge/internal/api/caizong.go` 的 `czURScenes`（2026-12-05 口径：5 张 UR 各配一个独特特殊事件）：
 
-```text
-主项目抽到 UR 卡 card-ur-02-chuanzheng（船政军舰）
-        │
-        ├─ 同文档：window.caizong.unlockURCard('card-ur-02-chuanzheng-chuanzheng')
-        ├─ iframe：postMessage({ type: 'caizong:unlock-ur', cardId: 'card-ur-02-chuanzheng-chuanzheng' })
-        └─ URL 预览（本机联调）：http://<host>:8080/caizong/?urCard=card-ur-02-chuanzheng
-```
+| 主程序 UR 卡 id（卡名） | 菜总隐藏地点（特殊事件） |
+|---|---|
+| `card-ur-02-chuanzheng`（船政军舰） | `hidden-chuanzheng-night`（船政旧船坞） |
+| `card-ur-01-sanfang-qixiang-night`（三坊七巷灯会） | `hidden-sanfang-lantern`（三坊七巷灯会巷） |
+| `card-ur-02-min-river-light-show`（闽江两岸灯光秀） | `hidden-minjiang-lights`（闽江灯光秀夜航） |
+| `card-ur-03-twin-pagodas`（双塔同框） | `hidden-twin-pagodas`（双塔月夜） |
+| `card-ur-04`（闽安古镇） | `hidden-minan-ancient`（闽安古镇夜） |
 
-接口是**幂等**的：同一张卡重复送达不会重复发奖，也不会重置隐藏地点进度。解锁会随存档同步到服务端（`saves.json` 内的 `urCards` / `hiddenUnlocks`），换设备登录同一主程序账号后仍然有效。
+## 2. 规则
 
-## 2. 三种接入方式
+- 客户端字段 `urCards` / `hiddenUnlocks` 只作为展示，PUT 后会被服务端覆盖，伪造无效。
+- 重复拥有/重复下发不会重复解锁；隐藏地点进度保存在服务端存档。
+- 菜总 UR 目录 id 必须存在于主程序 63 张卡池，契约测试：`tests/unit-contract/ur-bridge.test.ts`。
+- 5 张 UR 的事件叙事、触发条件、奖励、进度字段各不相同，禁止同模板换皮；触发条件统一为「用户拥有该 UR 卡」，由服务端按 `OwnedCardDefs` 判定。
 
-### 2.1 同文档调用（推荐，正式合并后）
+## 3. 当前 UR 目录（5 张）
 
-```ts
-// 主项目在 UR 抽卡成功、写入收藏之后：
-window.caizong?.unlockURCard('card-ur-02-chuanzheng-chuanzheng');
-```
-
-TypeScript 声明见 `src/game/urBridge.ts` 的 `Window.caizong`。
-
-### 2.2 iframe / 父窗口 postMessage
-
-```ts
-const frame = document.querySelector<HTMLIFrameElement>('#caizong-frame');
-frame?.contentWindow?.postMessage(
-  { type: 'caizong:unlock-ur', cardId: 'card-ur-02-chuanzheng-chuanzheng' },
-  'https://<caizong-host>',
-);
-```
-
-`installURBridge` 只接受与当前模块同源的 `event.origin`，且只接受 `UR_CARDS` 目录内的 id；跨源消息直接忽略。
-
-### 2.3 URL 预览 / 联调
-
-```text
-http://<host>:8080/caizong/?urCard=card-ur-02-chuanzheng   # 需主程序已登录
-```
-
-只适合本地联调：读取后会把 `urCard` 参数从地址栏移除；正式入口仍是主程序图鉴快照。
-
-## 3. 当前 UR 目录
+### 3.1 船政军舰 → 船政旧船坞（既有，行为不变）
 
 | 字段 | 值 |
 |---|---|
@@ -69,6 +47,21 @@ http://<host>:8080/caizong/?urCard=card-ur-02-chuanzheng   # 需主程序已登�
 | 隐藏地点 | `hidden-chuanzheng-night` 船政旧船坞 |
 | 奇遇明信片 | `postcard-sp-01-chuanzheng-night`（UR）、`postcard-sp-02-chuanzheng-dock`（SSR） |
 | 奇遇笔记 | `note-chuanzheng-01` / `02` / `03` |
+| 奖励额度（`rewardDust`/`rewardFragments`） | 55 / 20 |
+| 集齐后重复额度（`repeatDust`/`repeatFragments`） | 40 / 18 |
+
+### 3.2 其余 4 张 UR（2026-12-05 新增）
+
+| 卡 id（卡名） | 隐藏地点 | 奖励额度 dust/fragments | 重复额度 dust/fragments | 笔记 |
+|---|---|---|---|---|
+| `card-ur-01-sanfang-qixiang-night`（三坊七巷灯会） | `hidden-sanfang-lantern` 灯会巷 | 60 / 24 | 45 / 18 | `note-sanfang-01`/`02`/`03` |
+| `card-ur-02-min-river-light-show`（闽江两岸灯光秀） | `hidden-minjiang-lights` 灯光秀夜航 | 80 / 30 | 60 / 22 | `note-minjiang-01`/`02`/`03` |
+| `card-ur-03-twin-pagodas`（双塔同框） | `hidden-twin-pagodas` 双塔月夜 | 55 / 20 | 40 / 15 | `note-pagodas-01`/`02`/`03` |
+| `card-ur-04`（闽安古镇） | `hidden-minan-ancient` 古镇夜 | 70 / 26 | 50 / 19 | `note-minan-01`/`02`/`03` |
+
+- 奖励类型限于既有经济与收藏体系（明信片/印章/碎片/尘/笔记/成就），不产生第二钱包、不引入新货币、不绕过每日分解上限。
+- 奖励额度在 `caizong/src/game/data.ts` 的 `SPECIAL_DESTINATIONS` 中按事件配置（`rewardDust`/`rewardFragments`/`repeatDust`/`repeatFragments`），由 `resolveSpecialTrip` 消费。
+- 进度字段：解锁态 `hiddenUnlocks`（服务端覆写）、出行计数 `stats.hiddenTrips`、各事件出行次数 `specialVisits[sceneId]`（随存档持久化）。
 
 ## 4. 隐藏地点行为
 
@@ -77,14 +70,3 @@ http://<host>:8080/caizong/?urCard=card-ur-02-chuanzheng   # 需主程序已登�
 - 隐藏地点使用固定特殊剧情（5 段），不套用普通旅途的随机挫折/补给。
 - 归来按顺序补齐：第 1 次带第一张奇遇明信片 + 第 1 篇笔记，第 2 次带第二张明信片 + 第 2 篇笔记，第 3 次带第 3 篇笔记；集齐后重复前往给额外尘/碎片。
 - 奇遇明信片只出现在「奇遇」册；图鉴在拿到第一张前不显示任何奇遇卡位。
-
-## 5. 扩展新 UR 卡
-
-在 `src/game/data.ts` 中补四处即可：
-
-1. `UR_CARDS` 增加 `{ id, name, rarity: 'UR', poi, desc, sceneId }`；
-2. `SPECIAL_DESTINATIONS` 增加隐藏地点（`hidden: true`、`urCardId`、`regionId`、`postcardIds`）；
-3. `POSTCARDS` 增加该地点的奇遇明信片（`album: 'special'`）；
-4. `SPECIAL_NOTES` 与 `SPECIAL_JOURNEY_STEPS` 增加对应剧情文本。
-
-无需改 store 或 UI：`unlockURCard`、`pickHiddenTrip`、`resolveSpecialTrip` 都是目录驱动的。

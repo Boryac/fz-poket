@@ -4,6 +4,7 @@ import { POI_MAP } from '@/data/pois';
 import { PACKS, PACK_ORDER } from '@/data/packs';
 import { PageEnter } from '@/components/ui/motion';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { PackArt } from '@/components/ui/PackArt';
 import { useGameStore } from '@/store/useGameStore';
 import { IconArrowRight, IconBag } from '@/components/ui/Icons';
 import type { PackType } from '@/types';
@@ -28,6 +29,14 @@ export default function PacksPage() {
     const next = PACK_ORDER.find((type) => unopened.some((pack) => pack.packType === type));
     if (next) setSelectedType(next);
   }, [unopened]);
+
+  // 提前预热卡包 alpha 图，避免进入撕包页后先出现空白/骨架。
+  useEffect(() => {
+    for (const type of PACK_ORDER) {
+      const img = new Image();
+      img.src = PACKS[type].artUrl.replace(/\.webp$/, '-alpha.webp');
+    }
+  }, []);
   const def = PACKS[selectedType];
 
   return (
@@ -62,8 +71,9 @@ export default function PacksPage() {
                     }}
                   >
                     <span className="flex items-center gap-1.5 lg:gap-4">
-                      <img
-                        src={PACKS[type].artUrl}
+                      <PackArt
+                        def={PACKS[type]}
+                        sizes="(min-width: 1024px) 48px, 27px"
                         alt=""
                         className="h-9 w-[27px] shrink-0 rounded-[4px] object-cover shadow-[0_3px_8px_rgba(0,0,0,0.2)] lg:h-[66px] lg:w-[48px] lg:rounded-[8px]"
                         draggable={false}
@@ -86,7 +96,7 @@ export default function PacksPage() {
         <section className="mt-4 overflow-hidden rounded-[24px] border border-[var(--line-200)] bg-[var(--surface-0)] p-5 lg:mt-0 lg:p-7">
           <div className="flex items-center justify-between gap-5">
             <div className="flex min-w-0 items-center gap-5">
-              <img src={def.artUrl} alt="" className="hidden h-[132px] w-[95px] shrink-0 rounded-[12px] object-cover shadow-[0_14px_26px_rgba(0,0,0,0.18)] lg:block" draggable={false} />
+              <PackArt def={def} sizes="95px" alt="" className="hidden h-[132px] w-[95px] shrink-0 rounded-[12px] object-cover shadow-[0_14px_26px_rgba(0,0,0,0.18)] lg:block" draggable={false} />
               <div className="min-w-0">
                 <div className="text-[10px] font-bold tracking-[2px]" style={{ color: TYPE_COLOR[selectedType] }}>{TYPE_LEVEL[selectedType]}</div>
                 <h2 className="font-display mt-1 text-[23px] font-black lg:text-[30px]">{def.name}</h2>
@@ -111,7 +121,7 @@ export default function PacksPage() {
             return (
               <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
                 <div className="flex items-center gap-5 rounded-[22px] border border-[var(--line-200)] bg-[var(--surface-0)] p-5 lg:p-6">
-                  <img src={def.artUrl} alt="" className="hidden h-[120px] w-[88px] shrink-0 rounded-[12px] object-cover shadow-[0_12px_24px_rgba(0,0,0,0.16)] lg:block" draggable={false} />
+                  <PackArt def={def} sizes="88px" alt="" className="hidden h-[120px] w-[88px] shrink-0 rounded-[12px] object-cover shadow-[0_12px_24px_rgba(0,0,0,0.16)] lg:block" draggable={false} />
                   <div className="min-w-0">
                     <div className="flex items-baseline gap-2">
                       <span className="font-display text-[44px] font-black leading-none lg:text-[56px]" style={{ color: TYPE_COLOR[selectedType] }}>{selectedPacks.length}</span>
@@ -141,7 +151,7 @@ export default function PacksPage() {
             <div className="relative mt-4 overflow-hidden rounded-[20px] bg-[var(--surface-50)] px-5 py-7 text-center lg:flex lg:items-center lg:gap-10 lg:px-10 lg:py-12 lg:text-left">
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_18%,rgba(201,162,39,0.14),transparent_70%)]" />
               <div className="relative mx-auto flex h-[150px] w-[110px] shrink-0 items-center justify-center lg:mx-0 lg:h-[250px] lg:w-[182px]">
-                <img src={PACKS[selectedType].artUrl} alt="" className="relative h-full w-full -rotate-3 rounded-[12px] object-cover shadow-[0_16px_30px_rgba(0,0,0,0.18)] lg:rounded-[16px]" draggable={false} />
+                <PackArt def={PACKS[selectedType]} sizes="(min-width: 1024px) 182px, 110px" alt="" className="relative h-full w-full -rotate-3 rounded-[12px] object-cover shadow-[0_16px_30px_rgba(0,0,0,0.18)] lg:rounded-[16px]" draggable={false} />
               </div>
               <div className="relative lg:min-w-0 lg:flex-1">
                 <h3 className="font-display relative mt-3 text-[20px] font-black lg:mt-0 lg:text-[26px]">还没有这种卡包</h3>

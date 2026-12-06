@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BottomNav } from './components/ui/BottomNav';
 import { DesktopNav } from './components/ui/DesktopNav';
 import { AudioBridge } from './components/ui/AudioBridge';
+import { CaizongFrame } from './components/growth/CaizongFrame';
 import { useGameStore } from './store/useGameStore';
 
 const MapPage = lazy(() => import('./pages/MapPage'));
@@ -11,6 +12,7 @@ const PoiPage = lazy(() => import('./pages/PoiPage'));
 const ScanPage = lazy(() => import('./pages/ScanPage'));
 const PacksPage = lazy(() => import('./pages/PacksPage'));
 const CollectionPage = lazy(() => import('./pages/CollectionPage'));
+const BattlePage = lazy(() => import('./pages/BattlePage'));
 const CardDetailPage = lazy(() => import('./pages/CardDetailPage'));
 const ExchangePage = lazy(() => import('./pages/ExchangePage'));
 const RecordsPage = lazy(() => import('./pages/RecordsPage'));
@@ -31,7 +33,7 @@ function Loading() {
   );
 }
 
-const FULLSCREEN_PREFIXES = ['/pack', '/scan', '/play/scan', '/play/open', '/play/poi', '/play/result', '/play/login', '/play/settings/preferences', '/play/shop', '/play/share', '/play/growth'];
+const FULLSCREEN_PREFIXES = ['/pack', '/scan', '/play/scan', '/play/open', '/play/poi', '/play/result', '/play/login', '/play/settings/preferences', '/play/shop', '/play/share', '/play/growth', '/play/battle'];
 
 export default function App() {
   const { pathname } = useLocation();
@@ -57,6 +59,7 @@ export default function App() {
             <Route path="/play/open/:packId" element={<OpenPage />} />
             <Route path="/play/result/:packId" element={<ResultPage />} />
             <Route path="/play/collection" element={<CollectionPage />} />
+            <Route path="/play/battle" element={<BattlePage />} />
             <Route path="/play/card/:cardId" element={<CardDetailPage />} />
             <Route path="/play/exchange" element={<ExchangePage />} />
             <Route path="/play/records" element={<RecordsPage />} />
@@ -70,6 +73,8 @@ export default function App() {
             <Route path="*" element={<Navigate to="/play/map" replace />} />
           </Routes>
         </Suspense>
+        {/* 菜总 iframe 首次进入养成才加载，之后常驻：再进来只是显示，不重新加载。 */}
+        <CaizongFrame active={pathname.startsWith('/play/growth')} />
       </main>
       {!fullscreen && <BottomNav hidden={false} />}
     </div>

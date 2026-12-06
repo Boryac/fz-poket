@@ -7,7 +7,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use fz_core::{
-    DrawOutcome, LatLng, PackType, Rarity, StayInput, can_exchange, draw_pack_with_luck,
+    DrawOutcome, LatLng, PackType, Rarity, StayInput, battle, can_exchange, draw_pack_with_luck,
     dust_reward, gcj02_to_wgs84, in_fence, speed_kmh, stay_state,
 };
 use serde::{Deserialize, Serialize};
@@ -113,6 +113,17 @@ struct ExchangeResponse {
 }
 
 #[derive(Debug, Deserialize)]
+struct BattleStakeRequest {
+    rarity: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct BattleRewardRequest {
+    stake_rarity: String,
+    score_gap: u32,
+}
+
+#[derive(Debug, Deserialize)]
 struct PosterRequest {
     card_name: String,
     rarity: String,
@@ -128,6 +139,9 @@ async fn main() -> Result<()> {
         .route("/checkin/validate", post(checkin_validate))
         .route("/economy/decompose", post(decompose))
         .route("/economy/exchange", post(exchange))
+        .route("/battle/config", get(battle_config))
+        .route("/battle/stake", post(battle_stake))
+        .route("/battle/reward", post(battle_reward))
         .route("/share/poster", post(poster))
         .layer(CorsLayer::very_permissive())
         .layer(TraceLayer::new_for_http())
@@ -204,6 +218,34 @@ fn apply_pity(outcome: &mut DrawOutcome, streak_before: u32) -> u32 {
     } else {
         streak_before + 1
     }
+}
+
+async fn battle_config() -> Json<fz_core::battle::BattleConfig> {
+    Json(battle::config())
+}
+
+async fn battle_stake(
+    Json(req): Json<BattleStakeRequest>,
+) -> Result<Json<fz_core::battle::StakeRule>, (StatusCode, String)> {
+    battle::stake_rule(&req.rarity).map(Json).map_err(|e| {
+        (
+            StatusCode::BAD_REQUEST,
+            format!("invalid battle stake: {e}"),
+        )
+    })
+}
+
+async fn battle_reward(
+    Json(req): Json<BattleRewardRequest>,
+) -> Result<Json<fz_core::battle::BattleReward>, (StatusCode, String)> {
+    battle::reward_for(&req.stake_rarity, req.score_gap)
+        .map(Json)
+        .map_err(|e| {
+            (
+                StatusCode::BAD_REQUEST,
+                format!("invalid battle reward: {e}"),
+            )
+        })
 }
 
 async fn checkin_validate(

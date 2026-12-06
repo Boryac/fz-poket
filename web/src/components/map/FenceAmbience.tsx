@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
 import * as sfx from '@/vendor/openpack/sfx';
+import { loadGsap } from '@/vendor/gsapLazy';
 
 interface Props {
   poiName?: string;
@@ -28,29 +28,39 @@ export function FenceAmbience({ poiName, remainingSec, active }: Props) {
     const pulse = pulseRef.current;
     const chip = chipRef.current;
     if (!layer || !pulse || !chip) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const ctx = gsap.context(() => {
-      if (!active) {
-        gsap.to(layer, { opacity: 0, duration: reduce ? 0 : 0.35, ease: 'power2.out' });
-        gsap.to(chip, { opacity: 0, y: -8, duration: reduce ? 0 : 0.25 });
-        gsap.killTweensOf(pulse);
-        return;
-      }
-      sfx.fenceEnter();
-      gsap.to(layer, { opacity: 1, duration: reduce ? 0 : 0.55, ease: 'power2.out' });
-      gsap.fromTo(chip, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: reduce ? 0 : 0.45, ease: 'power3.out' });
-      if (!reduce) {
-        gsap.to(pulse, {
-          scale: 1.18,
-          opacity: 0.35,
-          duration: 1.6,
-          repeat: -1,
-          yoyo: true,
-          ease: 'sine.inOut',
+    let cancelled = false;
+    let ctx: { revert: () => void } | undefined;
+    void loadGsap()
+      .then((gsap) => {
+        if (cancelled) return;
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        ctx = gsap.context(() => {
+          if (!active) {
+            gsap.to(layer, { opacity: 0, duration: reduce ? 0 : 0.35, ease: 'power2.out' });
+            gsap.to(chip, { opacity: 0, y: -8, duration: reduce ? 0 : 0.25 });
+            gsap.killTweensOf(pulse);
+            return;
+          }
+          sfx.fenceEnter();
+          gsap.to(layer, { opacity: 1, duration: reduce ? 0 : 0.55, ease: 'power2.out' });
+          gsap.fromTo(chip, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: reduce ? 0 : 0.45, ease: 'power3.out' });
+          if (!reduce) {
+            gsap.to(pulse, {
+              scale: 1.18,
+              opacity: 0.35,
+              duration: 1.6,
+              repeat: -1,
+              yoyo: true,
+              ease: 'sine.inOut',
+            });
+          }
         });
-      }
-    });
-    return () => ctx.revert();
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, [active]);
 
   return (

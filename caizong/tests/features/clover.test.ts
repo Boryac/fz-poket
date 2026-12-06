@@ -25,10 +25,27 @@ describe('advancePatch 生长', () => {
     expect(after6h.amount).toBe(2);
   });
 
-  it('不足 3 小时不生长，updatedAt 仍推进', () => {
+  it('不足一个周期不生长，且保留已积累进度（锚点不推进）', () => {
     const next = advancePatch({ amount: 0, updatedAt: T0 }, T0 + HOUR, 1);
     expect(next.amount).toBe(0);
-    expect(next.updatedAt).toBe(T0 + HOUR);
+    expect(next.updatedAt).toBe(T0);
+  });
+
+  it('页面打开时连续 4 秒 tick 能累计到 3 小时并长 1 株', () => {
+    let patch = { amount: 0, updatedAt: T0 };
+    for (let t = T0 + 4_000; t <= T0 + 3 * HOUR; t += 4_000) {
+      patch = advancePatch(patch, t, 1);
+    }
+    expect(patch.amount).toBe(1);
+    expect(patch.updatedAt).toBe(T0 + 3 * HOUR);
+  });
+
+  it('生长后保留不足一段的剩余进度', () => {
+    const after4h = advancePatch({ amount: 0, updatedAt: T0 }, T0 + 4 * HOUR, 1);
+    expect(after4h.amount).toBe(1);
+    expect(after4h.updatedAt).toBe(T0 + 3 * HOUR);
+    const after6h = advancePatch(after4h, T0 + 6 * HOUR, 1);
+    expect(after6h.amount).toBe(2);
   });
 
   it('timeScale 放大游戏时间：真实 1 小时 ×60 = 60 游戏小时 → 20 株封顶', () => {

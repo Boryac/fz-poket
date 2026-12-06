@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { edgeReachable } from './lib/stack';
 
 /**
  * 菜总出门 · 主程序附属模块 E2E：
@@ -22,6 +23,7 @@ async function registerThroughUi(page: Page, username: string): Promise<void> {
 }
 
 test('未登录：养成页提示登录，模块 API 拒绝匿名', async ({ page }) => {
+  test.skip(!(await edgeReachable()), '服务未起：请先启动 edge :8080');
   await page.goto('/play/growth');
   await expect(page.getByText('登录后和菜总一起出门')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('link', { name: /登录主程序/ })).toHaveAttribute(
@@ -55,6 +57,7 @@ test('未登录：养成页提示登录，模块 API 拒绝匿名', async ({ pag
 
 test('注册账号：进入模块、出行一次、主程序卡片数字一致', async ({ page }) => {
   test.setTimeout(180_000);
+  test.skip(!(await edgeReachable()), '服务未起：请先启动 edge :8080');
   await page.goto('/play/growth');
   await page.getByRole('link', { name: /登录主程序/ }).click();
   await expect(page).toHaveURL(/\/play\/login\?return=/);
@@ -65,15 +68,18 @@ test('注册账号：进入模块、出行一次、主程序卡片数字一致',
   await expect(frame.getByRole('dialog', { name: '新人礼包' })).toBeVisible({ timeout: 30_000 });
   await frame.getByRole('button', { name: /收下/ }).click();
 
-  // 演示倍速 ×300：2–6 小时的行程约 24–72 秒返回。
-  await frame.getByRole('button', { name: '设置' }).click();
-  await frame.getByRole('button', { name: '×300' }).click();
-  await frame.getByRole('button', { name: '关闭' }).click();
-
+  // 线上没有时间加速：在 iframe 内推进 Date.now，让已出发的行程立即到期。
   await frame.getByRole('button', { name: '出行', exact: true }).click();
   await frame.getByRole('button', { name: '送菜总出门' }).click();
-  await frame.getByRole('button', { name: /菜总回来啦/ }).click({ timeout: 120_000 });
-  await frame.getByRole('button', { name: /收下/ }).click();
+  const caizongFrame = page.frames().find((f) => f.url().includes('/caizong/'));
+  await caizongFrame?.evaluate(() => {
+    const realNow = Date.now;
+    const offset = 6 * 60 * 60 * 1000;
+    Date.now = () => realNow() + offset;
+  });
+  await page.waitForTimeout(1500);
+  await frame.getByRole('button', { name: /菜总回来啦/ }).click({ timeout: 15_000 });
+  await frame.getByRole('button', { name: '收下', exact: true }).click();
 
   // 从模块内返回主程序，走出行后的同步握手。
   await page.frames()
@@ -113,6 +119,7 @@ test('注册账号：进入模块、出行一次、主程序卡片数字一致',
 });
 
 test('第二个账号：各自一份空店，不串上一个账号的数字', async ({ page }) => {
+  test.skip(!(await edgeReachable()), '服务未起：请先启动 edge :8080');
   await page.goto('/play/growth');
   await page.getByRole('link', { name: /登录主程序/ }).click();
   await registerThroughUi(page, uniqueName('czb'));

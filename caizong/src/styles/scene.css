@@ -2,10 +2,22 @@
 .scene-stage {
   position: absolute;
   inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   border-radius: 22px;
   background: var(--bg);
 }
+/* 背景图 contain 后的精确矩形：所有场景坐标都相对它定位。 */
+.scene-frame {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--bg);
+}
+.scene-stage.orientation-landscape .scene-frame { border-radius: 0; }
 .scene-bg {
   position: absolute;
   inset: 0;
@@ -137,7 +149,7 @@
   width: 30%;
   max-width: 240px;
   min-width: 120px;
-  animation: caizong-bob 4s ease-in-out infinite;
+  animation: caizong-bob 6s ease-in-out infinite;
   pointer-events: none;
 }
 .caizong-sprite {
@@ -165,8 +177,8 @@
   z-index: 0;
 }
 @keyframes caizong-bob {
-  0%, 100% { translate: 0 0; rotate: -0.3deg; }
-  50% { translate: 0 -2px; rotate: 0.3deg; }
+  0%, 100% { translate: 0 0; rotate: -0.2deg; }
+  50% { translate: 0 -1px; rotate: 0.2deg; }
 }
 /* 菜总本体命中区：与角色同锚点，覆盖站立包围盒，点击触发 poke */
 .char-hit {

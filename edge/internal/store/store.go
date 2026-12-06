@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -20,7 +21,9 @@ func Open(path string) (*Store, error) {
 			return nil, fmt.Errorf("mkdir: %w", err)
 		}
 	}
-	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)")
+	// temp_store=MEMORY avoids SQLite statement-journal temp files on Windows
+	// (some Desktop/OneDrive paths return SQLITE_CANTOPEN); the DBs here are small.
+	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=temp_store(MEMORY)")
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite: %w", err)
 	}
@@ -33,6 +36,9 @@ func Open(path string) (*Store, error) {
 	if err := s.migrate(); err != nil {
 		return nil, err
 	}
+	if err := s.ResetBattleSessions(context.Background()); err != nil {
+		return nil, fmt.Errorf("reset battle sessions: %w", err)
+	}
 	return s, nil
 }
 
@@ -43,7 +49,9 @@ func (s *Store) migrate() error {
 		`CREATE TABLE IF NOT EXISTS players (
 			id TEXT PRIMARY KEY,
 			created_at INTEGER NOT NULL,
-			recovery_secret TEXT NOT NULL DEFAULT ''
+			recovery_secret TEXT NOT NULL DEFAULT '',
+			display_name TEXT NOT NULL DEFAULT '',
+			avatar TEXT NOT NULL DEFAULT ''
 		)`,
 		`CREATE TABLE IF NOT EXISTS sessions (
 			token_hash TEXT PRIMARY KEY,
@@ -80,14 +88,71 @@ func (s *Store) migrate() error {
 			source TEXT NOT NULL DEFAULT 'pack',
 			is_new INTEGER NOT NULL DEFAULT 1,
 			settled INTEGER NOT NULL DEFAULT 0,
+			decomposed INTEGER NOT NULL DEFAULT 0,
+			decomposed_at INTEGER,
 			UNIQUE(pack_id, card_def_id)
 		)`,
+		`CREATE TABLE IF NOT EXISTS card_decompose_log (
+			id TEXT PRIMARY KEY,
+			player_id TEXT NOT NULL REFERENCES players(id),
+			card_def_id TEXT NOT NULL,
+			dust INTEGER NOT NULL,
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_card_decompose_day ON card_decompose_log(player_id, created_at)`,
+		`CREATE TABLE IF NOT EXISTS battle_matches (
+			id TEXT PRIMARY KEY,
+			status TEXT NOT NULL DEFAULT 'playing',
+			player_a TEXT NOT NULL,
+			player_b TEXT NOT NULL,
+			name_a TEXT NOT NULL DEFAULT '',
+			name_b TEXT NOT NULL DEFAULT '',
+			character_a TEXT NOT NULL,
+			character_b TEXT NOT NULL,
+			stake_a_json TEXT NOT NULL DEFAULT '[]',
+			stake_b_json TEXT NOT NULL DEFAULT '[]',
+			score_a INTEGER NOT NULL DEFAULT 0,
+			score_b INTEGER NOT NULL DEFAULT 0,
+			winner TEXT,
+			rounds_json TEXT NOT NULL DEFAULT '[]',
+			rewards_json TEXT NOT NULL DEFAULT '[]',
+			created_at INTEGER NOT NULL,
+			finished_at INTEGER
+		)`,
+		`CREATE TABLE IF NOT EXISTS battle_stakes (
+			match_id TEXT NOT NULL REFERENCES battle_matches(id) ON DELETE CASCADE,
+			player_id TEXT NOT NULL,
+			user_card_id TEXT NOT NULL REFERENCES user_cards(id) ON DELETE CASCADE,
+			card_def_id TEXT NOT NULL,
+			PRIMARY KEY (match_id, user_card_id)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_battle_stakes_user_card ON battle_stakes(user_card_id)`,
 		`CREATE TABLE IF NOT EXISTS dust (
 			player_id TEXT NOT NULL REFERENCES players(id),
 			poi_id TEXT NOT NULL,
 			amount INTEGER NOT NULL DEFAULT 0,
 			PRIMARY KEY (player_id, poi_id)
 		)`,
+		// 主/副玩法共享的碎片钱包：菜总存档里的 fragments 只是服务端余额的镜像。
+		`CREATE TABLE IF NOT EXISTS fragments (
+			player_id TEXT PRIMARY KEY REFERENCES players(id),
+			amount INTEGER NOT NULL DEFAULT 0
+		)`,
+		// 统一经济账本：每一笔尘/碎片变动都记录来源、去向与变动后余额。
+		// idem_key 为幂等键（同一业务请求重复提交只落一行）。
+		`CREATE TABLE IF NOT EXISTS economy_ledger (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			player_id TEXT NOT NULL REFERENCES players(id),
+			currency TEXT NOT NULL,
+			delta INTEGER NOT NULL,
+			balance_after INTEGER NOT NULL,
+			source TEXT NOT NULL,
+			ref_type TEXT NOT NULL DEFAULT '',
+			ref_id TEXT NOT NULL DEFAULT '',
+			idem_key TEXT NOT NULL UNIQUE,
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_economy_ledger_player ON economy_ledger(player_id, id DESC)`,
 		`CREATE TABLE IF NOT EXISTS daily_counters (
 			player_id TEXT NOT NULL REFERENCES players(id),
 			day TEXT NOT NULL,
@@ -238,6 +303,30 @@ func (s *Store) migrate() error {
 			return fmt.Errorf("migrate: %w", err)
 		}
 	}
+	// Existing databases predate these columns; CREATE TABLE IF NOT EXISTS does
+	// not add them, so keep the upgrades idempotent.
+	for _, col := range []struct{ table, name, ddl string }{
+		{"players", "display_name", "TEXT NOT NULL DEFAULT ''"},
+		{"players", "avatar", "TEXT NOT NULL DEFAULT ''"},
+		{"user_cards", "decomposed", "INTEGER NOT NULL DEFAULT 0"},
+		{"user_cards", "decomposed_at", "INTEGER"},
+	} {
+		if err := s.ensureColumn(col.table, col.name, col.ddl); err != nil {
+			return fmt.Errorf("migrate %s.%s: %w", col.table, col.name, err)
+		}
+	}
+	// 对战表死字段清理：round / end_reason 不再写入与消费，从旧库删除。
+	for _, col := range []struct{ table, name string }{
+		{"battle_matches", "round"},
+		{"battle_matches", "end_reason"},
+	} {
+		if err := s.dropColumnIfExists(col.table, col.name); err != nil {
+			return fmt.Errorf("migrate drop %s.%s: %w", col.table, col.name, err)
+		}
+	}
+	if err := s.migrateRemovedPois(); err != nil {
+		return fmt.Errorf("migrate removed pois: %w", err)
+	}
 	// 菜总数据按用户确认全部重开：首次升级到模块版时清空旧的联动台账。
 	var marker string
 	err := s.DB.QueryRow(`SELECT value FROM schema_meta WHERE key = 'cz_module_v1'`).Scan(&marker)
@@ -255,5 +344,122 @@ func (s *Store) migrate() error {
 	} else if err != nil {
 		return fmt.Errorf("migrate schema_meta: %w", err)
 	}
+	// 主/副玩法共享经济：碎片钱包、统一账本与旧档对账种子。
+	if err := s.migrateEconomyV1(); err != nil {
+		return fmt.Errorf("migrate economy: %w", err)
+	}
 	return nil
+}
+
+// ensureColumn adds a column when it is missing. SQLite has no
+// ADD COLUMN IF NOT EXISTS, so inspect PRAGMA table_info first.
+func (s *Store) ensureColumn(table, column, ddl string) error {
+	rows, err := s.DB.Query(`PRAGMA table_info(` + table + `)`)
+	if err != nil {
+		return err
+	}
+	found := false
+	for rows.Next() {
+		var cid, notNull, pk int
+		var name, ctype string
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &ctype, &notNull, &dflt, &pk); err != nil {
+			rows.Close()
+			return err
+		}
+		if name == column {
+			found = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	if found {
+		return nil
+	}
+	_, err = s.DB.Exec(`ALTER TABLE ` + table + ` ADD COLUMN ` + column + ` ` + ddl)
+	return err
+}
+
+// dropColumnIfExists drops a column if the table still has it (idempotent).
+// Used to remove dead columns from databases that predate their removal.
+func (s *Store) dropColumnIfExists(table, column string) error {
+	rows, err := s.DB.Query(`PRAGMA table_info(` + table + `)`)
+	if err != nil {
+		return err
+	}
+	found := false
+	for rows.Next() {
+		var cid, notNull, pk int
+		var name, ctype string
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &ctype, &notNull, &dflt, &pk); err != nil {
+			rows.Close()
+			return err
+		}
+		if name == column {
+			found = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	if !found {
+		return nil
+	}
+	_, err = s.DB.Exec(`ALTER TABLE ` + table + ` DROP COLUMN ` + column)
+	return err
+}
+
+// migrateRemovedPois folds the three synthetic B-level POIs into real
+// landmarks. POI data removed in v1.3; historical packs/cards/dust/checkins
+// must not point at ids that no longer exist.
+func (s *Store) migrateRemovedPois() error {
+	var marker string
+	err := s.DB.QueryRow(`SELECT value FROM schema_meta WHERE key = 'poi_b_removed_v1'`).Scan(&marker)
+	if err == nil {
+		return nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	remap := map[string]string{
+		"poi-b-community": "poi-xihu",
+		"poi-b-oldshop":   "poi-sanfang",
+		"poi-b-metro":     "poi-sanfang",
+	}
+	tx, err := s.DB.Begin()
+	if err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	defer tx.Rollback()
+	for oldID, newID := range remap {
+		for _, q := range []string{
+			`UPDATE packs SET poi_id = ? WHERE poi_id = ?`,
+			`UPDATE user_cards SET poi_id = ? WHERE poi_id = ?`,
+			`UPDATE checkins SET poi_id = ? WHERE poi_id = ?`,
+		} {
+			if _, err := tx.Exec(q, newID, oldID); err != nil {
+				return fmt.Errorf("exec %s: %w", q, err)
+			}
+		}
+		if _, err := tx.Exec(`
+			INSERT INTO dust (player_id, poi_id, amount)
+			SELECT player_id, ?, amount FROM dust WHERE poi_id = ?
+			ON CONFLICT(player_id, poi_id) DO UPDATE SET amount = dust.amount + excluded.amount`,
+			newID, oldID); err != nil {
+			return fmt.Errorf("merge dust: %w", err)
+		}
+		if _, err := tx.Exec(`DELETE FROM dust WHERE poi_id = ?`, oldID); err != nil {
+			return fmt.Errorf("delete dust: %w", err)
+		}
+	}
+	if _, err := tx.Exec(`INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('poi_b_removed_v1', '1')`); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

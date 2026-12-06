@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	authpkg "fzd/internal/auth"
 	"fzd/internal/store"
@@ -76,14 +77,69 @@ func (h *Handler) accountView(r *http.Request, p *store.Player) map[string]any {
 		username = a.Username
 		createdAt = a.CreatedAt
 	}
+	displayName := strings.TrimSpace(p.DisplayName)
+	if displayName == "" {
+		displayName = username
+	}
 	return map[string]any{
 		"authenticated":  authenticated,
 		"playerId":       p.ID,
 		"username":       username,
-		"displayName":    username,
+		"displayName":    displayName,
+		"avatar":         p.Avatar,
 		"recoverySecret": p.RecoveryToken,
 		"createdAt":      time.Unix(createdAt, 0).UTC().Format(time.RFC3339),
 	}
+}
+
+var avatarIDs = map[string]bool{
+	"bee": true, "bird": true, "butterfly": true, "crab": true,
+	"frog": true, "mouse": true, "snail": true, "turtle": true,
+}
+
+// updateProfile changes the player-facing display name and avatar. Avatars
+// are a fixed catalog; there is no upload path.
+func (h *Handler) updateProfile(w http.ResponseWriter, r *http.Request) {
+	p, ok := h.playerFromRequest(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "需要登录")
+		return
+	}
+	if _, err := h.store.AccountByPlayer(r.Context(), p.ID); err != nil {
+		writeError(w, http.StatusUnauthorized, "login_required", "请先登录主程序账号")
+		return
+	}
+	var body struct {
+		DisplayName string `json:"displayName"`
+		Avatar      string `json:"avatar"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "参数不完整")
+		return
+	}
+	name := strings.TrimSpace(body.DisplayName)
+	if n := utf8.RuneCountInString(name); n < 1 || n > 16 {
+		writeError(w, http.StatusBadRequest, "bad_name", "昵称需要 1–16 个字符")
+		return
+	}
+	for _, ch := range name {
+		if ch < 32 || ch == 127 {
+			writeError(w, http.StatusBadRequest, "bad_name", "昵称包含不可用字符")
+			return
+		}
+	}
+	avatar := strings.TrimSpace(body.Avatar)
+	if avatar == "" || !avatarIDs[avatar] {
+		writeError(w, http.StatusBadRequest, "bad_avatar", "请选择一个默认伙伴头像")
+		return
+	}
+	if err := h.store.UpdateProfile(r.Context(), p.ID, name, avatar); err != nil {
+		writeError(w, http.StatusInternalServerError, "profile_failed", "保存资料失败")
+		return
+	}
+	p.DisplayName = name
+	p.Avatar = avatar
+	writeJSON(w, http.StatusOK, h.accountView(r, p))
 }
 
 func (h *Handler) account(w http.ResponseWriter, r *http.Request) {

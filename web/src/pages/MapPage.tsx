@@ -12,7 +12,8 @@ import { RoutePicker, type RouteCandidate } from '@/components/map/RoutePicker';
 import { IconLocate, IconChevronUp } from '@/components/ui/Icons';
 import { useGeolocation, type GeoPoint } from '@/hooks/useGeolocation';
 import { useMediaQuery, useViewportHeight } from '@/hooks/useMediaQuery';
-import { formatDistance, gcj02ToWgs84, haversineM, walkMinutes, wgs84ToGcj02, type LatLng } from '@/lib/geo';
+import { prefetchGsap } from '@/vendor/gsapLazy';
+import { formatDistance, poiToTile, gcj02ToWgs84, haversineM, walkMinutes, wgs84ToGcj02, wgsToTile, type LatLng } from '@/lib/geo';
 import { amapNavigationUrl } from '@/lib/amap';
 import type { Poi } from '@/types';
 
@@ -61,6 +62,8 @@ function Toast({ message }: { message: string | null }) {
 
 export default function MapPage() {
   const storePois = useGameStore((s) => (s.pois.length > 0 ? s.pois : POIS));
+  const tileCrs = useGameStore((s) => s.tileCrs);
+  const tileAttribution = useGameStore((s) => s.tileAttribution);
   const startCheckin = useGameStore((s) => s.startCheckin);
   const finishCheckin = useGameStore((s) => s.finishCheckin);
   const reloadData = useGameStore((s) => s.reloadData);
@@ -87,6 +90,8 @@ export default function MapPage() {
   const positionRef = useRef(geo.position);
   const dwellRef = useRef<DwellState | null>(null);
   const lastFocusPointRef = useRef<{ point: LatLng; zoom: number } | null>(null);
+  // 上次实际用于重飞的 padding，用于阈值判断避免视口微动时反复重飞。
+  const lastPaddingRef = useRef(0);
   const finishingRef = useRef(false);
   const lastAttemptRef = useRef<Record<string, number>>({});
   const lastRewardRef = useRef<{ poiId: string; at: number } | null>(null);
@@ -129,8 +134,17 @@ export default function MapPage() {
     initialFocusRef.current = true;
     setDestinationId(poi.id);
     setSnap('half');
-    focusOn(gcj02ToWgs84({ lat: poi.lat, lng: poi.lng }), 16, 'half');
-  }, [linkedPoiId, pois, focusOn]);
+    focusOn(poiToTile({ lat: poi.lat, lng: poi.lng }, tileCrs), 16, 'half');
+  }, [linkedPoiId, pois, focusOn, tileCrs]);
+
+  // 围栏/奖励动效只在进入点位后才用到 gsap；落地页空闲时预取，避免进点位时现下载。
+  useEffect(() => {
+    if (typeof window.requestIdleCallback !== 'function') return;
+    const id = window.requestIdleCallback(() => {
+      void prefetchGsap();
+    }, { timeout: 6000 });
+    return () => window.cancelIdleCallback(id);
+  }, []);
 
   const userWgs: LatLng | null = geo.position ? { lat: geo.position.lat, lng: geo.position.lng } : null;
   const userGcj: LatLng | null = geo.position
@@ -168,18 +182,22 @@ export default function MapPage() {
   useEffect(() => {
     if (!userWgs || initialFocusRef.current) return;
     initialFocusRef.current = true;
-    focusOn(userWgs, 16, snap);
-  }, [userWgs, snap, focusOn]);
+    focusOn(wgsToTile(userWgs, tileCrs), 16, snap);
+  }, [userWgs, snap, focusOn, tileCrs]);
 
   // Re-frame the last target when the sheet changes height so the selected
   // point stays in the upper visible map area instead of under the sheet.
+  // 视口每变化 1px 都会触发本效果，重飞又很昂贵：padding 变化小于 24px 时忽略。
   useEffect(() => {
     const last = lastFocusPointRef.current;
     if (!last) return;
+    const padding = desktop ? 0 : sheetHeightFor(snap, viewportHeight);
+    if (Math.abs(padding - lastPaddingRef.current) < 24) return;
+    lastPaddingRef.current = padding;
     setFocus({
       point: last.point,
       zoom: last.zoom,
-      paddingBottom: desktop ? 0 : sheetHeightFor(snap, viewportHeight),
+      paddingBottom: padding,
       nonce: Date.now(),
     });
   }, [snap, desktop, viewportHeight]);
@@ -349,7 +367,7 @@ export default function MapPage() {
   const controlsBottom = snap === 'peek' ? (desktop ? 18 : 88) : desktop ? 18 : sheetHeightFor(snap, viewportHeight) + 14;
 
   const focusDestination = (poi: Poi, targetSnap: SheetSnap = snap) => {
-    focusOn(gcj02ToWgs84({ lat: poi.lat, lng: poi.lng }), 16, targetSnap);
+    focusOn(poiToTile({ lat: poi.lat, lng: poi.lng }, tileCrs), 16, targetSnap);
   };
 
   const chooseDestination = (id: string) => {
@@ -381,7 +399,7 @@ export default function MapPage() {
       setToast(geo.error ?? '定位失败，请检查定位权限');
       return;
     }
-    focusOn(point, 17, snap);
+    focusOn(wgsToTile(point, tileCrs), 17, snap);
     setToast('已定位到你');
   };
 
@@ -419,7 +437,7 @@ export default function MapPage() {
     <div>
       <div className="flex gap-3">{actionButtons}</div>
       <div className="mt-3 flex items-center justify-between text-[9px]" style={{ color: 'var(--ink-300)' }}>
-        <span>© OpenStreetMap contributors</span>
+        <span>© {tileAttribution}</span>
       </div>
     </div>
   );
@@ -469,7 +487,7 @@ export default function MapPage() {
         <>
           <div className="mt-3 flex gap-3">{actionButtons}</div>
           <div className="mt-2 flex items-center justify-between pb-1 text-[9px]" style={{ color: 'var(--ink-300)' }}>
-            <span>© OpenStreetMap contributors</span>
+            <span>© {tileAttribution}</span>
           </div>
         </>
       )}
@@ -492,14 +510,17 @@ export default function MapPage() {
             userPoint={userWgs}
             startPoint={startWgs}
             focus={focus}
+            tileCrs={tileCrs}
+            tileAttribution={tileAttribution}
             onSelect={(id) => chooseDestination(id)}
             onMapClick={() => setSnap('peek')}
             onMapReady={(map) => {
               mapRef.current = map;
               if (userWgs) {
-                map.setView([userWgs.lat, userWgs.lng], 16, { animate: false });
+                const point = wgsToTile(userWgs, tileCrs);
+                map.setView([point.lat, point.lng], 16, { animate: false });
               } else if (!linkedPoiId && pois.length > 0) {
-                const bounds = L.latLngBounds(pois.map((poi) => gcj02ToWgs84({ lat: poi.lat, lng: poi.lng })));
+                const bounds = L.latLngBounds(pois.map((poi) => poiToTile({ lat: poi.lat, lng: poi.lng }, tileCrs)));
                 map.fitBounds(bounds, { padding: [48, 48], maxZoom: 14 });
               }
               window.setTimeout(() => map.invalidateSize(), 120);
