@@ -147,3 +147,5 @@ curl -fsS http://localhost:8080/readyz    # DB + 引擎就绪
 ```
 
 E2E 无 Go/Rust 工具链或未构建 `web/dist` 时，playwright.config.ts 自动降级为 Vite 静态页模式（`:5173`）；real-mode 项目需全栈服务可达，否则自动 skip。
+
+本项目依据 [Prosperity Public License 3.0](LICENSE) 开源。
