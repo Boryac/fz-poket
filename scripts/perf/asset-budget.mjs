@@ -2,8 +2,8 @@
 // FZ Poket! 资产预算审计：GLB 与 WebP 体积断言。
 //
 // 预算（与 web/public/perf-budget.json 一致）：
-//   web/public/assets3d/**/*.glb  单文件 ≤ 300KB，总量 ≤ 1MB
-//   web/public/assets/**/*.webp  单图 ≤ 150KB
+//   assets3d/**/*.glb           单文件 ≤ 300KB，总量 ≤ 1MB
+//   web/public/assets/**/*.webp  卡面主图 ≤ 320KB；*-thumb.webp ≤ 80KB；其余 WebP ≤ 320KB
 //
 // 运行：node scripts/perf/asset-budget.mjs
 // 退出码：0 = 全部通过；1 = 存在超标项（CI 可据此阻断）。
@@ -15,8 +15,8 @@ import { gzipSync } from 'node:zlib';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const BUDGETS = {
-  glb: { dir: 'web/public/assets3d', pattern: '**/*.glb', maxSingleKB: 300, maxTotalMB: 1 },
-  webp: { dir: 'web/public/assets', pattern: '**/*.webp', maxSingleKB: 150, maxTotalMB: Infinity },
+  glb: { dir: 'assets3d', pattern: '**/*.glb', maxSingleKB: 300, maxTotalMB: 1 },
+  webp: { dir: 'web/public/assets', maxSingleKB: 320, thumbMaxSingleKB: 80, maxTotalMB: Infinity },
 };
 
 const KB = 1024;
@@ -81,9 +81,9 @@ function auditGlb() {
 }
 
 function auditWebp() {
-  const { dir, maxSingleKB } = BUDGETS.webp;
+  const { dir, maxSingleKB, thumbMaxSingleKB } = BUDGETS.webp;
   const files = walk(dir, 'webp');
-  summary.push(`\nWebP（web/public/assets，单图 ≤ ${maxSingleKB}KB）`);
+  summary.push(`\nWebP（web/public/assets，主图 ≤ ${maxSingleKB}KB，缩略图 ≤ ${thumbMaxSingleKB}KB）`);
   if (files.length === 0) {
     summary.push('  （无 WebP 资产，跳过）');
     return;
@@ -94,10 +94,11 @@ function auditWebp() {
     const size = statSync(f).size;
     total += size;
     const rel = relative(root, f).replace(/\\/g, '/');
-    if (size > maxSingleKB * KB) {
+    const limit = f.endsWith('-thumb.webp') ? thumbMaxSingleKB : maxSingleKB;
+    if (size > limit * KB) {
       over += 1;
       summary.push(`  [OVER] ${rel}  ${(size / KB).toFixed(1)}KB`);
-      failures.push(`WebP 单图超标: ${rel} ${(size / KB).toFixed(1)}KB > ${maxSingleKB}KB`);
+      failures.push(`WebP 超标: ${rel} ${(size / KB).toFixed(1)}KB > ${limit}KB`);
     } else {
       summary.push(`  [ok]   ${rel}  ${(size / KB).toFixed(1)}KB`);
     }

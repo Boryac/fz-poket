@@ -179,6 +179,11 @@ func (h *Handler) growthStatus(w http.ResponseWriter, r *http.Request) {
 	if linked {
 		resp["caizong"] = snapView(snap)
 	}
+	dust, _ := h.store.ListDust(r.Context(), p.ID)
+	if dust == nil {
+		dust = []store.DustBalance{}
+	}
+	resp["dust"] = dust
 	writeJSON(w, http.StatusOK, resp)
 }
 
@@ -252,6 +257,10 @@ func (h *Handler) grantCaizongMilestones(ctx context.Context, mainPlayerID strin
 		if err := h.store.AddDust(ctx, tx, mainPlayerID, linkDustPoi, ms.Dust); err != nil {
 			return nil, err
 		}
+		if _, err := h.store.AppendLedgerTx(ctx, tx, mainPlayerID, store.CurrencyDust, ms.Dust,
+			"cz_milestone", "milestone", ms.ID, "cz-milestone:"+mainPlayerID+":"+ms.ID); err != nil {
+			return nil, err
+		}
 		granted = append(granted, linkGrantView{ID: ms.ID, Amount: ms.Dust})
 	}
 	if snap.TripsToday > 0 {
@@ -262,6 +271,10 @@ func (h *Handler) grantCaizongMilestones(ctx context.Context, mainPlayerID strin
 		}
 		if inserted {
 			if err := h.store.AddDust(ctx, tx, mainPlayerID, linkDustPoi, linkDailyDust); err != nil {
+				return nil, err
+			}
+			if _, err := h.store.AppendLedgerTx(ctx, tx, mainPlayerID, store.CurrencyDust, linkDailyDust,
+				"cz_daily", "milestone", rewardID, "cz-daily:"+mainPlayerID+":"+rewardID); err != nil {
 				return nil, err
 			}
 			granted = append(granted, linkGrantView{ID: "cz-daily", Amount: linkDailyDust})
@@ -424,7 +437,7 @@ func (h *Handler) czSaveRaw(ctx context.Context, playerID string) json.RawMessag
 	if err != nil || save == nil {
 		return json.RawMessage("null")
 	}
-	return json.RawMessage(save.JSON)
+	return json.RawMessage(h.normalizeCZUR(ctx, playerID, []byte(save.JSON)))
 }
 
 func (h *Handler) exchangeMainToCz(ctx context.Context, playerID string, pkg *linkPackage, requestID string, used int) error {
@@ -434,6 +447,10 @@ func (h *Handler) exchangeMainToCz(ctx context.Context, playerID string, pkg *li
 	}
 	defer tx.Rollback()
 	if err := h.store.SpendDustTx(ctx, tx, playerID, pkg.CostMainDust); err != nil {
+		return err
+	}
+	if _, err := h.store.AppendLedgerTx(ctx, tx, playerID, store.CurrencyDust, -pkg.CostMainDust,
+		"link_exchange", "package", requestID, "link-exchange:"+playerID+":"+requestID+":dust"); err != nil {
 		return err
 	}
 	if err := h.store.LinkDailyAddTx(ctx, tx, playerID, today(), pkg.DailyMetric, pkg.CostMainDust); err != nil {
@@ -484,7 +501,12 @@ func (h *Handler) applyLinkRewardTx(ctx context.Context, tx *sql.Tx, playerID st
 	case "item":
 		return h.store.CreditItemTx(ctx, tx, playerID, reward.ID, reward.Qty)
 	case "dust":
-		return h.store.AddDust(ctx, tx, playerID, linkDustPoi, reward.Qty)
+		if err := h.store.AddDust(ctx, tx, playerID, linkDustPoi, reward.Qty); err != nil {
+			return err
+		}
+		_, err := h.store.AppendLedgerTx(ctx, tx, playerID, store.CurrencyDust, reward.Qty,
+			"link_reward", "package", reward.ID, "")
+		return err
 	case "clover", "meal":
 		return h.store.CZCreditRewardTx(ctx, tx, playerID, reward.Kind, reward.ID, reward.Qty)
 	default:

@@ -1,32 +1,13 @@
 import { useEffect, useState } from 'react';
 import { POSTCARD_BY_ID } from '../../game/data';
 import { useGame } from '../../game/store';
-import { useSocial, addFriend, removeFriend, postVisit, sendMail, fetchFriends, fetchMail, type FriendRow } from './store';
+import { useSocial, addFriend, removeFriend, postVisit, sendMail, fetchFriends, fetchMail, claimMail, type FriendRow } from './store';
 import { RarityTag } from '../../components/RarityTag';
 import { CheckIcon, HeartIcon, MailIcon, UsersIcon } from '../../components/Icons';
 
 interface Props {
   notify: (msg: string) => void;
   close: () => void;
-}
-
-/** 领取明信片：重复卡转 10 碎片（useGame.transact 入 postcards/fragments）。 */
-export function claimMail(postcardId: string, notify: (m: string) => void): void {
-  const s = useGame.getState();
-  const owned = s.postcards.includes(postcardId);
-  if (owned) {
-    s.transact((cur) => ({
-      fragments: (cur.fragments ?? 0) + 10,
-      postcards: cur.postcards,
-    }));
-    notify(`《${POSTCARD_BY_ID.get(postcardId)?.title ?? postcardId}》已有，拆成 10 碎片`);
-    return;
-  }
-  s.transact((cur) => ({
-    postcards: [...cur.postcards, postcardId],
-    stats: { ...cur.stats, postcards: (cur.stats?.postcards ?? 0) + 1 },
-  }));
-  notify(`收下《${POSTCARD_BY_ID.get(postcardId)?.title ?? postcardId}》`);
 }
 
 function stamp(ts: number): string {
@@ -48,6 +29,7 @@ export function SocialSheet({ notify, close }: Props) {
   const [mailTo, setMailTo] = useState<FriendRow | null>(null);
   const [mailCard, setMailCard] = useState('');
   const [mailText, setMailText] = useState('');
+  const [claimingId, setClaimingId] = useState<number | null>(null);
 
   useEffect(() => {
     void fetchFriends();
@@ -266,9 +248,10 @@ export function SocialSheet({ notify, close }: Props) {
                   ) : (
                     <button
                       className="btn tiny"
+                      disabled={claimingId != null}
                       onClick={() => {
-                        claimMail(m.postcardId, notify);
-                        void fetchMail();
+                        setClaimingId(m.id);
+                        void claimMail(m.id, notify).finally(() => setClaimingId(null));
                       }}
                     >
                       领取

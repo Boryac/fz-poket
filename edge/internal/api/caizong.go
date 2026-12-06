@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"mime"
@@ -9,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,6 +23,59 @@ import (
 // 身份只来自主程序 fz_session + 注册账号，不再有 cz_session / 独立玩家。
 
 const czMaxBody = 512 << 10
+
+// czURScenes maps a main-game UR card id to the caizong hidden destination it
+// unlocks. The server owns this mapping so a client cannot forge urCards.
+// 2026-12-05 口径：5 张 UR 各配一个独特特殊事件。
+var czURScenes = map[string]string{
+	"card-ur-02-chuanzheng":            "hidden-chuanzheng-night",
+	"card-ur-01-sanfang-qixiang-night": "hidden-sanfang-lantern",
+	"card-ur-02-min-river-light-show":  "hidden-minjiang-lights",
+	"card-ur-03-twin-pagodas":          "hidden-twin-pagodas",
+	"card-ur-04":                       "hidden-minan-ancient",
+}
+
+func playerDisplayName(p *store.Player, username string) string {
+	if p != nil {
+		if name := strings.TrimSpace(p.DisplayName); name != "" {
+			return name
+		}
+	}
+	return username
+}
+
+// normalizeCZUR overwrites the client-supplied UR unlock fields with the
+// player's real main-game ownership.
+func (h *Handler) normalizeCZUR(ctx context.Context, playerID string, raw []byte) []byte {
+	if len(raw) == 0 || string(raw) == "null" {
+		return raw
+	}
+	var data map[string]any
+	if err := json.Unmarshal(raw, &data); err != nil || data == nil {
+		return raw
+	}
+	owned, err := h.store.OwnedCardDefs(ctx, playerID)
+	if err != nil {
+		return raw
+	}
+	urCards := make([]string, 0)
+	scenes := make([]string, 0)
+	for cardID := range owned {
+		if scene, ok := czURScenes[cardID]; ok {
+			urCards = append(urCards, cardID)
+			scenes = append(scenes, scene)
+		}
+	}
+	sort.Strings(urCards)
+	sort.Strings(scenes)
+	data["urCards"] = urCards
+	data["hiddenUnlocks"] = scenes
+	out, err := json.Marshal(data)
+	if err != nil {
+		return raw
+	}
+	return out
+}
 
 var czFriendCodePattern = regexp.MustCompile(`^[A-HJ-NP-Z2-9]{8}$`)
 
@@ -64,21 +119,14 @@ func (h *Handler) czAPI(w http.ResponseWriter, r *http.Request, route string) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, czMaxBody)
+	displayName := playerDisplayName(player, account.Username)
 
 	if route == "/api/session" && r.Method == http.MethodPost {
-		h.czSession(w, r, player.ID, account.Username, account.CreatedAt)
+		h.czSession(w, r, player, displayName, account.CreatedAt)
 		return
 	}
 	if route == "/api/save" && r.Method == http.MethodPut {
 		h.czSavePut(w, r, player.ID)
-		return
-	}
-	if route == "/api/save" && r.Method == http.MethodDelete {
-		if err := h.store.DeleteCZSave(r.Context(), player.ID); err != nil {
-			writeError(w, http.StatusInternalServerError, "save_failed", "重置存档失败")
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 		return
 	}
 
@@ -100,9 +148,9 @@ func (h *Handler) czAPI(w http.ResponseWriter, r *http.Request, route string) {
 	case strings.HasPrefix(route, "/api/postcard-mail/"):
 		h.czMailClaim(w, r, player.ID, route)
 	case route == "/api/wall":
-		h.czWall(w, r, player.ID, account.Username)
+		h.czWall(w, r, player.ID, displayName)
 	case strings.HasPrefix(route, "/api/wall/"):
-		h.czWallAction(w, r, player.ID, account.Username, route)
+		h.czWallAction(w, r, player.ID, displayName, route)
 	case route == "/api/leaderboard" && r.Method == http.MethodGet:
 		rows, err := h.store.CZLeaderboard(r.Context())
 		if err != nil {
@@ -118,9 +166,9 @@ func (h *Handler) czAPI(w http.ResponseWriter, r *http.Request, route string) {
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"rows": rows})
 	case route == "/api/feed" && r.Method == http.MethodPost:
-		h.czFeedPost(w, r, player.ID, account.Username)
+		h.czFeedPost(w, r, player.ID, displayName)
 	case route == "/api/link/snapshot" && r.Method == http.MethodGet:
-		h.czLinkSnapshot(w, r, player.ID, account.Username, account.CreatedAt)
+		h.czLinkSnapshot(w, r, player.ID, displayName, account.CreatedAt)
 	case route == "/api/link/main-to-cz" && r.Method == http.MethodPost:
 		h.czLinkExchange(w, r, player.ID, "main-to-cz")
 	case route == "/api/link/cz-to-main" && r.Method == http.MethodPost:
@@ -130,8 +178,8 @@ func (h *Handler) czAPI(w http.ResponseWriter, r *http.Request, route string) {
 	}
 }
 
-func (h *Handler) czSession(w http.ResponseWriter, r *http.Request, playerID, username string, createdAt int64) {
-	save, err := h.store.CZSaveView(r.Context(), playerID)
+func (h *Handler) czSession(w http.ResponseWriter, r *http.Request, player *store.Player, displayName string, createdAt int64) {
+	save, err := h.store.CZSaveView(r.Context(), player.ID)
 	if err != nil && !errors.Is(err, store.ErrNoCZSave) {
 		writeError(w, http.StatusInternalServerError, "save_failed", "读取存档失败")
 		return
@@ -139,24 +187,35 @@ func (h *Handler) czSession(w http.ResponseWriter, r *http.Request, playerID, us
 	var raw json.RawMessage = json.RawMessage("null")
 	version := 0
 	if save != nil {
-		raw = json.RawMessage(save.JSON)
+		raw = json.RawMessage(h.normalizeCZUR(r.Context(), player.ID, save.JSON))
 		version = save.Version
 	}
-	link := map[string]any{"mainPlayerId": playerID, "mainName": username, "linkedAt": createdAt}
-	current := map[string]any{"playerId": playerID, "displayName": username, "authenticated": true}
+	// One roundtrip carries the save, link catalog and main snapshot; the
+	// iframe can boot without a second /link/snapshot request.
+	snapshot, snapErr := h.linkSnapshotFor(r.Context(), player.ID)
+	if snapErr != nil {
+		snapshot = map[string]any{}
+	}
+	snapshot["link"] = map[string]any{"mainPlayerId": player.ID, "mainName": displayName, "linkedAt": createdAt}
+	snapshot["currentMain"] = map[string]any{"playerId": player.ID, "displayName": displayName, "authenticated": true}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"player":      map[string]any{"id": playerID, "name": username},
-		"save":        raw,
-		"version":     version,
-		"link":        link,
-		"currentMain": current,
-		"mainUrl":     "/play/map",
+		"player":       map[string]any{"id": player.ID, "name": displayName},
+		"save":         raw,
+		"version":      version,
+		"link":         snapshot["link"],
+		"currentMain":  snapshot["currentMain"],
+		"mainUrl":      "/play/map",
+		"linkSnapshot": snapshot,
+		// 菜总兑换需调用主程序 POST /api/v1/fragments/exchange（CSRF 保护）。
+		"csrfToken": h.csrfFor(player.ID),
 	})
 }
 
 func (h *Handler) czSavePut(w http.ResponseWriter, r *http.Request, playerID string) {
 	var body struct {
-		Save json.RawMessage `json:"save"`
+		Save          json.RawMessage `json:"save"`
+		BaseDust      *int            `json:"baseDust"`
+		BaseFragments *int            `json:"baseFragments"`
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "bad_request", "存档参数不完整")
@@ -166,12 +225,13 @@ func (h *Handler) czSavePut(w http.ResponseWriter, r *http.Request, playerID str
 		writeError(w, http.StatusBadRequest, "bad_save", "存档格式不对")
 		return
 	}
-	version, dust, err := h.store.CZSavePutMerged(r.Context(), playerID, body.Save)
+	body.Save = h.normalizeCZUR(r.Context(), playerID, body.Save)
+	version, dust, fragments, err := h.store.CZSavePutMerged(r.Context(), playerID, body.Save, body.BaseDust, body.BaseFragments)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "save_failed", "保存失败")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"version": version, "dust": dust})
+	writeJSON(w, http.StatusOK, map[string]any{"version": version, "dust": dust, "fragments": fragments})
 }
 
 func validCZSave(raw []byte) bool {
@@ -388,7 +448,7 @@ func (h *Handler) czMailClaim(w http.ResponseWriter, r *http.Request, playerID, 
 		writeError(w, http.StatusNotFound, "not_found", "这封明信片不存在")
 		return
 	}
-	postcardID, err := h.store.CZClaimMail(r.Context(), playerID, id)
+	res, err := h.store.CZClaimMail(r.Context(), playerID, id)
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "mail_not_found", "这封明信片不存在")
 		return
@@ -397,7 +457,25 @@ func (h *Handler) czMailClaim(w http.ResponseWriter, r *http.Request, playerID, 
 		writeError(w, http.StatusInternalServerError, "mail_failed", "收信失败")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "postcardId": postcardID})
+	resp := map[string]any{"ok": true, "postcardId": res.PostcardID, "already": res.Already, "granted": res.Granted}
+	// 携带服务端权威结果，前端只应用不落本地奖励：重复卡转碎片回传余额，
+	// 新明信片回传完整列表（避免客户端陈旧列表覆盖服务端）。
+	if res.Granted == "fragments" {
+		fragments, err := h.store.FragmentBalance(r.Context(), playerID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "mail_failed", "收信失败")
+			return
+		}
+		resp["fragments"] = fragments
+	} else if res.Granted == "postcard" {
+		data, _, err := h.store.CZSaveMap(r.Context(), playerID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "mail_failed", "收信失败")
+			return
+		}
+		resp["postcards"] = data["postcards"]
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func (h *Handler) czWall(w http.ResponseWriter, r *http.Request, playerID, username string) {
@@ -628,11 +706,7 @@ func (h *Handler) czStatic(w http.ResponseWriter, r *http.Request, sub string) {
 		contentType = "application/octet-stream"
 	}
 	w.Header().Set("Content-Type", contentType)
-	if ext == ".html" {
-		w.Header().Set("Cache-Control", "no-cache")
-	} else {
-		w.Header().Set("Cache-Control", "public, max-age=86400")
-	}
+	w.Header().Set("Cache-Control", staticCacheControl("/"+rel))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	f, err := os.Open(filePath)
 	if err != nil {

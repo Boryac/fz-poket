@@ -6,13 +6,12 @@ import { CloverPatchPanel } from './CloverPatchPanel';
 import './clover.css';
 
 // 补算草圃：tick/boot 都走这里；函数补丁拿最新状态，避免与别的特性互相覆盖。
-registerHook('tick', 'clover-grow', (api) => {
-  const now = Date.now();
-  const s = api.get();
-  const timeScale = s.timeScale;
+// 不足一个生长周期时 advancePatch 不改锚点，这里也不写 store，避免 4s 一次的无效同步。
+registerHook('tick', 'clover-grow', (api, { now }) => {
   api.transact((cur) => {
     const patch = cur.cloverPatch ?? { amount: 0, updatedAt: now };
-    const next = advancePatch(patch, now, timeScale);
+    const next = advancePatch(patch, now, cur.timeScale);
+    if (next.amount === patch.amount && next.updatedAt === patch.updatedAt) return;
     return { cloverPatch: next };
   });
 });

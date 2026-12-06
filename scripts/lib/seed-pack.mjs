@@ -1,12 +1,13 @@
 // Shared seeding helpers for real-mode UI scripts. Requires edge :8080.
-export const POI_CENTER = { lat: 26.0853, lng: 119.2964 };
+import { readFileSync } from 'node:fs';
 
-// Representative coordinates for the POIs used by UI scripts.
-export const POI_CENTERS = {
-  'poi-sanfang': POI_CENTER,
-  'poi-mawei': { lat: 25.9987, lng: 119.4512 },
-  'poi-b-community': { lat: 26.0622, lng: 119.3211 },
-};
+const POI_DATA = JSON.parse(
+  readFileSync(new URL('../../edge/internal/api/content/pois.json', import.meta.url), 'utf8'),
+);
+
+/** Representative coordinates for the POIs used by UI scripts（GCJ-02）。 */
+export const POI_CENTERS = Object.fromEntries(POI_DATA.map((poi) => [poi.id, { lat: poi.lat, lng: poi.lng }]));
+export const POI_CENTER = POI_CENTERS['poi-sanfang'];
 
 /** Samples covering a full 90s inside the target POI fence. */
 export function fencedSamples(seconds = 90, center = POI_CENTER) {

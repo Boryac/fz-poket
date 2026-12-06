@@ -1,0 +1,7802 @@
+[
+  {
+    "id": "q-history-001",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "汉高祖五年，闽越王无诸在今福州屏山东南麓所建的城池叫什么？",
+    "options": [
+      "冶城",
+      "榕城",
+      "闽城",
+      "福城"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-002",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "汉武帝灭闽越国、闽越人被迁往江淮，是在哪一年？",
+    "options": [
+      "前202年",
+      "前110年",
+      "前222年",
+      "前85年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-003",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "距今约4300至5000年、被认为是先秦闽族发源地的福州新石器遗址在哪里？",
+    "options": [
+      "冶山",
+      "屏山",
+      "昙石山",
+      "鼓山"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-004",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "秦朝在闽地设立闽中郡是哪一年？",
+    "options": [
+      "前306年",
+      "前202年",
+      "前110年",
+      "前222年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-005",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州历史上最早的城市“冶”建立于哪一年？",
+    "options": [
+      "前306年",
+      "前221年",
+      "前202年",
+      "前110年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-006",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "西汉始元二年，汉朝在冶城故地设立的县叫什么？",
+    "options": [
+      "闽县",
+      "冶县",
+      "侯官县",
+      "长乐县"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-007",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "东汉建安元年，冶县改称为什么县？",
+    "options": [
+      "东冶县",
+      "闽县",
+      "侯官县",
+      "原丰县"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-008",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "三国时期，福州地区隶属于哪个郡？",
+    "options": [
+      "会稽郡",
+      "晋安郡",
+      "闽中郡",
+      "建安郡"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-009",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "西晋太康三年设立晋安郡是哪一年？",
+    "options": [
+      "282年",
+      "265年",
+      "280年",
+      "308年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-010",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "晋安郡是从哪个郡分置出来的？",
+    "options": [
+      "会稽郡",
+      "建安郡",
+      "南安郡",
+      "晋平郡"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-011",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "西晋晋安郡初设时下辖多少个县？",
+    "options": [
+      "六县",
+      "七县",
+      "八县",
+      "九县"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-012",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "永嘉二年中原汉人衣冠南渡、形成八姓入闽移民潮是哪一年？",
+    "options": [
+      "282年",
+      "317年",
+      "548年",
+      "308年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-013",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "西晋太康年间，晋安郡太守在冶城之南修筑的城叫什么？",
+    "options": [
+      "子城",
+      "罗城",
+      "外城",
+      "夹城"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-014",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "陈永定元年设立闽州、为福建单独建州之始是哪一年？",
+    "options": [
+      "548年",
+      "557年",
+      "565年",
+      "568年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-015",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "陈光大二年，原闽州复设后改称什么州？",
+    "options": [
+      "闽州",
+      "泉州",
+      "丰州",
+      "福州"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-016",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "隋开皇九年，丰州改称什么州，福建历史上首次出现该州名？",
+    "options": [
+      "闽州",
+      "福州",
+      "建州",
+      "泉州"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-017",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐武德六年，建州析地置泉州、即今福州，是在哪一年？",
+    "options": [
+      "623年",
+      "618年",
+      "625年",
+      "627年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-018",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐景云二年，泉州改称什么州？",
+    "options": [
+      "福州",
+      "闽州",
+      "丰州",
+      "建州"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-019",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐开元十三年，闽州改称福州是哪一年？",
+    "options": [
+      "711年",
+      "742年",
+      "725年",
+      "758年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-020",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州之名因州城西北有哪座山而得？",
+    "options": [
+      "屏山",
+      "乌山",
+      "于山",
+      "福山"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-021",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐天宝元年，福州改称什么郡？",
+    "options": [
+      "长乐郡",
+      "福州府",
+      "晋安郡",
+      "威武军"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-022",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐乾元元年，福州复称福州都督府是哪一年？",
+    "options": [
+      "742年",
+      "758年",
+      "760年",
+      "771年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-023",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐开元十三年改称福州后，福州都督府隶属于哪一道？",
+    "options": [
+      "岭南道",
+      "江南西道",
+      "江南东道",
+      "山南东道"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-024",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐开元二十一年设立福建经略使、福建之名开始出现是哪一年？",
+    "options": [
+      "725年",
+      "742年",
+      "758年",
+      "733年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-025",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐末黄巢军队一度攻占福州是哪一年？",
+    "options": [
+      "879年",
+      "893年",
+      "909年",
+      "945年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-026",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "王潮兄弟率光寿军占领福州、开启十八姓从王移民潮是哪一年？",
+    "options": [
+      "879年",
+      "893年",
+      "909年",
+      "933年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-027",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐末王氏在福州建立的军镇叫什么？",
+    "options": [
+      "彰武军",
+      "清源军",
+      "威武军",
+      "平海军"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-028",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "后梁封王审知为闽王、闽国建立是哪一年？",
+    "options": [
+      "893年",
+      "926年",
+      "933年",
+      "909年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-029",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "闽王王延钧称帝后，升福州为什么府？",
+    "options": [
+      "长乐府",
+      "福州府",
+      "福安府",
+      "天兴府"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-030",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "闽国被南唐所灭是哪一年？",
+    "options": [
+      "933年",
+      "945年",
+      "947年",
+      "978年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-031",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "五代闽国在福州开辟的当时福建最大港口叫什么？",
+    "options": [
+      "罗星港",
+      "马尾港",
+      "甘棠港",
+      "南台港"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-032",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "闽国在福州设立的福建第一个海外贸易管理机构叫什么？",
+    "options": [
+      "榷货务",
+      "转运使司",
+      "安抚使司",
+      "提举市舶司"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-033",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "李仁达以福州归附吴越、结束福州割据是哪一年？",
+    "options": [
+      "947年",
+      "945年",
+      "949年",
+      "978年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-034",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "吴越纳土降宋、北宋完全控制福建地区是哪一年？",
+    "options": [
+      "947年",
+      "978年",
+      "960年",
+      "985年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-035",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "北宋太平兴国三年，福州改属哪一路？",
+    "options": [
+      "福建路",
+      "江南东道",
+      "两浙西南路",
+      "岭南道"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-036",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "北宋雍熙二年设立福建路、福州为路治是哪一年？",
+    "options": [
+      "978年",
+      "981年",
+      "993年",
+      "985年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-037",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福建路下辖六州二军、共八个行政区，福建由此得名什么？",
+    "options": [
+      "八闽",
+      "七闽",
+      "九闽",
+      "十闽"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-038",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "宋治平二年，福州大规模编户植榕、榕城声名远播是哪一年？",
+    "options": [
+      "985年",
+      "1065年",
+      "1129年",
+      "1276年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-039",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "宋代因大规模植榕而得的福州别称是什么？",
+    "options": [
+      "冶城",
+      "三山",
+      "榕城",
+      "闽都"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-040",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "南宋建炎三年，福州升为帅府是哪一年？",
+    "options": [
+      "1127年",
+      "1130年",
+      "1162年",
+      "1129年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-041",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "南宋景炎元年，端宗在福州即位后升福州为什么府？",
+    "options": [
+      "福安府",
+      "长乐府",
+      "福州府",
+      "南都"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-042",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "南宋端宗在福州即位、福州成为行都是哪一年？",
+    "options": [
+      "1275年",
+      "1276年",
+      "1277年",
+      "1278年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-043",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "元至元十五年，元朝改福安府为什么路？",
+    "options": [
+      "福州府",
+      "福建路",
+      "福州路",
+      "福安路"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-044",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "元朝改福安府为福州路是哪一年？",
+    "options": [
+      "1276年",
+      "1277年",
+      "1280年",
+      "1278年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-045",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "元末亦思巴奚兵乱开始是哪一年？",
+    "options": [
+      "1357年",
+      "1356年",
+      "1359年",
+      "1366年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-046",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "亦思巴奚军北上攻占福州是哪一年？",
+    "options": [
+      "1357年",
+      "1359年",
+      "1362年",
+      "1366年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-047",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "亦思巴奚兵乱被平定是哪一年？",
+    "options": [
+      "1359年",
+      "1362年",
+      "1366年",
+      "1368年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-048",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "明洪武元年，元朝福州路改称什么府？",
+    "options": [
+      "福州路",
+      "福安府",
+      "长乐府",
+      "福州府"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-049",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "明朝设立福州府是哪一年？",
+    "options": [
+      "1368年",
+      "1366年",
+      "1371年",
+      "1380年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-050",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "明洪武元年，福州府初设时领辖多少县？",
+    "options": [
+      "九县",
+      "十三县",
+      "十县",
+      "十二县"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-051",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "明洪武四年重建福州石头城垣是哪一年？",
+    "options": [
+      "1368年",
+      "1369年",
+      "1371年",
+      "1375年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-052",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "明万历八年，怀安县并入侯官县是哪一年？",
+    "options": [
+      "1573年",
+      "1582年",
+      "1590年",
+      "1580年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-053",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "南明隆武元年，唐王在福州即帝位后福州府改称什么府？",
+    "options": [
+      "天兴府",
+      "福京",
+      "福州府",
+      "长乐府"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-054",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "南明唐王在福州即帝位后，定都的称号是什么？",
+    "options": [
+      "长乐府",
+      "福京",
+      "福安府",
+      "冶城"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-055",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "南明隆武元年唐王在福州即帝位是哪一年？",
+    "options": [
+      "1644年",
+      "1646年",
+      "1645年",
+      "1647年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-056",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "清初为防范海上力量、将福州沿海居民内迁的政策叫什么？",
+    "options": [
+      "海禁令",
+      "开海令",
+      "招垦令",
+      "迁界令"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-057",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "清代总督福建浙江军务、驻在福州的最高地方军政长官叫什么？",
+    "options": [
+      "闽浙总督",
+      "福建巡抚",
+      "两广总督",
+      "直隶总督"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-058",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "鸦片战争后福州被辟为通商口岸依据的是哪一条约？",
+    "options": [
+      "北京条约",
+      "南京条约",
+      "天津条约",
+      "马关条约"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-059",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "清政府与英国签订《南京条约》、开放五口通商是哪一年？",
+    "options": [
+      "1840年",
+      "1844年",
+      "1842年",
+      "1860年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-060",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州作为五口通商口岸之一正式开埠是哪一年？",
+    "options": [
+      "1842年",
+      "1843年",
+      "1853年",
+      "1844年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-061",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "受太平天国运动影响、福州茶叶贸易出现井喷转折是哪一年？",
+    "options": [
+      "1853年",
+      "1844年",
+      "1845年",
+      "1860年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-062",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "清政府在马尾设立福建船政局是哪一年？",
+    "options": [
+      "1860年",
+      "1866年",
+      "1884年",
+      "1890年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-063",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "1884年中法战争中在福州马尾港发生的海战叫什么？",
+    "options": [
+      "鸦片战争",
+      "甲午海战",
+      "马江海战",
+      "丰岛海战"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-064",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "马江海战发生在哪一年？",
+    "options": [
+      "1883年",
+      "1885年",
+      "1894年",
+      "1884年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-065",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "马江海战中被法军几乎全歼的清朝水师叫什么？",
+    "options": [
+      "福建水师",
+      "北洋水师",
+      "南洋水师",
+      "广东水师"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-066",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福建同盟会占领福州、成立福建军政府是哪一年？",
+    "options": [
+      "1910年",
+      "1911年",
+      "1912年",
+      "1913年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-067",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "民国初年闽县和侯官县合并后称为什么县？",
+    "options": [
+      "闽县",
+      "侯官县",
+      "闽侯县",
+      "福州市"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-068",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "民国元年废除福州府、设东路道是哪一年？",
+    "options": [
+      "1911年",
+      "1913年",
+      "1925年",
+      "1912年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-069",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "1933年闽变后在福州成立的政权国号叫什么？",
+    "options": [
+      "中华共和国",
+      "中华民国",
+      "闽海省",
+      "福建省政府"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-070",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福建事变、中华共和国人民革命政府在福州成立是哪一年？",
+    "options": [
+      "1931年",
+      "1933年",
+      "1932年",
+      "1934年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-071",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "中华共和国政权在福州失守、闽变结束是在哪一年？",
+    "options": [
+      "1933年",
+      "1935年",
+      "1934年",
+      "1936年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-072",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "1933年中华共和国成立时，福州被设为什么市？",
+    "options": [
+      "省辖市",
+      "地级市",
+      "县级市",
+      "特别市"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-073",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州正式设立福州市是哪一年？",
+    "options": [
+      "1946年",
+      "1942年",
+      "1949年",
+      "1933年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-074",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州解放是哪一年？",
+    "options": [
+      "1948年",
+      "1949年",
+      "1950年",
+      "1946年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-075",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州解放纪念日是每年的哪一天？",
+    "options": [
+      "8月11日",
+      "8月15日",
+      "8月17日",
+      "8月23日"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-076",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "为纪念福州解放，福州将多条路统一改名为什么路？",
+    "options": [
+      "五一路",
+      "五四路",
+      "解放大道",
+      "八一七路"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-077",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州八条路统一改名为八一七路是哪一年？",
+    "options": [
+      "1950年",
+      "1949年",
+      "1951年",
+      "1952年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-078",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "长乐连江福清等七县划归福州市管辖是哪一年？",
+    "options": [
+      "1980年",
+      "1983年",
+      "1985年",
+      "1990年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-079",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "1990年12月，福州下辖哪个县撤县设县级市？",
+    "options": [
+      "长乐市",
+      "闽侯县",
+      "福清市",
+      "连江县"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-080",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "长乐撤县设县级市是哪一年？",
+    "options": [
+      "1990年",
+      "1995年",
+      "2017年",
+      "1994年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-081",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "2017年，长乐撤县级市改设为什么区？",
+    "options": [
+      "长乐区",
+      "晋安区",
+      "马尾区",
+      "仓山区"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-082",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "1995年，福州市郊区改称为什么区？",
+    "options": [
+      "鼓楼区",
+      "晋安区",
+      "台江区",
+      "仓山区"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-083",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州被列为第二批国家历史文化名城是哪一年？",
+    "options": [
+      "1982年",
+      "1984年",
+      "1986年",
+      "1990年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-084",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州被列为首批对外开放沿海港口城市是哪一年？",
+    "options": [
+      "1980年",
+      "1986年",
+      "1990年",
+      "1984年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-085",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "2009年国家在福州设立的对台综合实验区叫什么？",
+    "options": [
+      "平潭实验区",
+      "福州新区",
+      "滨海新城",
+      "马尾新城"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-086",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "国务院同意设立福州新区是哪一年？",
+    "options": [
+      "2013年",
+      "2015年",
+      "2014年",
+      "2017年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-087",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州新区是全国第几个国家级新区？",
+    "options": [
+      "第十二个",
+      "第十三个",
+      "第十四个",
+      "第十五个"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-088",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州新区建设以深化哪方面交流合作为主线？",
+    "options": [
+      "对外贸易",
+      "产业合作",
+      "文化旅游",
+      "两岸交流"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-089",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "侯官县名源于东汉在冶县设置的什么机构？",
+    "options": [
+      "侯官都尉",
+      "东部都尉",
+      "南部都尉",
+      "会稽都尉"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-090",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福清县名取自哪两里的各一字？",
+    "options": [
+      "永泰清源",
+      "永福清源",
+      "福唐永福",
+      "长乐福唐"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-091",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐长兴四年，福唐县改称什么县？",
+    "options": [
+      "福唐县",
+      "长乐县",
+      "福清县",
+      "永福县"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-092",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐朝析长乐县东南部置万安县、今福清市前身是哪一年？",
+    "options": [
+      "623年",
+      "725年",
+      "742年",
+      "699年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-093",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐武德六年析闽县置新宁县，同年更名为什么县？",
+    "options": [
+      "长乐县",
+      "新宁县",
+      "万安县",
+      "福唐县"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-094",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "唐天宝元年，万安县改称福唐县是哪一年？",
+    "options": [
+      "699年",
+      "742年",
+      "725年",
+      "758年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-095",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "平潭置县是哪一年？",
+    "options": [
+      "1913年",
+      "1730年",
+      "1912年",
+      "1798年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-096",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "秦朝在闽地设立的郡叫什么？",
+    "options": [
+      "建安郡",
+      "晋安郡",
+      "南安郡",
+      "闽中郡"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-history-097",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "汉武帝灭闽越国后，闽越人被强制迁往哪里？",
+    "options": [
+      "江淮",
+      "江南",
+      "岭南",
+      "中原"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-history-098",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "西汉始元二年设立冶县后，冶县隶属于哪个郡？",
+    "options": [
+      "建安郡",
+      "会稽郡",
+      "晋安郡",
+      "南安郡"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-history-099",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "福州“三山”别称形成于哪个时期？",
+    "options": [
+      "唐代",
+      "宋代",
+      "五代",
+      "明代"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-history-100",
+    "category": "history",
+    "categoryLabel": "历史",
+    "stem": "以下哪一个从未作为福州的旧称使用？",
+    "options": [
+      "冶城",
+      "晋安郡",
+      "福安府",
+      "闽江市"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-001",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "无诸所建闽越国的国号是什么？",
+    "options": [
+      "闽越国",
+      "南越国",
+      "吴越国",
+      "闽国"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-002",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "汉高祖册封无诸为什么王？",
+    "options": [
+      "南越王",
+      "闽越王",
+      "闽王",
+      "越王"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-003",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "无诸所建的冶城位于今福州哪座山的南麓？",
+    "options": [
+      "鼓山",
+      "乌山",
+      "屏山",
+      "于山"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-004",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "王审知建立的闽国定都何处？",
+    "options": [
+      "泉州",
+      "建州",
+      "汀州",
+      "福州"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-005",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "王审知正式称闽王在哪一年？",
+    "options": [
+      "909年",
+      "907年",
+      "916年",
+      "926年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-006",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "王审知之子王延翰继位后，闽国的国号仍称什么？",
+    "options": [
+      "吴",
+      "闽",
+      "越",
+      "唐"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-007",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "王审知入闽后担任的最高地方军政职务是什么？",
+    "options": [
+      "观察使",
+      "刺史",
+      "节度使",
+      "县令"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-008",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "蔡襄所著《荔枝谱》成书时，他担任哪一地的知州？",
+    "options": [
+      "福州",
+      "漳州",
+      "兴化",
+      "泉州"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-009",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "蔡襄《荔枝谱》中记载的荔枝品种有多少种？",
+    "options": [
+      "三十二种",
+      "二十二种",
+      "四十二种",
+      "五十二种"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-010",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "蔡襄与苏轼、黄庭坚、米芾并称为什么？",
+    "options": [
+      "唐四家",
+      "宋四家",
+      "元四家",
+      "明四家"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-011",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "蔡襄的字是什么？",
+    "options": [
+      "君实",
+      "子瞻",
+      "君谟",
+      "鲁直"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-012",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "朱熹在福州濂江书院讲学时，题写了哪四个字？",
+    "options": [
+      "紫阳书院",
+      "溪山第一",
+      "道南正脉",
+      "文明气象"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-013",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "朱熹集注的四书包括《大学》《论语》《孟子》和哪一部？",
+    "options": [
+      "中庸",
+      "诗经",
+      "尚书",
+      "易经"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-014",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "朱熹在福州的女婿兼门人是谁？",
+    "options": [
+      "陈傅良",
+      "黄榦",
+      "刘清之",
+      "林之奇"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-015",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "朱熹一生到过福州大约多少次？",
+    "options": [
+      "三五次",
+      "二十次",
+      "十余次",
+      "一次"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-016",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "梁克家在哪一年考中状元？",
+    "options": [
+      "1159年",
+      "1163年",
+      "1170年",
+      "1160年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-017",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "梁克家在福州任知州期间，与陈傅良合编了哪部地方志？",
+    "options": [
+      "三山志",
+      "八闽通志",
+      "福州府志",
+      "闽都别记"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-018",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "梁克家编纂的《三山志》一共有多少卷？",
+    "options": [
+      "三十二卷",
+      "四十二卷",
+      "二十二卷",
+      "五十二卷"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-019",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "辛弃疾任福州知州兼福建安抚使在哪一年前后？",
+    "options": [
+      "1181年",
+      "1203年",
+      "1192年",
+      "1162年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-020",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "辛弃疾在福州任上设立的备荒储钱库叫什么？",
+    "options": [
+      "常平仓",
+      "义仓",
+      "社仓",
+      "备安库"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-021",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "辛弃疾的词集叫什么？",
+    "options": [
+      "稼轩长短句",
+      "东坡乐府",
+      "漱玉词",
+      "清真集"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-022",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "戚继光在福建抗倭期间，主要与哪位将领配合？",
+    "options": [
+      "郑成功",
+      "俞大猷",
+      "林则徐",
+      "沈葆桢"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-023",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "戚继光所著的兵书叫什么？",
+    "options": [
+      "武经总要",
+      "孙子兵法",
+      "纪效新书",
+      "武备志"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-024",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "郑成功收复台湾在哪一年？",
+    "options": [
+      "1661年",
+      "1683年",
+      "1644年",
+      "1662年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-025",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "郑成功之父是谁？",
+    "options": [
+      "郑芝龙",
+      "郑经",
+      "施琅",
+      "陈永华"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-026",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐出生于哪一年？",
+    "options": [
+      "1780年",
+      "1785年",
+      "1790年",
+      "1800年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-027",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐虎门销烟在哪一年？",
+    "options": [
+      "1840年",
+      "1838年",
+      "1839年",
+      "1842年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-028",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐赴广东禁烟前担任什么职务？",
+    "options": [
+      "两江总督",
+      "云贵总督",
+      "直隶总督",
+      "湖广总督"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-029",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐在新疆主持修建和推广的水利工程叫什么？",
+    "options": [
+      "坎儿井",
+      "郑国渠",
+      "都江堰",
+      "灵渠"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-030",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐组织编译的介绍西方世界的书叫什么？",
+    "options": [
+      "海国图志",
+      "四洲志",
+      "瀛寰志略",
+      "天演论"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-031",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐去世后的谥号是什么？",
+    "options": [
+      "文襄",
+      "文正",
+      "文忠",
+      "文穆"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-032",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐在福州的故居位于今福州哪条路？",
+    "options": [
+      "三坊七巷",
+      "乌山路",
+      "鼓山路",
+      "澳门路"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-033",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐虎门销烟共销毁鸦片大约多少斤？",
+    "options": [
+      "237万斤",
+      "100万斤",
+      "50万斤",
+      "300万斤"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-034",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐被后人誉为什么？",
+    "options": [
+      "禁烟英雄",
+      "民族英雄",
+      "治水名臣",
+      "启蒙先驱"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-035",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐禁烟时致书谴责的是哪一国的女王？",
+    "options": [
+      "法国",
+      "美国",
+      "英国",
+      "葡萄牙"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-036",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐流放新疆后，朝廷首先起用他担任什么职务？",
+    "options": [
+      "云贵总督",
+      "甘肃巡抚",
+      "两广总督",
+      "陕西巡抚"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-037",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林则徐去世在哪一年？",
+    "options": [
+      "1850年",
+      "1849年",
+      "1851年",
+      "1860年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-038",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复生于哪一年？",
+    "options": [
+      "1853年",
+      "1854年",
+      "1855年",
+      "1860年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-039",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复翻译的《天演论》原著作者是谁？",
+    "options": [
+      "达尔文",
+      "斯宾塞",
+      "赫胥黎",
+      "穆勒"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-040",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复提出的翻译三原则是什么？",
+    "options": [
+      "忠实通顺",
+      "形神兼备",
+      "雅正清通",
+      "信达雅"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-041",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复曾在哪所学堂担任总教习？",
+    "options": [
+      "北洋学堂",
+      "京师大学堂",
+      "船政学堂",
+      "南洋公学"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-042",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复留学英国时在哪一地学习海军？",
+    "options": [
+      "牛津大学",
+      "格林尼治",
+      "剑桥大学",
+      "伦敦大学"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-043",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复翻译的《原富》原著作者是谁？",
+    "options": [
+      "李嘉图",
+      "马尔萨斯",
+      "亚当斯密",
+      "穆勒"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-044",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复晚年担任哪所大学的校长？",
+    "options": [
+      "清华大学",
+      "天津大学",
+      "复旦大学",
+      "北京大学"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-045",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复少年时在福州就读于哪所学堂？",
+    "options": [
+      "船政学堂",
+      "马尾学堂",
+      "格致书院",
+      "鳌峰书院"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-046",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复翻译的《天演论》在哪一年出版？",
+    "options": [
+      "1895年",
+      "1898年",
+      "1900年",
+      "1905年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-047",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复主张的物竞天择思想出自哪部译著？",
+    "options": [
+      "原富",
+      "群学肄言",
+      "天演论",
+      "法意"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-048",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "沈葆桢创办福州船政局在哪一年？",
+    "options": [
+      "1865年",
+      "1867年",
+      "1870年",
+      "1866年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-049",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "沈葆桢聘请的法国人日意格在船政局担任什么职务？",
+    "options": [
+      "总监督",
+      "总工程师",
+      "总教习",
+      "总理"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-050",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "沈葆桢在福州船政局创办的学堂叫什么？",
+    "options": [
+      "船政学堂",
+      "求是堂艺局",
+      "格致书院",
+      "水师学堂"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-051",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "沈葆桢主持建造的第一艘轮船叫什么？",
+    "options": [
+      "扬武号",
+      "伏波号",
+      "万年清",
+      "湄云号"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-052",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "沈葆桢去世后的谥号是什么？",
+    "options": [
+      "文忠",
+      "文正",
+      "文襄",
+      "文肃"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-053",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "沈葆桢的籍贯是哪里？",
+    "options": [
+      "福建侯官",
+      "福建闽县",
+      "江苏江宁",
+      "浙江杭州"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-054",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "沈葆桢在台湾任职期间主持修建了哪座炮台？",
+    "options": [
+      "安平古堡",
+      "亿载金城",
+      "淡水炮台",
+      "基隆炮台"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-055",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "沈葆桢与林则徐是什么亲属关系？",
+    "options": [
+      "父子",
+      "师生",
+      "翁婿",
+      "同乡"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-056",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "沈葆桢创办船政局时，清廷任命他的职务简称为什么？",
+    "options": [
+      "福建巡抚",
+      "两江总督",
+      "闽浙总督",
+      "船政大臣"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-057",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "沈葆桢主持建造的扬武号属于哪种舰船？",
+    "options": [
+      "巡洋舰",
+      "驱逐舰",
+      "航空母舰",
+      "潜水艇"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-058",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林旭与谭嗣同等人并称为什么？",
+    "options": [
+      "维新四公子",
+      "戊戌六君子",
+      "扬州八怪",
+      "桐城三祖"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-059",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林旭在戊戌变法中担任什么官职？",
+    "options": [
+      "翰林院编修",
+      "户部主事",
+      "军机章京",
+      "礼部侍郎"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-060",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林旭就义在哪一年？",
+    "options": [
+      "1895年",
+      "1900年",
+      "1911年",
+      "1898年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-061",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林觉民写给妻子的著名遗书叫什么？",
+    "options": [
+      "与妻书",
+      "与父书",
+      "绝命书",
+      "家书"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-062",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林觉民参加广州起义在哪一年？",
+    "options": [
+      "1910年",
+      "1911年",
+      "1912年",
+      "1905年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-063",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林觉民牺牲时年仅多少岁？",
+    "options": [
+      "23岁",
+      "25岁",
+      "24岁",
+      "27岁"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-064",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林觉民在福州的故居位于哪里？",
+    "options": [
+      "乌山路",
+      "鼓山路",
+      "澳门路",
+      "三坊七巷"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-065",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "与林觉民同为黄花岗烈士的方声洞是哪地人？",
+    "options": [
+      "福州",
+      "广州",
+      "潮州",
+      "泉州"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-066",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林觉民留学日本时就读于哪所大学？",
+    "options": [
+      "早稻田大学",
+      "庆应大学",
+      "东京大学",
+      "明治大学"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-067",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林觉民的妻子叫什么？",
+    "options": [
+      "秋瑾",
+      "何香凝",
+      "陈意映",
+      "宋庆龄"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-068",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林纾翻译的第一部外国小说叫什么？",
+    "options": [
+      "黑奴吁天录",
+      "劫后英雄",
+      "双城记",
+      "茶花女遗事"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-069",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林纾翻译外国小说采用什么方式？",
+    "options": [
+      "口述笔译",
+      "直接翻译",
+      "改编重写",
+      "机器翻译"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-070",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林纾翻译的《黑奴吁天录》原著的中文简称是什么？",
+    "options": [
+      "雾都孤儿",
+      "汤姆小屋",
+      "简爱",
+      "呼啸山庄"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-071",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林纾一生翻译外国作品大约有多少部？",
+    "options": [
+      "100余部",
+      "50余部",
+      "180余部",
+      "300余部"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-072",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林纾号畏庐，他的字是什么？",
+    "options": [
+      "畏庐",
+      "闽江",
+      "榕城",
+      "琴南"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-073",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林纾与哪位福州人合作翻译了《巴黎茶花女遗事》？",
+    "options": [
+      "王寿昌",
+      "魏易",
+      "陈季同",
+      "严复"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-074",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林纾作为桐城派代表人物，主张写什么文体？",
+    "options": [
+      "白话文",
+      "古文",
+      "骈文",
+      "词"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-075",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "陈宝琛曾任清朝末代皇帝溥仪的什么人？",
+    "options": [
+      "太傅",
+      "军机大臣",
+      "帝师",
+      "总理大臣"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-076",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "陈宝琛出生在哪一年？",
+    "options": [
+      "1850年",
+      "1845年",
+      "1860年",
+      "1848年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-077",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "陈宝琛是福州哪一县人？",
+    "options": [
+      "闽县",
+      "侯官",
+      "长乐",
+      "福清"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-078",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "陈宝琛在清末政治上主张什么？",
+    "options": [
+      "革命",
+      "立宪",
+      "守旧",
+      "排外"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-079",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "冰心的原名是什么？",
+    "options": [
+      "谢冰心",
+      "林徽因",
+      "谢婉莹",
+      "萧红"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-080",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "冰心出生在哪一年？",
+    "options": [
+      "1899年",
+      "1901年",
+      "1910年",
+      "1900年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-081",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "冰心的散文集《寄小读者》最初发表在哪个报纸的副刊上？",
+    "options": [
+      "晨报副刊",
+      "新青年",
+      "申报",
+      "大公报"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-082",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "冰心的诗集《繁星》《春水》主要抒写什么主题？",
+    "options": [
+      "爱国抗战",
+      "母爱童真",
+      "乡村生活",
+      "城市爱情"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-083",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "冰心的丈夫是谁？",
+    "options": [
+      "胡适",
+      "徐志摩",
+      "吴文藻",
+      "茅盾"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-084",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "冰心晚年所著《小橘灯》写于哪一年？",
+    "options": [
+      "1945年",
+      "1960年",
+      "1930年",
+      "1957年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-085",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "冰心留学美国时就读于哪所学校？",
+    "options": [
+      "威尔斯利",
+      "哈佛大学",
+      "哥伦比亚",
+      "耶鲁大学"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-086",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林徽因的祖籍是哪里？",
+    "options": [
+      "浙江杭州",
+      "福建闽侯",
+      "江苏苏州",
+      "广东广州"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-087",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林徽因的父亲是谁？",
+    "options": [
+      "林觉民",
+      "林纾",
+      "林长民",
+      "林旭"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-088",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林徽因与梁思成共同从事什么研究工作？",
+    "options": [
+      "油画创作",
+      "小说写作",
+      "戏剧表演",
+      "古建筑调查"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-089",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林徽因参与设计了哪座纪念碑？",
+    "options": [
+      "英雄纪念碑",
+      "天安门",
+      "故宫",
+      "长城"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-090",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林徽因的代表诗作《你是人间的四月天》是写给谁的？",
+    "options": [
+      "丈夫",
+      "儿子",
+      "父亲",
+      "朋友"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-091",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "萨镇冰曾任北洋政府的什么职务？",
+    "options": [
+      "陆军总长",
+      "财政总长",
+      "海军总长",
+      "外交总长"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-092",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "黄乃裳带领福州人移民到马来西亚哪个地方垦荒？",
+    "options": [
+      "吉隆坡",
+      "槟城",
+      "新山",
+      "诗巫"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-093",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "陈季同以外交官身份出使哪个国家？",
+    "options": [
+      "法国",
+      "英国",
+      "德国",
+      "美国"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-094",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林森曾任中华民国国民政府的什么职务？",
+    "options": [
+      "行政院长",
+      "政府主席",
+      "立法院长",
+      "监察院长"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-095",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "王荷波是中国共产党早期哪方面运动的领导人？",
+    "options": [
+      "农民运动",
+      "学生运动",
+      "工人运动",
+      "军事斗争"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-096",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "邓拓的杂文集《燕山夜话》以什么笔名发表？",
+    "options": [
+      "邓拓",
+      "吴晗",
+      "廖沫沙",
+      "马南邨"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-figures-097",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "庐隐的代表作《海滨故人》属于哪种体裁？",
+    "options": [
+      "小说",
+      "散文",
+      "诗歌",
+      "戏剧"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-figures-098",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "林白水以什么身份闻名于世？",
+    "options": [
+      "诗人",
+      "报人",
+      "画家",
+      "军人"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-figures-099",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "陈衍是哪一诗派的代表人物？",
+    "options": [
+      "江西诗派",
+      "桐城派",
+      "同光体",
+      "公安派"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-figures-100",
+    "category": "figures",
+    "categoryLabel": "人物",
+    "stem": "严复、林则徐、沈葆桢三人共同的籍贯地是哪里？",
+    "options": [
+      "泉州",
+      "漳州",
+      "莆田",
+      "福州"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-001",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "三坊七巷的中轴街道是哪条？",
+    "options": [
+      "南后街",
+      "八一七路",
+      "五四路",
+      "鼓楼路"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-002",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "三坊中的最北一坊是哪坊？",
+    "options": [
+      "文儒坊",
+      "衣锦坊",
+      "光禄坊",
+      "吉庇巷"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-003",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "七巷中以郎官得名的是哪条巷？",
+    "options": [
+      "塔巷",
+      "黄巷",
+      "郎官巷",
+      "宫巷"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-004",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "三坊七巷现存实际只有几坊几巷？",
+    "options": [
+      "三坊七巷",
+      "一坊三巷",
+      "三坊五巷",
+      "二坊五巷"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-005",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "衣锦坊旧名是什么？",
+    "options": [
+      "通潮巷",
+      "山阴巷",
+      "延福里",
+      "修文坊"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-006",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "文儒坊旧名是什么？",
+    "options": [
+      "通潮巷",
+      "山阴巷",
+      "闽山",
+      "仙居里"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-007",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "光禄坊得名与哪位知州提写的“光禄吟台”有关？",
+    "options": [
+      "郑穆",
+      "张经",
+      "程师孟",
+      "刘涛"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-008",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "郎官巷旧名是什么？",
+    "options": [
+      "通潮巷",
+      "山阴巷",
+      "修文坊",
+      "延福里"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-009",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "塔巷得名与坊北的哪座塔院有关？",
+    "options": [
+      "育王塔院",
+      "定光寺",
+      "华林寺",
+      "开化寺"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-010",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "黄巷得名与哪个姓氏聚居有关？",
+    "options": [
+      "陈姓",
+      "黄姓",
+      "林姓",
+      "刘姓"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-011",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "宫巷旧称仙居里，因巷北建有哪座宫观得名？",
+    "options": [
+      "九仙观",
+      "华林寺",
+      "紫极宫",
+      "定光寺"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-012",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "福州唯一的水榭戏台位于哪条坊？",
+    "options": [
+      "文儒坊",
+      "光禄坊",
+      "郎官巷",
+      "衣锦坊"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-013",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "衣锦坊水榭戏台始建于哪个朝代年间？",
+    "options": [
+      "明万历",
+      "清康熙",
+      "宋淳熙",
+      "唐贞元"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-014",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "三坊七巷被称为什么制度的活化石？",
+    "options": [
+      "科举制度",
+      "里坊制度",
+      "会馆制度",
+      "宗祠制度"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-015",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "严复故居位于三坊七巷的哪条巷？",
+    "options": [
+      "塔巷",
+      "黄巷",
+      "郎官巷",
+      "宫巷"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-016",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "林则徐纪念馆位于三坊七巷附近的哪条路？",
+    "options": [
+      "南后街",
+      "杨桥路",
+      "湖滨路",
+      "澳门路"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-017",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "三坊七巷的“三坊”在南后街的哪一侧？",
+    "options": [
+      "西侧",
+      "东侧",
+      "南侧",
+      "北侧"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-018",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "三坊七巷的“七巷”在南后街的哪一侧？",
+    "options": [
+      "西侧",
+      "东侧",
+      "南侧",
+      "北侧"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-019",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "白塔位于哪座山的西麓？",
+    "options": [
+      "乌山",
+      "屏山",
+      "于山",
+      "鼓山"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-020",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "乌塔位于哪座山的东麓？",
+    "options": [
+      "于山",
+      "屏山",
+      "鼓山",
+      "乌山"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-021",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "福州白塔原名叫什么？",
+    "options": [
+      "定光多宝塔",
+      "崇妙坚牢塔",
+      "罗星塔",
+      "文光宝塔"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-022",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "白塔初建于唐天佑元年，哪一年？",
+    "options": [
+      "799年",
+      "904年",
+      "964年",
+      "1082年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-023",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "白塔初建时高约多少米？",
+    "options": [
+      "31.5米",
+      "35米",
+      "66.7米",
+      "41米"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-024",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "白塔在明嘉靖哪一年被雷火焚毁？",
+    "options": [
+      "1548年",
+      "1624年",
+      "1884年",
+      "1534年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-025",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "白塔重建于明嘉靖二十七年，哪一年？",
+    "options": [
+      "1548年",
+      "1534年",
+      "1624年",
+      "1964年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-026",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "重建后的白塔高多少米？",
+    "options": [
+      "35米",
+      "41米",
+      "31.5米",
+      "67米"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-027",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "重建后的白塔是几层八角砖塔？",
+    "options": [
+      "五层",
+      "六层",
+      "七层",
+      "九层"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-028",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "白塔因外涂什么而得名？",
+    "options": [
+      "白石",
+      "白漆",
+      "白瓷",
+      "白灰"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-029",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "乌塔前身始建于唐贞元十五年，原名简称为什么塔？",
+    "options": [
+      "净光塔",
+      "定光塔",
+      "罗星塔",
+      "报恩塔"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-030",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "乌塔现存塔身高约多少米？",
+    "options": [
+      "41米",
+      "35米",
+      "31.5米",
+      "67米"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-031",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "乌塔是几层八角楼阁式石塔？",
+    "options": [
+      "五层",
+      "六层",
+      "七层",
+      "八层"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-032",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "乌塔塔身因风化成什么颜色而得名？",
+    "options": [
+      "白色",
+      "红色",
+      "青色",
+      "黑色"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-033",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "涌泉寺位于鼓山海拔多少米处？",
+    "options": [
+      "445米",
+      "925米",
+      "868米",
+      "764米"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-034",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "涌泉寺初建于唐建中四年，哪一年？",
+    "options": [
+      "867年",
+      "783年",
+      "904年",
+      "964年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-035",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "涌泉寺初名叫什么？",
+    "options": [
+      "长庆寺",
+      "清禅寺",
+      "华严寺",
+      "开化寺"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-036",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "涌泉寺得名源于寺内涌出的什么？",
+    "options": [
+      "松涛",
+      "云雾",
+      "石鼓",
+      "泉水"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-037",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "涌泉寺于明永乐五年定名为什么？",
+    "options": [
+      "涌泉寺",
+      "华严寺",
+      "长庆寺",
+      "清禅寺"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-038",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "鼓山主峰叫什么峰？",
+    "options": [
+      "白云峰",
+      "屴崱峰",
+      "鳌顶峰",
+      "鼓顶"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-039",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "鼓山主峰海拔多少米？",
+    "options": [
+      "445米",
+      "868米",
+      "925米",
+      "764米"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-040",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "鼓山从廨院到涌泉寺的登山古道俗称什么？",
+    "options": [
+      "千佛陶塔",
+      "喝水岩亭",
+      "蹴鳌桥",
+      "七亭七里路"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-041",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "移至涌泉寺天王殿前的千佛陶塔建于宋元丰五年，哪一年？",
+    "options": [
+      "1082年",
+      "904年",
+      "964年",
+      "783年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-042",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "千佛陶塔是几层八角陶塔？",
+    "options": [
+      "七层",
+      "九层",
+      "五层",
+      "十五层"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-043",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "千佛陶塔塔身镌刻佛像约多少尊？",
+    "options": [
+      "500尊",
+      "800尊",
+      "1038尊",
+      "1500尊"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-044",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "民间传说中，鼓山喝水岩得名与哪位禅师大喝令泉水改道有关？",
+    "options": [
+      "懒安",
+      "大安",
+      "慧稜",
+      "神晏"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-045",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "华林寺建于北宋乾德二年，哪一年？",
+    "options": [
+      "964年",
+      "783年",
+      "904年",
+      "867年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-046",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "华林寺初名叫什么的简称？",
+    "options": [
+      "怡山禅院",
+      "越山禅院",
+      "长庆禅院",
+      "开化禅院"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-047",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "华林寺大殿是长江以南现存最古老的什么建筑？",
+    "options": [
+      "石构建筑",
+      "砖构建筑",
+      "木构建筑",
+      "土构建筑"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-048",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "华林寺大殿屋顶是哪种形制？",
+    "options": [
+      "重檐庑殿顶",
+      "单檐庑殿顶",
+      "重檐歇山顶",
+      "单檐歇山顶"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-049",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "华林寺大殿面宽几间？",
+    "options": [
+      "三间",
+      "四间",
+      "五间",
+      "七间"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-050",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "华林寺大殿进深几间？",
+    "options": [
+      "三间",
+      "四间",
+      "五间",
+      "六间"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-051",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "华林寺大殿共有多少根木柱？",
+    "options": [
+      "12根",
+      "16根",
+      "18根",
+      "24根"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-052",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "华林寺大殿采用哪种构架？",
+    "options": [
+      "穿斗式",
+      "井干式",
+      "叠涩式",
+      "抬梁式"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-053",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "西禅寺位于福州西郊的哪座山麓？",
+    "options": [
+      "怡山",
+      "鼓山",
+      "乌山",
+      "于山"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-054",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "西禅寺初建于唐咸通八年，哪一年？",
+    "options": [
+      "783年",
+      "867年",
+      "904年",
+      "964年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-055",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "西禅寺初名叫什么？",
+    "options": [
+      "长庆寺",
+      "华严寺",
+      "清禅寺",
+      "开化寺"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-056",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "西禅寺五代时更名为什么寺？",
+    "options": [
+      "清禅寺",
+      "华严寺",
+      "怡山寺",
+      "长庆寺"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-057",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "西禅寺报恩塔高多少米？",
+    "options": [
+      "67米",
+      "41米",
+      "35米",
+      "31.5米"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-058",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "西禅寺报恩塔地上有几层？",
+    "options": [
+      "7层",
+      "15层",
+      "9层",
+      "5层"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-059",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "烟台山位于福州的哪个区？",
+    "options": [
+      "鼓楼区",
+      "台江区",
+      "仓山区",
+      "晋安区"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-060",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "英国领事馆旧址现为哪座博物馆？",
+    "options": [
+      "船政博物馆",
+      "林则徐馆",
+      "严复纪念馆",
+      "烟台山史馆"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-061",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "福州古厝常见的“三间两披”中，两侧的附属小屋叫什么？",
+    "options": [
+      "披屋",
+      "护厝",
+      "天井",
+      "门楼"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-062",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "英国领事馆于哪一年在烟台山落成使用？",
+    "options": [
+      "1844年",
+      "1859年",
+      "1861年",
+      "1854年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-063",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "石厝教堂的正式名称是什么？",
+    "options": [
+      "圣保罗堂",
+      "圣彼得堂",
+      "圣约翰堂",
+      "圣母堂"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-064",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "石厝教堂于哪一年落成？",
+    "options": [
+      "1854年",
+      "1856年",
+      "1859年",
+      "1861年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-065",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "石厝教堂属于哪种风格的石头教堂？",
+    "options": [
+      "哥特式",
+      "巴洛克式",
+      "罗马式",
+      "拜占庭式"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-066",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "乐群楼于1854年由各国领事馆集资兴建，原为何种会所？",
+    "options": [
+      "华商会馆",
+      "万国俱乐部",
+      "船政学堂",
+      "税务司署"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-067",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "烟台山上曾设立多少个国家的领事馆？",
+    "options": [
+      "5国",
+      "10国",
+      "17国",
+      "25国"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-068",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "英国领事馆旧址建筑属于哪种外廊式建筑？",
+    "options": [
+      "骑楼式",
+      "土楼式",
+      "干栏式",
+      "外廊式"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-069",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "罗星塔位于福州哪个区的罗星山上？",
+    "options": [
+      "马尾区",
+      "仓山区",
+      "台江区",
+      "晋安区"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-070",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "罗星塔因山形似磨心而俗称什么塔？",
+    "options": [
+      "七娘塔",
+      "磨心塔",
+      "定光塔",
+      "文光塔"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-071",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "民间传说中，罗星塔最初由哪位女子为亡夫所建？",
+    "options": [
+      "郑和妻",
+      "林觉民妻",
+      "柳七娘",
+      "沈葆桢母"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-072",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "罗星塔重建于明天启四年，哪一年？",
+    "options": [
+      "1548年",
+      "1534年",
+      "1600年",
+      "1624年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-073",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "重建后的罗星塔高多少米？",
+    "options": [
+      "31.5米",
+      "35米",
+      "41米",
+      "67米"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-074",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "罗星塔是几层八角石塔？",
+    "options": [
+      "五层",
+      "七层",
+      "九层",
+      "十五层"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-075",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "罗星塔在世界航海图上被称为什么塔？",
+    "options": [
+      "磨心塔",
+      "七娘塔",
+      "中国塔",
+      "定光塔"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-076",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "罗星塔下著名的港口叫什么港？",
+    "options": [
+      "南台港",
+      "泛船浦港",
+      "台江港",
+      "马尾港"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-077",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "上下杭由哪两条路及其附近街区组成？",
+    "options": [
+      "上杭下杭",
+      "南后北后",
+      "杨桥郎官",
+      "衣锦文儒"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-078",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "上下杭原名叫什么？",
+    "options": [
+      "上杭下杭",
+      "上航下航",
+      "上街下街",
+      "上坊下坊"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-079",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "上下杭得名与大庙山南麓的什么地形有关？",
+    "options": [
+      "大山丘",
+      "大河滩",
+      "大沙痕",
+      "大岛屿"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-080",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "上下杭位于福州哪个区？",
+    "options": [
+      "鼓楼区",
+      "仓山区",
+      "晋安区",
+      "台江区"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-081",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "建郡会馆建于清代哪个年间？",
+    "options": [
+      "嘉庆年间",
+      "康熙年间",
+      "道光年间",
+      "光绪年间"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-082",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "古田会馆始建于光绪二十九年，哪一年？",
+    "options": [
+      "1859年",
+      "1903年",
+      "1915年",
+      "1861年"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-083",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "福州古厝正座两侧对称的附属建筑叫什么？",
+    "options": [
+      "披屋",
+      "天井",
+      "护厝",
+      "屏风"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-084",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "福州古厝封火墙因顶部形似什么而称马鞍墙？",
+    "options": [
+      "牛角",
+      "鱼尾",
+      "燕尾",
+      "马鞍"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-085",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "福州西湖凿于晋太康三年，哪一年？",
+    "options": [
+      "282年",
+      "783年",
+      "904年",
+      "964年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-086",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "福州西湖因位于晋代城垣的哪一侧而得名？",
+    "options": [
+      "东侧",
+      "西侧",
+      "南侧",
+      "北侧"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-087",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "西湖八景由宋淳熙年间哪位知州品题？",
+    "options": [
+      "辛弃疾",
+      "蔡襄",
+      "赵汝愚",
+      "李纲"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-088",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "开化寺位于西湖的哪个屿中央？",
+    "options": [
+      "谢坪屿",
+      "窑角屿",
+      "左海屿",
+      "开化屿"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-089",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "开化寺据传建于北宋景祐四年，哪一年？",
+    "options": [
+      "1037年",
+      "867年",
+      "964年",
+      "1705年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-090",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "宛在堂是明代哪位诗人的别墅？",
+    "options": [
+      "林鸿",
+      "傅汝舟",
+      "谢肇淛",
+      "叶向高"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-091",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "宛在堂堂名取自哪句诗意？",
+    "options": [
+      "湖心春雨",
+      "仙桥柳色",
+      "宛在水中央",
+      "水晶初月"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-092",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "西湖柳堤原堤建于哪一年？",
+    "options": [
+      "1914年",
+      "1828年",
+      "1985年",
+      "1930年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-093",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "福州三山中最大的是哪座山？",
+    "options": [
+      "屏山",
+      "乌山",
+      "于山",
+      "鼓山"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-094",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "屏山又称什么山？",
+    "options": [
+      "九仙山",
+      "越王山",
+      "九日山",
+      "鳌顶山"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-095",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "镇海楼最初叫什么楼？",
+    "options": [
+      "鼓楼",
+      "钟楼",
+      "样楼",
+      "角楼"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-096",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "现存镇海楼于哪一年重建？",
+    "options": [
+      "1371年",
+      "1985年",
+      "1990年",
+      "2006年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-landmarks-097",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "乌山海拔多少米？",
+    "options": [
+      "86.3米",
+      "58.6米",
+      "67米",
+      "925米"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-landmarks-098",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "于山海拔多少米？",
+    "options": [
+      "86.3米",
+      "58.6米",
+      "67米",
+      "925米"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-landmarks-099",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "相传汉代何氏九兄弟炼丹升仙，于山又称什么山？",
+    "options": [
+      "越王山",
+      "冶山",
+      "九仙山",
+      "鼓山"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-landmarks-100",
+    "category": "landmarks",
+    "categoryLabel": "地标",
+    "stem": "九仙观建于北宋崇宁二年，哪一年？",
+    "options": [
+      "1037年",
+      "964年",
+      "1082年",
+      "1103年"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-001",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州脱胎漆器与北京景泰蓝、江西景德镇瓷器并称为什么？",
+    "options": [
+      "中国三宝",
+      "榕城三绝",
+      "福建三宝",
+      "闽都三宝"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-002",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州脱胎漆器的创制者是谁？",
+    "options": [
+      "陈春润",
+      "沈绍安",
+      "郑春发",
+      "严复"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-003",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "脱胎漆器制作中，逐层裱褙在胎模上的主要材料是什么？",
+    "options": [
+      "宣纸",
+      "竹片",
+      "夏布",
+      "棉纱"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-004",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "脱胎漆器“脱胎”一步，是脱去什么？",
+    "options": [
+      "漆层",
+      "布层",
+      "金箔",
+      "胎模"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-005",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "脱胎漆器髹漆用的主要天然材料是什么？",
+    "options": [
+      "生漆",
+      "桐油",
+      "蜂蜡",
+      "松脂"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-006",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "脱胎漆器成品最大特点是轻，原因是胎骨主要由什么构成？",
+    "options": [
+      "实木",
+      "漆布",
+      "铜胎",
+      "瓷胎"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-007",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "下列哪种是福州脱胎漆器的传统髹饰技法？",
+    "options": [
+      "青花",
+      "釉彩",
+      "黑推光",
+      "掐丝"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-008",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "脱胎漆器制作中，刮灰用的填充料常以生漆调和什么？",
+    "options": [
+      "石灰",
+      "石膏",
+      "陶土",
+      "瓦灰"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-009",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "脱胎漆器与木胎漆器的区别主要在于前者要经过什么工序？",
+    "options": [
+      "上釉",
+      "脱胎",
+      "烧窑",
+      "镶嵌"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-010",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "一件脱胎漆器一般要经过多少道工序？",
+    "options": [
+      "三五道",
+      "七八道",
+      "几十道",
+      "十余道"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-011",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "脱胎漆器裱布时，用生漆调和什么作粘合剂？",
+    "options": [
+      "糯米",
+      "蛋清",
+      "蜂蜜",
+      "面粉"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-012",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "脱胎漆器髹漆推光的最后打磨推擦常用什么？",
+    "options": [
+      "水砂纸",
+      "粗砂轮",
+      "钢丝刷",
+      "干布"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-013",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "脱胎漆器的古代源头技法被称为什么？",
+    "options": [
+      "夹缬",
+      "夹纻",
+      "镶嵌",
+      "剔红"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-014",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "脱胎漆器与漆线雕的主要区别在于，前者重胎骨成型，后者重什么？",
+    "options": [
+      "烧制",
+      "刺绣",
+      "盘线",
+      "印染"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-015",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州软木画的主要原料是什么树的栓皮？",
+    "options": [
+      "榕树",
+      "樟树",
+      "松树",
+      "栓皮栎"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-016",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州软木画发源于福州哪个村？",
+    "options": [
+      "西园村",
+      "梁厝村",
+      "三坊",
+      "烟台山"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-017",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州软木画被称为什么？",
+    "options": [
+      "有声的歌",
+      "无声的诗",
+      "会动的画",
+      "流动的诗"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-018",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "软木画中，白鹤、孔雀等鸟兽常用什么材料制作？",
+    "options": [
+      "软木",
+      "宣纸",
+      "通草",
+      "铜丝"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-019",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "软木画制作讲究以什么代笔？",
+    "options": [
+      "笔代刀",
+      "针代笔",
+      "刷代笔",
+      "刀代笔"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-020",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "软木画与寿山石雕、脱胎漆器并称为什么？",
+    "options": [
+      "榕城三绝",
+      "闽都三宝",
+      "福州三宝",
+      "福建三绝"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-021",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "软木画制作前，软木皮第一道处理常用什么方法？",
+    "options": [
+      "火烤",
+      "水煮",
+      "日晒",
+      "油炸"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-022",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "下列哪种不是软木画常用的雕刻技法？",
+    "options": [
+      "浮雕",
+      "圆雕",
+      "刺绣",
+      "透雕"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-023",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "软木画制作要经过选材、雕刻、拼接和什么等工序？",
+    "options": [
+      "烧窑",
+      "上釉",
+      "染色",
+      "装框"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-024",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "软木画起源时，是谁从国外带回风景画片启发艺人仿制？",
+    "options": [
+      "许世英",
+      "沈绍安",
+      "陈春润",
+      "吴启棋"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-025",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "软木画最适宜表现什么题材？",
+    "options": [
+      "人物肖像",
+      "园林风景",
+      "动物标本",
+      "抽象图案"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-026",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "下列哪种是软木画的雕刻刀类型？",
+    "options": [
+      "毛笔",
+      "剪刀",
+      "大刀",
+      "绣针"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-027",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "寿山石主要产于福州哪个区？",
+    "options": [
+      "台江区",
+      "鼓楼区",
+      "仓山区",
+      "晋安区"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-028",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "田黄石被称为什么？",
+    "options": [
+      "石中之王",
+      "石中之后",
+      "石中之宝",
+      "石中之冠"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-029",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "寿山石按矿物组成分为田黄、高山、芙蓉和什么四大类？",
+    "options": [
+      "鸡血石",
+      "汶洋石",
+      "青田石",
+      "巴林石"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-030",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "芙蓉石主要产于哪座山？",
+    "options": [
+      "高山",
+      "寿山",
+      "加良山",
+      "柳岭山"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-031",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "田黄石的典型纹理被称为什么？",
+    "options": [
+      "鱼子纹",
+      "竹叶纹",
+      "云雾纹",
+      "萝卜丝纹"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-032",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "寿山石雕刻前，艺人首先要根据石料形状颜色纹理做什么？",
+    "options": [
+      "相石",
+      "烧石",
+      "染石",
+      "浸油"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-033",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "高山石类的主要矿物是什么？",
+    "options": [
+      "叶蜡石",
+      "地开石",
+      "伊利石",
+      "石英石"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-034",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "芙蓉石类的主要矿物是什么？",
+    "options": [
+      "地开石",
+      "伊利石",
+      "叶蜡石",
+      "方解石"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-035",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "汶洋石类的主要矿物是什么？",
+    "options": [
+      "地开石",
+      "叶蜡石",
+      "石英石",
+      "伊利石"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-036",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "寿山石的摩氏硬度大约在什么范围？",
+    "options": [
+      "二至三",
+      "五至六",
+      "七至八",
+      "九至十"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-037",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "寿山石雕中，巧用石皮俏色雕刻被称为什么？",
+    "options": [
+      "染色",
+      "俏色雕",
+      "贴金",
+      "烧色"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-038",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "下列哪种石属于寿山石四大类之一？",
+    "options": [
+      "鸡血石",
+      "青田石",
+      "高山石",
+      "巴林石"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-039",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "寿山石雕刻讲究根据石料特点施艺，这被称为什么？",
+    "options": [
+      "粗制滥造",
+      "机械复制",
+      "千篇一律",
+      "因材施艺"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-040",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "寿山石雕的薄意雕属于哪种雕刻形式？",
+    "options": [
+      "浅浮雕",
+      "圆雕",
+      "透雕",
+      "线刻"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-041",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "漆线雕的原料“漆线土”主要由什么调和而成？",
+    "options": [
+      "糯米粉",
+      "砖粉大漆",
+      "石膏粉",
+      "水泥浆"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-042",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "漆线雕制作中，手工搓成的细线被称为什么？",
+    "options": [
+      "金线",
+      "银线",
+      "漆线",
+      "棉线"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-043",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "漆线雕在坯体上盘、结、绕、堆漆线后，表层常贴什么？",
+    "options": [
+      "银箔",
+      "铜箔",
+      "锡箔",
+      "金箔"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-044",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "漆线雕最早用于什么装饰？",
+    "options": [
+      "佛像妆饰",
+      "家具油漆",
+      "瓷器烧制",
+      "丝绸印花"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-045",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "漆线雕的“搓线”工序是用什么工具搓成漆线？",
+    "options": [
+      "机器压",
+      "搓板",
+      "模具浇",
+      "刀刻"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-046",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "下列哪种不是漆线雕的盘绕手法？",
+    "options": [
+      "盘",
+      "结",
+      "刺绣",
+      "绕"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-047",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "漆线雕与脱胎漆器的共同原料是什么？",
+    "options": [
+      "瓦灰",
+      "桐油",
+      "夏布",
+      "大漆"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-048",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "漆线雕作品完成后常呈现什么效果？",
+    "options": [
+      "金碧辉煌",
+      "素面朝天",
+      "青花淡雅",
+      "黑白分明"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-049",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "漆线雕的漆线土需经过反复什么才能富有韧性？",
+    "options": [
+      "浸泡",
+      "舂捶揉捻",
+      "烧制",
+      "冷冻"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-050",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "漆线雕主要用于装饰盘、瓶和什么？",
+    "options": [
+      "屏风",
+      "衣服",
+      "框",
+      "纸张"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-051",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州茉莉花茶窨制工艺的茶坯通常采用什么茶？",
+    "options": [
+      "红茶",
+      "白茶",
+      "乌龙茶",
+      "烘青绿茶"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-052",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "茉莉花茶窨制的核心原理是茶坯吸香和鲜花什么？",
+    "options": [
+      "吐香",
+      "开花",
+      "落瓣",
+      "结果"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-053",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州茉莉花茶窨制工艺源于宋、成于明、盛于什么朝代？",
+    "options": [
+      "唐朝",
+      "清朝",
+      "元朝",
+      "宋朝"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-054",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "高级茉莉花茶要求至少窨制几次？",
+    "options": [
+      "一窨",
+      "二窨",
+      "四窨",
+      "三窨"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-055",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "茉莉花茶最高可达几次窨制？",
+    "options": [
+      "五窨",
+      "六窨",
+      "七窨",
+      "九窨"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-056",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "窨制过程中，茶花拼和静置一次被称为什么？",
+    "options": [
+      "一窨",
+      "一提",
+      "一烘",
+      "一焙"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-057",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "茉莉花茶窨制最后一次用少量鲜花复窨、不再烘焙的工序叫什么？",
+    "options": [
+      "起花",
+      "提花",
+      "窨花",
+      "拼和"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-058",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "茉莉花茶窨制时，鲜花采摘一般在什么时候？",
+    "options": [
+      "清晨",
+      "深夜",
+      "午后",
+      "黎明"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-059",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州茉莉花茶窨制工艺于哪年列入国家级非遗名录？",
+    "options": [
+      "二零零六",
+      "二零一零",
+      "二零一二",
+      "二零一四"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-060",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州茉莉花茶窨制工艺的国家级传承人是谁？",
+    "options": [
+      "陈成忠",
+      "沈绍安",
+      "陈春润",
+      "叶兆辰"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-061",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "茉莉花茶窨制中，去除花渣、分离茶花的工序叫什么？",
+    "options": [
+      "提花",
+      "起花",
+      "拼和",
+      "通花"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-062",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "传统茉莉花茶窨制七道工序概括为平、抖、蹚、拜、烘、窨和什么？",
+    "options": [
+      "拼",
+      "炒",
+      "提",
+      "晒"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-063",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "茉莉花茶成品“见茶不见花”，却有茉莉香，原因是花渣在何时被去除？",
+    "options": [
+      "窨制前",
+      "采摘时",
+      "包装时",
+      "窨制后"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-064",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "茉莉花茶窨制时，选用什么样的茉莉花蕾为佳？",
+    "options": [
+      "含苞待放",
+      "完全盛开",
+      "已经凋谢",
+      "花苞干瘪"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-065",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "闽剧是用哪种方言演唱、念白的剧种？",
+    "options": [
+      "闽南方言",
+      "福州方言",
+      "客家方言",
+      "潮州方言"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-066",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "闽剧唱腔的主体被称为什么？",
+    "options": [
+      "江湖调",
+      "洋歌",
+      "逗腔",
+      "小调"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-067",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "闽剧的“逗腔”最早由谁创研？",
+    "options": [
+      "郑奕奏",
+      "陈新国",
+      "林则徐",
+      "曹学佺"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-068",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "闽剧早期行当由生、旦、丑构成，被称为什么戏？",
+    "options": [
+      "三小戏",
+      "七子班",
+      "九门数",
+      "十二角色"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-069",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "闽剧后来行当增加到七个，被称为什么？",
+    "options": [
+      "三小戏",
+      "七子班",
+      "九门数",
+      "十二角色"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-070",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "闽剧行当增加到九个，被称为什么？",
+    "options": [
+      "三小戏",
+      "七子班",
+      "九门数",
+      "十二角色"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-071",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "闽剧的唱腔统称为什么？",
+    "options": [
+      "闽腔",
+      "福腔",
+      "京腔",
+      "榕腔"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-072",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "下列哪部是闽剧代表剧目？",
+    "options": [
+      "荔枝换绛桃",
+      "白蛇传",
+      "西厢记",
+      "牡丹亭"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-073",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "闽剧“江湖调”的特点是什么？",
+    "options": [
+      "典雅婉约",
+      "高昂激越",
+      "细腻柔婉",
+      "轻快活泼"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-074",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "闽剧后台帮腔被称为什么？",
+    "options": [
+      "帮衬",
+      "伴唱",
+      "掏岭",
+      "和声"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-075",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "闽剧于哪年列入第一批国家级非遗名录？",
+    "options": [
+      "二零零四",
+      "二零零五",
+      "二零零七",
+      "二零零六"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-076",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州评话是用哪种方言说表、吟诵的曲种？",
+    "options": [
+      "福州方言",
+      "闽南方言",
+      "客家话",
+      "普通话"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-077",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州评话表演时，艺人案头特有的乐器是什么？",
+    "options": [
+      "二胡",
+      "铙钹",
+      "琵琶",
+      "古筝"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-078",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州评话的表演方式被概括为什么？",
+    "options": [
+      "只说不唱",
+      "只唱不说",
+      "韵白相间",
+      "又跳又唱"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-079",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州评话的“吟”分为序头、吟唱和什么三类？",
+    "options": [
+      "唱段",
+      "念白",
+      "帮腔",
+      "诉牌"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-080",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州评话开场时，用于压座静场、概括内容的吟唱叫什么？",
+    "options": [
+      "序头",
+      "吟唱",
+      "诉牌",
+      "尾声"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-081",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州评话艺人表演时，左手常握什么敲击铙钹？",
+    "options": [
+      "折扇",
+      "竹箸",
+      "醒木",
+      "丝帕"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-082",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州评话艺人右手拇指常套什么叩击铙钹？",
+    "options": [
+      "戒指",
+      "手套",
+      "扳指",
+      "指甲"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-083",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州评话传习所的全称中，与评话并列的另一曲种是什么？",
+    "options": [
+      "闽剧",
+      "软木画",
+      "寿山石",
+      "伬艺"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-084",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州评话于哪年列入第一批国家级非遗名录？",
+    "options": [
+      "二零零六",
+      "二零零八",
+      "二零一零",
+      "二零一四"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-085",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州油纸伞与牛角梳、脱胎漆器并称为什么？",
+    "options": [
+      "榕城三绝",
+      "福州三宝",
+      "闽都三宝",
+      "福建三宝"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-086",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州油纸伞的伞骨选用竹龄几年以上的闽竹？",
+    "options": [
+      "一年",
+      "两年",
+      "三年",
+      "五年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-087",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州油纸伞的伞面刷什么油防水？",
+    "options": [
+      "菜籽油",
+      "芝麻油",
+      "花生油",
+      "桐油"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-088",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州油纸伞的伞面用纸常含什么树皮？",
+    "options": [
+      "桑树皮",
+      "柳树皮",
+      "榕树皮",
+      "樟树皮"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-089",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "“油纸”与福州话中哪个词谐音，寓意多子多福？",
+    "options": [
+      "有钱",
+      "有子",
+      "有福",
+      "有余"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-090",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州油纸伞制作要经过多少道工序？",
+    "options": [
+      "三十道",
+      "五十道",
+      "八十余道",
+      "二十道"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-091",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州角梳最常用的原料是南方哪种动物的角？",
+    "options": [
+      "绵羊角",
+      "山羊角",
+      "牦牛角",
+      "水牛角"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-092",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州角梳选料时，绝不用什么角？",
+    "options": [
+      "杂角",
+      "水牛角",
+      "绵羊角",
+      "黄牛角"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-093",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "罗源角梳制作要经过多少道工序？",
+    "options": [
+      "十道",
+      "二十三道",
+      "五道",
+      "八道"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-094",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州角梳制作中，最关键的工序被称为什么？",
+    "options": [
+      "锯角",
+      "打磨",
+      "开齿",
+      "抛光"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-095",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "1976年福州新店出土的南宋古墓中，随葬了几把牛角梳？",
+    "options": [
+      "三把",
+      "四把",
+      "五把",
+      "六把"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-096",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州木雕以哪种雕刻为主？",
+    "options": [
+      "圆雕",
+      "线刻",
+      "印染",
+      "刺绣"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-heritage-097",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "下列哪种不是福州木雕的雕刻技法？",
+    "options": [
+      "浮雕",
+      "刺绣",
+      "透雕",
+      "薄雕"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-heritage-098",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "福州木雕创作中，打坯的第一步被称为什么？",
+    "options": [
+      "二过坯",
+      "三过坯",
+      "头过坯",
+      "四过坯"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-heritage-099",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "剪纸制作最常用的工具是什么？",
+    "options": [
+      "刻刀",
+      "毛笔",
+      "锤子",
+      "剪刀"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-heritage-100",
+    "category": "heritage",
+    "categoryLabel": "非遗",
+    "stem": "剪纸作品讲究什么构图？",
+    "options": [
+      "对称",
+      "随意",
+      "散乱",
+      "杂乱"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-001",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "佛跳墙最初由福州聚春园菜馆的郑春发创制，原名叫什么？",
+    "options": [
+      "福寿全",
+      "佛跳墙",
+      "太平燕",
+      "八宝饭"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-002",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州鱼丸的外皮主要用什么做成？",
+    "options": [
+      "猪肉",
+      "鱼肉",
+      "面粉",
+      "糯米"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-003",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州肉燕的燕皮主要用什么原料捶打而成？",
+    "options": [
+      "面粉",
+      "糯米",
+      "猪瘦肉",
+      "鱼肉"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-004",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "荔枝肉色形味似荔枝，但传统做法里并不放什么水果？",
+    "options": [
+      "猪肉",
+      "荸荠",
+      "红糟",
+      "荔枝"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-005",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "锅边糊的米片是用什么淋在锅边烫成的？",
+    "options": [
+      "米浆",
+      "面浆",
+      "豆浆",
+      "蛋液"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-006",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州捞化用的粉是哪种米粉？",
+    "options": [
+      "闽清粉",
+      "兴化粉",
+      "河粉",
+      "凉粉"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-007",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "民间传说中，光饼中间打孔是为了方便什么？",
+    "options": [
+      "好看",
+      "防裂",
+      "串绳携带",
+      "放馅"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-008",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州芋泥主要用什么芋头做成？",
+    "options": [
+      "红薯",
+      "土豆",
+      "山药",
+      "槟榔芋"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-009",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "拗九粥的主要粮食原料是什么？",
+    "options": [
+      "糯米",
+      "大米",
+      "小米",
+      "燕麦"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-010",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "海蛎饼里最主要的海鲜原料是什么？",
+    "options": [
+      "虾仁",
+      "海蛎",
+      "花蛤",
+      "鱿鱼"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-011",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州糖葱饼里形似葱丝的白色条状物主要是什么？",
+    "options": [
+      "葱丝",
+      "面丝",
+      "糖丝",
+      "粉丝"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-012",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "闽清粉干以闽清县哪个地方所产最有名？",
+    "options": [
+      "梅城",
+      "坂东",
+      "白樟",
+      "茶口"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-013",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州茉莉花茶窨制用的茶坯是哪种茶？",
+    "options": [
+      "烘青绿茶",
+      "红茶",
+      "乌龙茶",
+      "白茶"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-014",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州青橄榄吃起来先涩后有什么味道？",
+    "options": [
+      "苦",
+      "甘",
+      "酸",
+      "辣"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-015",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州金鱼从品种上说属于什么鱼？",
+    "options": [
+      "锦鲤",
+      "热带鱼",
+      "金鱼",
+      "鲶鱼"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-016",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "佛跳墙装坛后用什么封口慢煨？",
+    "options": [
+      "保鲜膜",
+      "铁盖",
+      "木塞",
+      "荷叶"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-017",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "传统福州鱼丸的馅心最常用什么肉？",
+    "options": [
+      "猪肉",
+      "牛肉",
+      "鸡肉",
+      "羊肉"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-018",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "肉燕与鸭蛋同煮时叫什么？",
+    "options": [
+      "扁肉",
+      "太平燕",
+      "肉燕汤",
+      "燕窝汤"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-019",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "荔枝肉猪肉上要剞什么花刀才会卷成荔枝形？",
+    "options": [
+      "直刀",
+      "斜刀",
+      "十字花刀",
+      "柳叶刀"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-020",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "锅边糊汤底常用什么提鲜调味？",
+    "options": [
+      "酱油",
+      "醋",
+      "辣椒",
+      "虾油"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-021",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "捞化里常见的猪内脏配菜除了猪血还有什么？",
+    "options": [
+      "猪大肠",
+      "鸡翅",
+      "鸭舌",
+      "鱼丸"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-022",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州光饼主要用什么粉做成？",
+    "options": [
+      "米粉",
+      "面粉",
+      "薯粉",
+      "玉米粉"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-023",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州芋泥里常加什么让它更香甜顺滑？",
+    "options": [
+      "辣椒",
+      "醋",
+      "猪油",
+      "酱油"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-024",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "传统甜口拗九粥主要用什么调甜？",
+    "options": [
+      "白糖",
+      "蜂蜜",
+      "冰糖",
+      "红糖"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-025",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "海蛎饼是用什么方法做熟的？",
+    "options": [
+      "油炸",
+      "清蒸",
+      "水煮",
+      "烤制"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-026",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "糖葱饼的饼皮主要用什么做成？",
+    "options": [
+      "面粉",
+      "糯米粉",
+      "米粉",
+      "薯粉"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-027",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "闽清粉干主要用什么原料做成？",
+    "options": [
+      "面粉",
+      "薯粉",
+      "大米",
+      "玉米"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-028",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州茉莉花茶窨制用的是哪种花的鲜花？",
+    "options": [
+      "玫瑰",
+      "桂花",
+      "菊花",
+      "茉莉花"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-029",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "青橄榄未成熟时是什么颜色？",
+    "options": [
+      "青色",
+      "红色",
+      "黄色",
+      "黑色"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-030",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州金鱼作为风物，主要价值是什么？",
+    "options": [
+      "食用",
+      "观赏",
+      "药用",
+      "祭祀"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-031",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "佛跳墙里最名贵的海味之一是什么？",
+    "options": [
+      "干贝",
+      "花胶",
+      "鲍鱼",
+      "蹄筋"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-032",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "传统福州鱼丸做鱼蓉常用哪种海鱼？",
+    "options": [
+      "草鱼",
+      "鲤鱼",
+      "鲫鱼",
+      "鳗鱼"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-033",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "正宗福州燕皮薄到什么程度常被形容？",
+    "options": [
+      "薄如纸",
+      "厚如饼",
+      "硬如砖",
+      "软如棉"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-034",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "荔枝肉的红色主要来自什么调料？",
+    "options": [
+      "番茄酱",
+      "红糟",
+      "辣椒",
+      "酱油"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-035",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "锅边糊在福州又叫什么？",
+    "options": [
+      "米粉汤",
+      "面片汤",
+      "鼎边糊",
+      "海鲜粥"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-036",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "捞化用的兴化米粉原产自福建哪个地方？",
+    "options": [
+      "福州",
+      "泉州",
+      "厦门",
+      "莆田"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-037",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "民间传说中，光饼与哪位明代抗倭将领有关？",
+    "options": [
+      "戚继光",
+      "郑成功",
+      "林则徐",
+      "沈葆桢"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-038",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州芋泥常在什么时候吃？",
+    "options": [
+      "早餐",
+      "宴席甜点",
+      "夜宵",
+      "下午茶"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-039",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "拗九粥在每年农历哪一天吃？",
+    "options": [
+      "正月初九",
+      "正月十九",
+      "正月廿九",
+      "正月十五"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-040",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "海蛎饼的外壳是用什么浆做成的？",
+    "options": [
+      "面粉浆",
+      "薯粉浆",
+      "豆浆",
+      "米浆"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-041",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "糖葱饼里面包的糖葱主要是什么糖熬成的？",
+    "options": [
+      "麦芽糖",
+      "白砂糖",
+      "红糖",
+      "冰糖"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-042",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "闽清粉干煮后有什么特点？",
+    "options": [
+      "易断",
+      "耐煮",
+      "发黏",
+      "变黑"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-043",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州茉莉花茶窨制后，成品茶里还留不留茉莉花？",
+    "options": [
+      "留很多",
+      "留一半",
+      "去花",
+      "留花瓣"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-044",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "佛跳墙煨制时主要加什么酒提香？",
+    "options": [
+      "白酒",
+      "啤酒",
+      "黄酒",
+      "花雕酒"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-045",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州鱼丸汤里常滴几滴什么提鲜？",
+    "options": [
+      "虾油",
+      "酱油",
+      "醋",
+      "香油"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-046",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "肉燕包好后形状像什么动物？",
+    "options": [
+      "蝴蝶",
+      "燕子",
+      "金鱼",
+      "蜜蜂"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-047",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "传统夹心荔枝肉里面常包什么增加脆爽？",
+    "options": [
+      "土豆",
+      "红薯",
+      "荸荠",
+      "山药"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-048",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "锅边糊汤底里常见的贝类是什么？",
+    "options": [
+      "生蚝",
+      "扇贝",
+      "贻贝",
+      "花蛤"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-049",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "捞化里常见的猪内脏配菜除了猪大肠还有什么？",
+    "options": [
+      "猪血",
+      "猪蹄",
+      "猪耳",
+      "猪尾"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-050",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州人常把光饼掰开夹什么吃？",
+    "options": [
+      "猪肉",
+      "鲜蛏",
+      "牛肉",
+      "鸡肉"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-051",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "做芋泥要先把芋头怎么样？",
+    "options": [
+      "生切",
+      "油炸",
+      "蒸熟",
+      "晒干"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-052",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "拗九粥里口感清脆的白色原料是什么？",
+    "options": [
+      "花生",
+      "红枣",
+      "桂圆",
+      "荸荠"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-053",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "海蛎饼馅里常加什么肉？",
+    "options": [
+      "猪肉",
+      "牛肉",
+      "鸡肉",
+      "羊肉"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-054",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "糖葱饼吃起来是什么口感？",
+    "options": [
+      "咸香",
+      "香甜",
+      "酸辣",
+      "苦涩"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-055",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "闽清粉干常配什么汤底吃？",
+    "options": [
+      "清水",
+      "甜汤",
+      "排骨汤",
+      "凉水"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-056",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州茉莉花茶冲泡后汤色偏什么颜色？",
+    "options": [
+      "红色",
+      "黑色",
+      "白色",
+      "黄绿色"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-057",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州青橄榄常怎么吃？",
+    "options": [
+      "生吃",
+      "油炸",
+      "水煮",
+      "烤制"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-058",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州人养金鱼常取什么好寓意？",
+    "options": [
+      "年年有余",
+      "金玉满堂",
+      "花开富贵",
+      "步步高升"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-059",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "佛跳墙用什么容器煨制？",
+    "options": [
+      "铁锅",
+      "砂锅",
+      "酒坛",
+      "瓷碗"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-060",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "做福州鱼丸鱼蓉时常加什么淀粉增加弹性？",
+    "options": [
+      "玉米粉",
+      "面粉",
+      "糯米粉",
+      "番薯粉"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-061",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "同利肉燕创办于清光绪哪一年？",
+    "options": [
+      "1876年",
+      "1904年",
+      "1866年",
+      "1911年"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-062",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "荔枝肉的酱汁主要是什么味道？",
+    "options": [
+      "咸鲜",
+      "酸甜",
+      "麻辣",
+      "苦香"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-063",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州人立夏吃什么祈求平安入夏？",
+    "options": [
+      "鱼丸",
+      "肉燕",
+      "锅边糊",
+      "光饼"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-064",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "捞化用的兴化米粉下锅后有什么特点？",
+    "options": [
+      "久煮不烂",
+      "越煮越硬",
+      "吸水发胀",
+      "一捞就熟"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-065",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "传统福州光饼直径大约多少？",
+    "options": [
+      "六厘米",
+      "十厘米",
+      "三厘米",
+      "十五厘米"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-066",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州芋泥常搭配什么一起吃？",
+    "options": [
+      "辣椒",
+      "白果",
+      "醋",
+      "蒜泥"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-067",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "民间传说中，拗九粥与谁救母的故事有关？",
+    "options": [
+      "孟姜女",
+      "花木兰",
+      "目连",
+      "白娘子"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-068",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "海蛎饼什么时候的海蛎最肥美？",
+    "options": [
+      "夏天",
+      "春天",
+      "秋天",
+      "冬天"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-069",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "糖葱饼里的糖葱丝是怎么做的？",
+    "options": [
+      "熬糖拉丝",
+      "炒糖",
+      "蒸糖",
+      "烤糖"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-070",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "闽清粉干制作时要经过什么晾晒步骤？",
+    "options": [
+      "油炸",
+      "晒干",
+      "冷冻",
+      "烟熏"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-071",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "佛跳墙装坛时耐火的原料放哪里？",
+    "options": [
+      "最上面",
+      "中间",
+      "最下面",
+      "坛外"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-072",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "煮福州鱼丸时水应该是什么状态？",
+    "options": [
+      "大火滚沸",
+      "冷水",
+      "温水",
+      "微沸水"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-073",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "传统打燕皮用什么木头做燕槌？",
+    "options": [
+      "荔枝木",
+      "松木",
+      "竹子",
+      "桃木"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-074",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "荔枝肉用红糟腌肉主要起什么作用？",
+    "options": [
+      "去腥",
+      "上色",
+      "提辣",
+      "增酸"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-075",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "锅边糊米浆最好选用哪种米磨成？",
+    "options": [
+      "糯米",
+      "晚米",
+      "早米",
+      "黑米"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-076",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "捞化里的主食是米粉，锅边糊里的主食是什么？",
+    "options": [
+      "米粉",
+      "面条",
+      "馒头",
+      "米片"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-077",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "民间传说中，与光饼同源、个大带甜味的饼叫什么？",
+    "options": [
+      "征东饼",
+      "芝麻饼",
+      "烧饼",
+      "月饼"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-078",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "芋泥蒸熟后要怎么做成泥？",
+    "options": [
+      "切块",
+      "捣成泥",
+      "油炸",
+      "晒干"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-079",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "传统拗九粥讲究备齐几种材料？",
+    "options": [
+      "六种",
+      "七种",
+      "八种",
+      "九种"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-080",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州海蛎饼在民间又被称为什么？",
+    "options": [
+      "油条",
+      "肉饼",
+      "虾饼",
+      "虾酥"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-081",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "糖葱饼与光饼相比，主要区别在什么？",
+    "options": [
+      "甜馅",
+      "咸味",
+      "大小",
+      "颜色"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-082",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "闽清粉干比兴化米粉有什么特点？",
+    "options": [
+      "更细",
+      "更粗",
+      "更软",
+      "更白"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-083",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州茉莉花茶窨制时有时用玉兰花做什么？",
+    "options": [
+      "提花",
+      "压花",
+      "打底",
+      "收花"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-084",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "传统佛跳墙从泡发到上桌大约要花多长时间？",
+    "options": [
+      "一天",
+      "两天",
+      "三天",
+      "一周左右"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-085",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "鱼丸与肉燕的主要区别是什么？",
+    "options": [
+      "皮不同",
+      "馅不同",
+      "汤不同",
+      "形不同"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-086",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "肉燕煮熟后燕皮呈什么状态？",
+    "options": [
+      "金黄",
+      "半透明",
+      "焦黑",
+      "雪白"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-087",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "荔枝肉炸好后要淋什么酱汁？",
+    "options": [
+      "酱油",
+      "辣椒酱",
+      "糖醋汁",
+      "蒜蓉汁"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-088",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "锅边糊米浆太稀会有什么后果？",
+    "options": [
+      "米片硬",
+      "米片厚",
+      "米片焦",
+      "挂不住"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-089",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "捞化汤底一般用什么火熬制？",
+    "options": [
+      "文火",
+      "大火",
+      "中火",
+      "冷水"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-090",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "传统福州光饼是怎么烤熟的？",
+    "options": [
+      "油炸",
+      "贴炉壁烤",
+      "蒸熟",
+      "水煮"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-091",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州芋泥成品应该是什么质地？",
+    "options": [
+      "块状",
+      "颗粒",
+      "细腻软滑",
+      "硬脆"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-092",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "传统拗九粥以什么口味为主？",
+    "options": [
+      "咸",
+      "辣",
+      "酸",
+      "甜"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-093",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "海蛎饼炸好后外表应该是什么颜色？",
+    "options": [
+      "金黄",
+      "雪白",
+      "焦黑",
+      "淡绿"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-094",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "糖葱饼吃的时候糖葱丝应该是什么状态？",
+    "options": [
+      "化掉",
+      "脆丝",
+      "软烂",
+      "焦糊"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-095",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "闽清粉干有句俗话越煮越好吃，主要因为它怎么样？",
+    "options": [
+      "耐煮",
+      "变软",
+      "吸味",
+      "变甜"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-096",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州茉莉花茶香气被形容为什么？",
+    "options": [
+      "清香",
+      "浓香",
+      "花香",
+      "人间第一香"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-food-097",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州青橄榄除了生吃，还常加工成什么？",
+    "options": [
+      "蜜饯",
+      "油炸",
+      "烤串",
+      "凉拌"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-food-098",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州金鱼体色以什么颜色最常见？",
+    "options": [
+      "红色",
+      "金黄",
+      "黑色",
+      "绿色"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-food-099",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "福州人过生日常吃什么面求平安？",
+    "options": [
+      "捞化",
+      "锅边糊",
+      "太平面",
+      "粉干"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-food-100",
+    "category": "food",
+    "categoryLabel": "美食",
+    "stem": "以下哪道是福州宴席上常作为压轴甜点上桌的？",
+    "options": [
+      "鱼丸",
+      "肉燕",
+      "荔枝肉",
+      "芋泥"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-001",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "拗九节在农历哪一天？",
+    "options": [
+      "正月初九",
+      "正月十九",
+      "正月廿九",
+      "二月初二"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-002",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "拗九节民间又被称为什么节？",
+    "options": [
+      "孝顺节",
+      "端午节",
+      "重阳节",
+      "中秋节"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-003",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "拗九节家家户户要煮什么粥？",
+    "options": [
+      "八宝粥",
+      "拗九粥",
+      "白米粥",
+      "绿豆粥"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-004",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "已出嫁的女儿在拗九节要把粥送回哪里孝敬父母？",
+    "options": [
+      "婆家",
+      "庙里",
+      "学堂",
+      "娘家"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-005",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "端午节在农历哪一天？",
+    "options": [
+      "五月初一",
+      "五月初五",
+      "五月十五",
+      "五月廿五"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-006",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州端午节，家家户户在门前悬挂什么驱邪？",
+    "options": [
+      "艾草",
+      "柳枝",
+      "桃花",
+      "菊花"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-007",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "中秋节在农历哪一天？",
+    "options": [
+      "八月初五",
+      "七月十五",
+      "九月初九",
+      "八月十五"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-008",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "元宵节在农历哪一天？",
+    "options": [
+      "正月廿九",
+      "二月初二",
+      "正月十五",
+      "三月廿三"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-009",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "妈祖诞辰在农历哪一天？",
+    "options": [
+      "三月初一",
+      "三月廿三",
+      "九月初九",
+      "五月十七"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-010",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "妈祖主要保佑什么人平安？",
+    "options": [
+      "农夫",
+      "工匠",
+      "书生",
+      "出海人"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-011",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "陈靖姑主要保佑哪类人群？",
+    "options": [
+      "老人",
+      "书生",
+      "妇女儿童",
+      "商人"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-012",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "陈靖姑诞辰在农历哪一天？",
+    "options": [
+      "正月十五",
+      "正月廿九",
+      "三月廿三",
+      "九月初九"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-013",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“厝”指的是什么？",
+    "options": [
+      "筷子",
+      "房子",
+      "儿子",
+      "鱼露"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-014",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“囝”最常指什么人？",
+    "options": [
+      "父亲",
+      "房子",
+      "筷子",
+      "儿子"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-015",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“虾油”指的是什么调味品？",
+    "options": [
+      "鱼露",
+      "酱油",
+      "香油",
+      "醋"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-016",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州游神主要集中在农历哪个月举行？",
+    "options": [
+      "腊月",
+      "二月",
+      "正月",
+      "五月"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-017",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "游神巡游时，队伍抬着什么走街串巷？",
+    "options": [
+      "花灯",
+      "神轿",
+      "龙舟",
+      "狮子"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-018",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "游神巡境主要祈求什么？",
+    "options": [
+      "丰收",
+      "发财",
+      "添丁",
+      "境土平安"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-019",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州中秋节特有的习俗是什么？",
+    "options": [
+      "摆塔",
+      "赛龙舟",
+      "放纸鹞",
+      "搓丸"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-020",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "“摆塔”是福州哪个节日的习俗？",
+    "options": [
+      "端午节",
+      "重阳节",
+      "中秋节",
+      "元宵节"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-021",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "重阳节在农历哪一天？",
+    "options": [
+      "九月初一",
+      "九月初九",
+      "九月十五",
+      "十月初九"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-022",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州重阳节登高时，人们放飞什么？",
+    "options": [
+      "孔明灯",
+      "龙灯",
+      "花灯",
+      "纸鹞"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-023",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州冬至的习俗是搓什么？",
+    "options": [
+      "搓丸",
+      "搓面",
+      "搓绳",
+      "搓草"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-024",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州清明扫墓又被称为什么？",
+    "options": [
+      "踏青",
+      "祭祖",
+      "压纸",
+      "插柳"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-025",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州普通民家祭灶在农历十二月哪一天？",
+    "options": [
+      "十二月廿三",
+      "十二月廿四",
+      "十二月廿五",
+      "十二月廿六"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-026",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州丧俗“做七”一共要做几次？",
+    "options": [
+      "三次",
+      "五次",
+      "六次",
+      "七次"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-027",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "“做七”到第几天才结束？",
+    "options": [
+      "四十九天",
+      "三十五天",
+      "二十八天",
+      "二十一天"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-028",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州婴儿满月时，亲友送什么颜色的蛋报喜？",
+    "options": [
+      "白蛋",
+      "青蛋",
+      "红蛋",
+      "黄蛋"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-029",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州人六十岁做寿被称为什么？",
+    "options": [
+      "做九",
+      "做大寿",
+      "做满月",
+      "做百日"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-030",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“箸”指的是什么餐具？",
+    "options": [
+      "碗",
+      "盘",
+      "勺子",
+      "筷子"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-031",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "拗九粥的原料中，下列哪一种是常见的？",
+    "options": [
+      "红枣",
+      "白菜",
+      "萝卜",
+      "豆腐"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-032",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "拗九粥呈黝黑色，主要因为加入了什么？",
+    "options": [
+      "酱油",
+      "墨汁",
+      "红糖",
+      "咖啡"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-033",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "年龄十九岁、二十九岁这类带九的岁数，在福州称为什么九？",
+    "options": [
+      "暗九",
+      "明九",
+      "上九",
+      "下九"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-034",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "年龄十八岁、二十七岁这类九的倍数，在福州称为什么九？",
+    "options": [
+      "明九",
+      "上九",
+      "中九",
+      "暗九"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-035",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "拗九节为逢九的人祈福，除了拗九粥还要吃什么面？",
+    "options": [
+      "太平面",
+      "阳春面",
+      "炸酱面",
+      "刀削面"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-036",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "拗九粥面上常用染红的什么排出“寿”“喜”字？",
+    "options": [
+      "芝麻",
+      "米饭",
+      "花生",
+      "青菜"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-037",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "民间传说中，目连的母亲死后在何处受苦？",
+    "options": [
+      "天上",
+      "阴间",
+      "人间",
+      "海底"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-038",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "民间传说中，目连对狱卒说他送的粥叫什么粥？",
+    "options": [
+      "拗九粥",
+      "孝顺粥",
+      "八宝粥",
+      "拗垢粥"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-039",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“拗垢”是什么意思？",
+    "options": [
+      "肮脏",
+      "香甜",
+      "洁净",
+      "苦涩"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-040",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "长乐厚福村游神在正月初十和哪一天举行？",
+    "options": [
+      "正月十五",
+      "正月十九",
+      "正月廿六",
+      "二月初二"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-041",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "游神中人钻进去扛起巡游的大型空心神像叫什么？",
+    "options": [
+      "轿子",
+      "塔骨",
+      "龙灯",
+      "狮子"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-042",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "游神队伍中，手持竹鞭引路的是谁？",
+    "options": [
+      "主神",
+      "锣鼓队",
+      "舞狮队",
+      "保长公"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-043",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "游神结束后，把神像送回庙里被称为什么？",
+    "options": [
+      "回銮安座",
+      "出巡",
+      "接驾",
+      "巡境"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-044",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "连江黄岐游神从正月十一热闹到哪一天？",
+    "options": [
+      "正月十五",
+      "正月十六",
+      "正月十七",
+      "正月廿九"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-045",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州元宵节，外家送花灯给外孙要送到几岁为止？",
+    "options": [
+      "十二岁",
+      "十六岁",
+      "十八岁",
+      "二十岁"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-046",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "元宵节“灯”与“丁”谐音，寓意什么？",
+    "options": [
+      "发财",
+      "长寿",
+      "平安",
+      "添丁"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-047",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州元宵节前的正月十一被称为什么日？",
+    "options": [
+      "上采日",
+      "上元日",
+      "化灯日",
+      "送穷日"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-048",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "元宵过后，花灯要在拗九节做什么处理？",
+    "options": [
+      "挂灯",
+      "送灯",
+      "化灯",
+      "藏灯"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-049",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "马尾元宵灯会与海峡对岸哪个地方并称“两马”？",
+    "options": [
+      "澎湖",
+      "马祖",
+      "金门",
+      "厦门"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-050",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "妈祖羽化升天在农历哪一天？",
+    "options": [
+      "三月廿三",
+      "五月十七",
+      "八月十五",
+      "九月初九"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-051",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "妈祖的祖庙在福建哪个岛上？",
+    "options": [
+      "湄洲岛",
+      "鼓浪屿",
+      "平潭岛",
+      "东山岛"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-052",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "“妈祖信俗”在哪一年被列入世界非物质文化遗产？",
+    "options": [
+      "2008年",
+      "2010年",
+      "2009年",
+      "2012年"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-053",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "陈靖姑的出生地在福州哪个区？",
+    "options": [
+      "鼓楼区",
+      "仓山区",
+      "台江区",
+      "晋安区"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-054",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "陈靖姑几岁嫁给古田人刘杞？",
+    "options": [
+      "十六岁",
+      "二十岁",
+      "廿二岁",
+      "十八岁"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-055",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "陈靖姑二十四岁脱胎祈雨时，福州正遭遇什么灾害？",
+    "options": [
+      "大旱",
+      "洪水",
+      "瘟疫",
+      "地震"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-056",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "未怀孕的已婚妇女到临水庙求子，称为什么？",
+    "options": [
+      "请灯",
+      "请香",
+      "请花",
+      "请符"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-057",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "临水夫人庇护儿童，要到几岁为止？",
+    "options": [
+      "十二岁",
+      "十六岁",
+      "十八岁",
+      "二十岁"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-058",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "“请奶过关”仪式中，道士引小孩走过纸糊的什么形状？",
+    "options": [
+      "拱桥形",
+      "塔形",
+      "船形",
+      "城门形"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-059",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“转厝”是什么意思？",
+    "options": [
+      "回家",
+      "出门",
+      "上学",
+      "做工"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-060",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“灶前”指的是家里的哪里？",
+    "options": [
+      "客厅",
+      "卧室",
+      "厨房",
+      "庭院"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-061",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“暝晡”指的是什么时候？",
+    "options": [
+      "早上",
+      "晚上",
+      "中午",
+      "半夜"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-062",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“觑”是什么意思？",
+    "options": [
+      "听",
+      "吃",
+      "走",
+      "看"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-063",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“泅”是什么意思？",
+    "options": [
+      "游泳",
+      "跑步",
+      "爬山",
+      "跳舞"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-064",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“噇”主要表示什么动作？",
+    "options": [
+      "喝",
+      "睡",
+      "吃",
+      "笑"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-065",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“蚂蚨”指的是什么昆虫？",
+    "options": [
+      "麻雀",
+      "蜻蜓",
+      "萤火虫",
+      "蝴蝶"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-066",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“蓝尾星”指的是什么昆虫？",
+    "options": [
+      "蜻蜓",
+      "蝴蝶",
+      "蜜蜂",
+      "萤火虫"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-067",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“隻隻”指的是什么鸟？",
+    "options": [
+      "麻雀",
+      "八哥",
+      "乌鸦",
+      "喜鹊"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-068",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "据民间传说，福州中秋“摆塔”源于哪位将领抗倭胜利？",
+    "options": [
+      "林则徐",
+      "郑成功",
+      "戚继光",
+      "沈葆桢"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-069",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "中秋“摆塔”时，农家娃用什么砌塔？",
+    "options": [
+      "木头",
+      "瓦片",
+      "竹子",
+      "纸张"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-070",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "中秋“摆塔”时，城里人主要摆什么人物形象？",
+    "options": [
+      "瓦塔",
+      "花灯",
+      "龙舟",
+      "泥塑像"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-071",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "拗九节最初的名称是什么？",
+    "options": [
+      "下九节",
+      "上九节",
+      "中九节",
+      "后九节"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-072",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "正月初九在福州被称为什么九？",
+    "options": [
+      "中九",
+      "下九",
+      "上九",
+      "后九"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-073",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州拗九粥的咸粥做法会加什么调味品？",
+    "options": [
+      "酱油",
+      "虾油",
+      "醋",
+      "香油"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-074",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "拗九节大扫除、清扫破烂以除晦的习俗被称为什么？",
+    "options": [
+      "迎财",
+      "祭祖",
+      "拜月",
+      "送穷"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-075",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "战坂游神每年正月十四迎哪位神出巡？",
+    "options": [
+      "陈太后",
+      "妈祖",
+      "城隍",
+      "侯王"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-076",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "游神途中，把神轿停在宴席前供奉的环节叫什么？",
+    "options": [
+      "巡境",
+      "接驾",
+      "宴",
+      "回銮"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-077",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州游神的塔骨最重可达多少斤？",
+    "options": [
+      "三四十斤",
+      "七八十斤",
+      "一百斤",
+      "十来斤"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-078",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州游神塔骨的骨架主要用什么做成？",
+    "options": [
+      "木头",
+      "铁丝",
+      "纸板",
+      "竹子"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-079",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州元宵节，外孙女一般多送什么灯？",
+    "options": [
+      "莲花灯",
+      "关刀灯",
+      "状元灯",
+      "飞机灯"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-080",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州元宵节，外孙一般多送什么灯？",
+    "options": [
+      "莲花灯",
+      "绵羊灯",
+      "关刀灯",
+      "荔枝灯"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-081",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "女儿出嫁第二年仍未添子，外家要送什么灯？",
+    "options": [
+      "孩儿坐盆灯",
+      "天官麟儿灯",
+      "橘灯",
+      "关公灯"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-082",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "女儿怀孕后，外家要送什么灯祈求平安出世？",
+    "options": [
+      "天官麟儿灯",
+      "橘灯",
+      "关公灯",
+      "孩儿坐盆灯"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-083",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "女儿第三年仍未添子，外家送橘灯，因为“橘”与哪个字谐音？",
+    "options": [
+      "急",
+      "吉",
+      "子",
+      "丁"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-084",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“平正”是什么意思？",
+    "options": [
+      "很漂亮",
+      "很正直",
+      "品质次",
+      "很平坦"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-085",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“伓”表达什么意思？",
+    "options": [
+      "肯定",
+      "否定",
+      "疑问",
+      "感叹"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-086",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“搦”是什么意思？",
+    "options": [
+      "放",
+      "吃",
+      "看",
+      "捉"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-087",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“爿”作量词，表示什么意思？",
+    "options": [
+      "片块",
+      "一群",
+      "一次",
+      "一双"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-088",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“醭”是什么意思？",
+    "options": [
+      "发亮",
+      "发热",
+      "发霉",
+      "发芽"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-089",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“依哥”指的是谁？",
+    "options": [
+      "弟弟",
+      "哥哥",
+      "爸爸",
+      "叔叔"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-090",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州话“依弟”指的是谁？",
+    "options": [
+      "哥哥",
+      "爸爸",
+      "叔叔",
+      "弟弟"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-091",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州“做七”中，头七由谁出资主持？",
+    "options": [
+      "孝男",
+      "孝女",
+      "内亲",
+      "亲友"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-092",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州“做七”中，二七被称为什么七？",
+    "options": [
+      "孝男七",
+      "亲友七",
+      "内亲七",
+      "孝女七"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-093",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州“做七”中，六七被称为什么七？",
+    "options": [
+      "孝男七",
+      "孝女七",
+      "内亲七",
+      "亲友七"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-094",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "旧时福州富人棺木要上几道漆？",
+    "options": [
+      "三道",
+      "五道",
+      "九道",
+      "七道"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-095",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州丧俗中，出殡后送葬队伍回来被称为什么？",
+    "options": [
+      "回舆",
+      "回銮",
+      "回门",
+      "回乡"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-096",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州冬至搓丸时，小孩唱童谣祈求什么？",
+    "options": [
+      "发财",
+      "长寿",
+      "添丁",
+      "丰收"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "q-folk-097",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州疍民祭灶在农历十二月哪一天？",
+    "options": [
+      "十二月廿三",
+      "十二月廿五",
+      "十二月廿四",
+      "十二月廿六"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "q-folk-098",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州中秋节又被称为什么？",
+    "options": [
+      "做年",
+      "做七",
+      "做九",
+      "做十五"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "q-folk-099",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "福州中秋夜妇女连臂出游被称为什么？",
+    "options": [
+      "走百病",
+      "赏月",
+      "拜月",
+      "游神"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "q-folk-100",
+    "category": "folk",
+    "categoryLabel": "民俗",
+    "stem": "闽都地区七月三十祭拜哪位菩萨圣诞？",
+    "options": [
+      "观音",
+      "妈祖",
+      "地藏王",
+      "城隍"
+    ],
+    "answer": 2
+  }
+]

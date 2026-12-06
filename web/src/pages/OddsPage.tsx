@@ -54,7 +54,7 @@ export default function OddsPage() {
   ];
 
   const tables = odds.length > 0 ? odds : fallbackOdds;
-  const source = odds.length > 0 ? '/api/v1/odds' : '/public/odds.json';
+  const source = odds.length > 0 ? '/api/v1/odds' : '本地内置兜底';
 
   return (
     <div className="mx-auto flex h-full w-full max-w-[1200px] flex-col overflow-y-auto">

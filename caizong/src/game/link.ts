@@ -8,6 +8,7 @@ import { UR_CARD_BY_ID } from './data';
 import { useGame } from './store';
 import type { SaveData } from './types';
 import { useOnline, flushNow, ensureSynced, hydrateServerSave } from './online';
+import { newRequestId } from './ids';
 import { dailyRewardDue, eligibleMilestones } from './linkLogic';
 
 export interface LinkReward {
@@ -238,6 +239,12 @@ function applyMainRewards(snapshot: LinkSnapshot): void {
   featureNotify(`主程序联动：${parts.join('，')}`);
 }
 
+/** session 一次返回的快照直接落地，避免进入时再打一次 /link/snapshot。 */
+export function applyLinkSnapshot(snapshot: LinkSnapshot): void {
+  useLink.getState().set({ status: 'ready', snapshot, error: null, lastSyncAt: Date.now() });
+  applyMainRewards(snapshot);
+}
+
 export async function syncMain(): Promise<LinkSnapshot | null> {
   if (useOnline.getState().status !== 'online') return null;
   const boundMain = useOnline.getState().link?.mainPlayerId;
@@ -280,7 +287,7 @@ export async function exchangeMainToCz(packageId: string): Promise<boolean> {
   if (!snapshot || !pkg) return false;
   let requestId = pendingMainRequests.get(packageId);
   if (!requestId) {
-    requestId = crypto.randomUUID();
+    requestId = newRequestId();
     pendingMainRequests.set(packageId, requestId);
   }
   useLink.getState().set({ pendingPackage: packageId });
@@ -319,7 +326,7 @@ export async function exchangeCzToMain(packageId: string): Promise<boolean> {
   }
   let requestId = pendingCzRequests.get(packageId);
   if (!requestId) {
-    requestId = crypto.randomUUID();
+    requestId = newRequestId();
     pendingCzRequests.set(packageId, requestId);
   }
   useLink.getState().set({ pendingPackage: packageId });

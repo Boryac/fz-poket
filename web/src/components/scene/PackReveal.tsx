@@ -1,23 +1,46 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RarityBadge } from '@/components/ui/RarityBadge';
-import { FoilOverlay } from '@/components/ui/FoilOverlay';
-import { RarityBurst } from '@/components/ui/RarityBurst';
-import { RARITY_FX, RARITY_ORDER, hasFoil } from '@/components/ui/rarityFx';
+import { CardHoloLayers } from '@/components/ui/CardHoloLayers';
+import { RareEffectLayer, type RareEffect } from '@/components/ui/RarityEffects';
+import {
+  RARITY_FX,
+  RARITY_ORDER,
+  RARITY_TIER,
+  effectDurationMs,
+  foilFinish,
+  hasFoil,
+} from '@/components/ui/rarityFx';
 import { CardInspect } from '@/components/scene/CardInspect';
 import { getCard } from '@/data/cards';
+import { useRevealSprings } from '@/hooks/useRevealSprings';
+import { computeFanLayout, type FanSlot } from '@/lib/packLayout';
 import * as sfx from '@/vendor/openpack/sfx';
 import { haptic } from '@/lib/haptic';
 import type { CardDef, PackInstance, Rarity } from '@/types';
 
-const TIER: Record<Rarity, number> = { N: 1, R: 2, SR: 4, SSR: 6, UR: 8 };
-
 const CARD_W = 196;
 const CARD_H = 261;
 
+interface RevealCard {
+  /** 本次揭示中的实例 id（同一卡包可重复出现同一卡面）。 */
+  id: string;
+  /** 卡牌定义 id（图鉴/检视使用）。 */
+  defId: string;
+  def: CardDef;
+  slot: number;
+}
+
 function CardFace({ def }: { def: CardDef }) {
   const fx = RARITY_FX[def.rarity];
-  const foil = hasFoil(def.rarity);
   return (
     <div
       className="relative flex h-full w-full flex-col overflow-hidden rounded-[12px] border bg-[var(--surface-0)] p-1.5"
@@ -25,36 +48,38 @@ function CardFace({ def }: { def: CardDef }) {
         borderColor: fx.accent,
         boxShadow:
           def.rarity === 'UR'
-            ? '0 0 0 1px rgba(124,92,191,.35), 0 14px 30px rgba(124,92,191,.25)'
+            ? `0 0 0 1px color-mix(in srgb, ${fx.accent} 45%, transparent), 0 14px 34px rgba(124,92,191,.32)`
             : def.rarity === 'SSR'
-              ? '0 0 0 1px rgba(201,162,39,.35), 0 14px 30px rgba(201,162,39,.2)'
+              ? `0 0 0 1px color-mix(in srgb, ${fx.accent} 45%, transparent), 0 14px 30px rgba(201,162,39,.26)`
               : undefined,
       }}
     >
-      <div className="flex items-center justify-between gap-1 px-0.5">
+      <div className="relative z-10 flex items-center justify-between gap-1 px-0.5">
         <span className="font-display truncate text-[11px] font-black">{def.name}</span>
         <RarityBadge rarity={def.rarity} />
       </div>
-      <img src={def.artUrl} alt={def.name} className="mt-1 min-h-0 w-full flex-1 rounded-[6px] object-cover" draggable={false} />
-      <div className="mt-1 line-clamp-2 px-0.5 text-[9px] leading-tight" style={{ color: 'var(--ink-500)' }}>
+      <div className="relative mt-1 min-h-0 flex-1 overflow-hidden rounded-[6px]">
+        <img src={def.artUrl} alt={def.name} className="h-full w-full object-cover" draggable={false} />
+      </div>
+      <div className="relative z-10 mt-1 line-clamp-2 px-0.5 text-[9px] leading-tight" style={{ color: 'var(--ink-500)' }}>
         {def.desc}
       </div>
-      {foil && (
-        <FoilOverlay
-          finish={fx.finish === 'none' ? 'foil' : fx.finish}
-          tilt={false}
-          intensity={def.rarity === 'UR' ? 1 : 0.75}
-          specular
-          shimmer
-        />
+      {hasFoil(def.rarity) && (
+        <CardHoloLayers rarity={def.rarity} finish={foilFinish(def.rarity)} intensity={def.rarity === 'UR' ? 1 : 0.8} />
       )}
     </div>
   );
 }
 
-function CardBack() {
+function CardBack({ rarity }: { rarity: Rarity }) {
+  const fx = RARITY_FX[rarity];
   return (
-    <div className="h-full w-full overflow-hidden rounded-[12px] border border-[var(--ink-700)]">
+    <div
+      className={`pack-card-back relative h-full w-full overflow-hidden rounded-[12px] border border-[var(--ink-700)] ${
+        fx.backGlow ? 'has-glow' : ''
+      } ${fx.backPulse !== 'none' ? `pulse-${fx.backPulse}` : ''}`}
+      style={fx.backGlow ? ({ '--back-glow': fx.backGlow } as CSSProperties) : undefined}
+    >
       <img src="/assets/cards/card-back.webp" alt="卡背" className="h-full w-full object-cover" draggable={false} />
     </div>
   );
@@ -66,128 +91,344 @@ interface Props {
 }
 
 export function PackReveal({ pack, onAllFlipped }: Props) {
-  const cards = useMemo(() => {
+  const cards = useMemo<RevealCard[]>(() => {
     if (!pack) return [];
     return pack.cardIds
-      .map((id) => ({ id, def: getCard(id) }))
-      .filter((entry): entry is { id: string; def: CardDef } => Boolean(entry.def))
+      .map((defId, slot) => ({
+        id: `${pack.id}:${slot}:${defId}`,
+        defId,
+        def: getCard(defId),
+        slot,
+      }))
+      .filter((entry): entry is { id: string; defId: string; def: CardDef; slot: number } => Boolean(entry.def))
       .sort((a, b) => RARITY_ORDER[a.def.rarity] - RARITY_ORDER[b.def.rarity]);
   }, [pack]);
 
-  const [flipped, setFlipped] = useState(0);
-  const [flipping, setFlipping] = useState<number | null>(null);
-  const [rareHit, setRareHit] = useState<Rarity | null>(null);
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
+  const [flipping, setFlipping] = useState<Set<string>>(new Set());
+  const [effects, setEffects] = useState<RareEffect[]>([]);
   const [inspect, setInspect] = useState<{ id: string; rarity: Rarity }[] | null>(null);
-  const [lastRare, setLastRare] = useState<{ id: string; rarity: Rarity } | null>(null);
-  const [spotlight, setSpotlight] = useState<{ id: string; rarity: Rarity } | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [spotlight, setSpotlight] = useState<RareEffect | null>(null);
+
+  const revealedRef = useRef(new Set<string>());
+  const flippingRef = useRef(new Set<string>());
+  const cardElsRef = useRef(new Map<string, HTMLDivElement>());
+  const cardRefCallbacks = useRef(new Map<string, (el: HTMLDivElement | null) => void>());
+  const hoveredElRef = useRef<HTMLDivElement | null>(null);
+  const pointerRef = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    moved: boolean;
+    swept: Set<string>;
+  } | null>(null);
   const completedRef = useRef(false);
-  const timers = useRef<number[]>([]);
-  // 本次包内所有 SR+ 卡（检视切换器数据源）
-  const rareCards = useMemo(
-    () => cards.filter((card) => TIER[card.def.rarity] >= 4).map((card) => ({ id: card.id, rarity: card.def.rarity })),
-    [cards],
+  const effectKeyRef = useRef(0);
+  const timersRef = useRef<number[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [stageSize, setStageSize] = useState({ w: 0, h: 0 });
+
+  const springs = useRevealSprings();
+
+  const getCardRef = useCallback(
+    (card: RevealCard) => {
+      const existing = cardRefCallbacks.current.get(card.id);
+      if (existing) return existing;
+      const callback = (el: HTMLDivElement | null) => {
+        if (el) {
+          cardElsRef.current.set(card.id, el);
+          springs.register(card.id, card.def.rarity, el);
+        } else {
+          cardElsRef.current.delete(card.id);
+          springs.register(card.id, card.def.rarity, null);
+        }
+      };
+      cardRefCallbacks.current.set(card.id, callback);
+      return callback;
+    },
+    [springs],
   );
+
+  // 舞台尺寸变化时重算扇形/网格落位。
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      setStageSize({ w: rect.width, h: rect.height });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (stageSize.w <= 0 || cards.length === 0) return;
+    const slots = computeFanLayout(stageSize.w, stageSize.h, cards.length, CARD_W, CARD_H);
+    const layout: Record<string, FanSlot> = {};
+    cards.forEach((card, index) => {
+      layout[card.id] = slots[index] ?? { x: 0, y: 0, z: 0, rz: 0, s: 0.84 };
+    });
+    springs.setLayout(layout);
+  }, [cards, springs, stageSize.h, stageSize.w]);
 
   useEffect(() => {
     document.body.classList.add('revealing');
     return () => {
       document.body.classList.remove('revealing');
-      timers.current.forEach((timer) => window.clearTimeout(timer));
+      timersRef.current.forEach((timer) => window.clearTimeout(timer));
+      timersRef.current = [];
     };
   }, []);
 
   useEffect(() => {
-    if (cards.length === 0 || flipped < cards.length || completedRef.current) return;
+    if (cards.length === 0 || revealed.size < cards.length || completedRef.current) return;
     completedRef.current = true;
     const timer = window.setTimeout(() => onAllFlipped?.(), 320);
-    timers.current.push(timer);
-  }, [flipped, cards.length, onAllFlipped]);
+    timersRef.current.push(timer);
+  }, [cards.length, onAllFlipped, revealed.size]);
 
-  const flipCard = useCallback(
-    (index: number) => {
-      if (index !== flipped || flipping !== null) return;
-      const card = cards[index];
-      if (!card) return;
-      const fx = RARITY_FX[card.def.rarity];
-      const rare = TIER[card.def.rarity] >= 4;
-      setFlipping(index);
-      sfx.cardTap(1);
-      haptic(12);
-      const flipTimer = window.setTimeout(() => {
-        setFlipped(index + 1);
-        setFlipping(null);
-        if (rare) {
-          setRareHit(card.def.rarity);
-          setLastRare({ id: card.id, rarity: card.def.rarity });
-          sfx.revealImpact(TIER[card.def.rarity]);
-          sfx.chime(TIER[card.def.rarity]);
-          sfx.sparkleDust(card.def.rarity === 'UR' ? 40 : 24);
-          haptic([18, 40, 26]);
-          const hitTimer = window.setTimeout(() => setRareHit(null), 780);
-          timers.current.push(hitTimer);
-          if (fx.spotlight) {
-            setSpotlight({ id: card.id, rarity: card.def.rarity });
-            const spotTimer = window.setTimeout(() => setSpotlight(null), 2500);
-            timers.current.push(spotTimer);
-          }
-        }
-      }, fx.flipMs);
-      timers.current.push(flipTimer);
+  const clearHover = useCallback(() => {
+    if (hoveredElRef.current) {
+      hoveredElRef.current.style.setProperty('--px', '50');
+      hoveredElRef.current.style.setProperty('--py', '50');
+      hoveredElRef.current.style.setProperty('--hyp', '0');
+    }
+    const previous = hoveredId;
+    hoveredElRef.current = null;
+    setHoveredId(null);
+    if (previous) springs.setHover(previous, null);
+  }, [hoveredId, springs]);
+
+  const updateHover = useCallback(
+    (card: RevealCard, clientX: number, clientY: number) => {
+      const el = cardElsRef.current.get(card.id);
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const hx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const hy = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+      const nx = hx * 2 - 1;
+      const ny = hy * 2 - 1;
+
+      if (hoveredElRef.current && hoveredElRef.current !== el) {
+        hoveredElRef.current.style.setProperty('--px', '50');
+        hoveredElRef.current.style.setProperty('--py', '50');
+        hoveredElRef.current.style.setProperty('--hyp', '0');
+      }
+      hoveredElRef.current = el;
+      el.style.setProperty('--px', (hx * 100).toFixed(2));
+      el.style.setProperty('--py', (hy * 100).toFixed(2));
+      el.style.setProperty('--hyp', Math.min(1, Math.hypot(nx, ny)).toFixed(3));
+      setHoveredId(card.id);
+      springs.setHover(card.id, hx, hy, revealedRef.current.has(card.id));
     },
-    [cards, flipped, flipping],
+    [springs],
   );
 
-  const flipAll = () => {
-    if (flipping !== null || flipped >= cards.length) return;
-    timers.current.forEach((timer) => window.clearTimeout(timer));
-    setFlipping(null);
-    setFlipped(cards.length);
-    sfx.chime(4);
-    haptic(20);
-  };
-
-  const remaining = cards.length - flipped;
-  const activeDef = cards[flipped]?.def;
-  const spotlightDef = spotlight ? cards.find((card) => card.id === spotlight.id)?.def : undefined;
-  const activeCenter = useCallback(() => {
-    const el = document.querySelector<HTMLElement>('.pack-flip-scene.is-active');
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  const enqueueEffect = useCallback((card: RevealCard) => {
+    const fx = RARITY_FX[card.def.rarity];
+    const el = cardElsRef.current.get(card.id);
+    const rect = el?.getBoundingClientRect();
+    const effect: RareEffect = {
+      key: ++effectKeyRef.current,
+      id: card.id,
+      def: card.def,
+      rarity: card.def.rarity,
+      at: rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null,
+    };
+    setEffects((prev) => [...prev, effect]);
+    sfx.revealImpact(RARITY_TIER[card.def.rarity]);
+    sfx.chime(fx.chord);
+    sfx.sparkleDust(fx.sparkCount);
+    haptic(RARITY_TIER[card.def.rarity] >= 6 ? [22, 46, 30] : [18, 40, 26]);
   }, []);
 
+  const finishFlip = useCallback(
+    (card: RevealCard, silent = false) => {
+      flippingRef.current.delete(card.id);
+      revealedRef.current.add(card.id);
+      setFlipping((prev) => {
+        const next = new Set(prev);
+        next.delete(card.id);
+        return next;
+      });
+      setRevealed((prev) => {
+        if (prev.has(card.id)) return prev;
+        const next = new Set(prev);
+        next.add(card.id);
+        return next;
+      });
+      if (!silent && RARITY_TIER[card.def.rarity] >= 4) enqueueEffect(card);
+    },
+    [enqueueEffect],
+  );
+
+  const flipCard = useCallback(
+    (card: RevealCard, silent = false) => {
+      if (revealedRef.current.has(card.id) || flippingRef.current.has(card.id)) return;
+      flippingRef.current.add(card.id);
+      setFlipping((prev) => new Set(prev).add(card.id));
+      sfx.cardTap(1);
+      haptic(12);
+      springs.setFlip(card.id, card.def.rarity);
+      const timer = window.setTimeout(() => finishFlip(card, silent), RARITY_FX[card.def.rarity].flipMs);
+      timersRef.current.push(timer);
+    },
+    [finishFlip, springs],
+  );
+
+  const flipAll = useCallback(() => {
+    const pending = cards.filter(
+      (card) => !revealedRef.current.has(card.id) && !flippingRef.current.has(card.id),
+    );
+    if (pending.length === 0) return;
+    const highest = pending.reduce(
+      (best, card) => (RARITY_TIER[card.def.rarity] > RARITY_TIER[best.def.rarity] ? card : best),
+      pending[0],
+    );
+    pending.forEach((card) => flippingRef.current.add(card.id));
+    setFlipping(new Set(pending.map((card) => card.id)));
+    springs.snapAll();
+    const timer = window.setTimeout(() => {
+      pending.forEach((card) => {
+        flippingRef.current.delete(card.id);
+        revealedRef.current.add(card.id);
+      });
+      setFlipping(new Set());
+      setRevealed(new Set(cards.map((card) => card.id)));
+      if (RARITY_TIER[highest.def.rarity] >= 4) enqueueEffect(highest);
+    }, 140);
+    timersRef.current.push(timer);
+  }, [cards, enqueueEffect, springs]);
+
+  // 队列队首决定当前稀有度特写；SSR brief / UR full。
+  const currentEffect = effects[0] ?? null;
+  const dismissEffect = useCallback(() => setEffects((prev) => prev.slice(1)), []);
+  useEffect(() => {
+    if (!currentEffect) {
+      setSpotlight(null);
+      return;
+    }
+    const fx = RARITY_FX[currentEffect.rarity];
+    if (fx.spotlight === 'none') {
+      setSpotlight(null);
+      return;
+    }
+    setSpotlight(currentEffect);
+    const timer = window.setTimeout(() => setSpotlight(null), fx.spotlight === 'full' ? 2600 : 1400);
+    return () => window.clearTimeout(timer);
+  }, [currentEffect]);
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    pointerRef.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+      swept: new Set(),
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const hit = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>('[data-card-id]');
+    const hitId = hit?.dataset.cardId;
+    const hitCard = hitId ? cards.find((card) => card.id === hitId) : undefined;
+    if (hitCard) updateHover(hitCard, event.clientX, event.clientY);
+    else clearHover();
+
+    const pointer = pointerRef.current;
+    if (!pointer || pointer.id !== event.pointerId) return;
+    if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 8) pointer.moved = true;
+    if (!pointer.moved || !hitId || !hitCard) return;
+    if (pointer.swept.has(hitId)) return;
+    pointer.swept.add(hitId);
+    if (!revealedRef.current.has(hitId) && !flippingRef.current.has(hitId)) flipCard(hitCard);
+  };
+
+  const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const pointer = pointerRef.current;
+    pointerRef.current = null;
+    try {
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    } catch {
+      // pointer 已释放时忽略
+    }
+    if (!pointer || pointer.id !== event.pointerId || pointer.moved) return;
+    const hit = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>('[data-card-id]');
+    const hitId = hit?.dataset.cardId;
+    const card = hitId ? cards.find((item) => item.id === hitId) : undefined;
+    if (card) flipCard(card);
+  };
+
+  const handlePointerCancel = () => {
+    pointerRef.current = null;
+    clearHover();
+  };
+
+  const handleCardKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, card: RevealCard, index: number) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      flipCard(card);
+      return;
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const next = cards[index + (event.key === 'ArrowLeft' ? -1 : 1)];
+    if (!next) return;
+    const el = cardElsRef.current.get(next.id);
+    el?.focus();
+  };
+
+  const revealedRare = useMemo(
+    () =>
+      cards
+        .filter((card) => revealed.has(card.id) && RARITY_TIER[card.def.rarity] >= 4)
+        .map((card) => ({ id: card.defId, rarity: card.def.rarity })),
+    [cards, revealed],
+  );
+  const lastRevealedRarity = revealedRare[revealedRare.length - 1]?.rarity ?? 'SR';
+  const remaining = Math.max(0, cards.length - revealed.size);
+  const shake = currentEffect ? RARITY_FX[currentEffect.rarity].stageShake : 'none';
+
   return (
-    <div className="absolute inset-0">
-      <AnimatePresence>
-        {rareHit && (
-          <motion.div
-            key={rareHit}
-            className="pointer-events-none absolute inset-0 z-[5]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <span className={`rare-flash rare-flash-${rareHit}`} />
-            <span className={`rare-rays rare-rays-${rareHit}`} />
-            <span className={`rare-stamp rare-stamp-${rareHit}`}>{rareHit}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className={`absolute inset-0 ${shake !== 'none' ? `pack-reveal-shake-${shake}` : ''}`}>
+      {currentEffect && (
+        <RareEffectLayer
+          effect={currentEffect}
+          durationMs={effectDurationMs(currentEffect.rarity)}
+          onDone={dismissEffect}
+        />
+      )}
 
       <AnimatePresence>
-        {spotlight && spotlightDef && (
+        {spotlight && (
           <motion.div
-            key={spotlight.id}
+            key={spotlight.key}
             className="pointer-events-none absolute inset-0 z-[70] flex items-center justify-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <div className="absolute inset-0" style={{ background: 'rgba(10,14,20,0.55)' }} />
+            <div
+              className="absolute inset-0"
+              style={{ background: RARITY_FX[spotlight.rarity].spotlight === 'full' ? 'rgba(10,14,20,0.68)' : 'rgba(10,14,20,0.28)' }}
+            />
             <motion.div
-              className="relative"
-              style={{ width: CARD_W * 1.6, height: CARD_H * 1.6 }}
-              initial={{ scale: 0.6, opacity: 0, y: 40 }}
+              className={`relative ${RARITY_FX[spotlight.rarity].spotlight === 'full' ? 'rare-spotlight-full' : 'rare-spotlight-brief'}`}
+              style={{
+                width: CARD_W * (RARITY_FX[spotlight.rarity].spotlight === 'full' ? 1.6 : 1.32),
+                height: CARD_H * (RARITY_FX[spotlight.rarity].spotlight === 'full' ? 1.6 : 1.32),
+              }}
+              initial={{ scale: 0.62, opacity: 0, y: 42 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 160, damping: 18 }}
             >
@@ -195,9 +436,12 @@ export function PackReveal({ pack, onAllFlipped }: Props) {
                 className="h-full w-full overflow-hidden rounded-[16px] border bg-[var(--surface-0)] p-2 shadow-[0_30px_80px_rgba(0,0,0,0.5)]"
                 style={{ borderColor: RARITY_FX[spotlight.rarity].accent }}
               >
-                <CardFace def={spotlightDef} />
+                <CardFace def={spotlight.def} />
               </div>
-              <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 font-display text-[12px] font-black tracking-[4px] text-white" style={{ background: RARITY_FX[spotlight.rarity].accent }}>
+              <span
+                className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 font-display text-[12px] font-black tracking-[4px] text-white"
+                style={{ background: RARITY_FX[spotlight.rarity].accent }}
+              >
                 {spotlight.rarity} · 限定
               </span>
             </motion.div>
@@ -205,104 +449,78 @@ export function PackReveal({ pack, onAllFlipped }: Props) {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {rareHit && RARITY_FX[rareHit].burst && (
-          <RarityBurst key={`burst-${rareHit}-${lastRare?.id}`} rarity={rareHit} at={activeCenter()} durationMs={2000} />
-        )}
-      </AnimatePresence>
-
-      <div className="absolute inset-0 select-none overflow-hidden">
+      <div
+        ref={containerRef}
+        className="absolute inset-0 select-none overflow-hidden touch-none"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+        onPointerLeave={clearHover}
+      >
         {cards.map((card, index) => {
-          const offset = index - flipped;
-          const allFlipped = flipped >= cards.length;
-          const isActive = index === flipped && flipping === null;
-          const isFlipped = index < flipped || flipping === index;
-          const pending = offset;
-          const center = (cards.length - 1) / 2;
-          const fanOffset = index - center;
-          const x = allFlipped
-            ? fanOffset * 56
-            : index === flipped
-              ? 0
-              : index < flipped
-                ? -118 + (offset + 1) * 18
-                : Math.min(pending, 5) * 9;
-          const y = allFlipped
-            ? 8 + Math.abs(fanOffset) * 10
-            : index === flipped
-              ? 0
-              : index < flipped
-                ? 18 + Math.abs(offset) * 5
-                : -Math.min(pending, 5) * 7;
-          const rotate = allFlipped
-            ? fanOffset * 5
-            : index === flipped
-              ? 0
-              : index < flipped
-                ? -8 + (offset + 1) * 2
-                : Math.min(pending, 5) * 2.6;
-          const scale = allFlipped
-            ? 0.84
-            : index === flipped
-              ? 1
-              : index < flipped
-                ? 0.79
-                : 0.94 - Math.min(pending, 5) * 0.008;
-          const zIndex = allFlipped ? index : index === flipped ? 100 : index < flipped ? 55 + index : 90 - pending;
-
+          const isRevealed = revealed.has(card.id);
+          const isFlipping = flipping.has(card.id);
+          const zIndex = isFlipping ? 120 : hoveredId === card.id ? 100 : index + 10;
           return (
-            <motion.div
+            <div
               key={card.id}
-              className="absolute left-1/2 top-1/2"
-              style={{ marginLeft: -CARD_W / 2, marginTop: -CARD_H / 2, zIndex, width: CARD_W, height: CARD_H }}
-              initial={{ y: 140, x: 0, opacity: 0, scale: 0.55, rotate: 0 }}
-              animate={{ x, y, opacity: 1, scale, rotate }}
-              transition={{ type: 'spring', stiffness: 190, damping: 20, delay: index * 0.07 }}
-              onPointerDown={() => {
-                if (isActive) flipCard(index);
+              ref={getCardRef(card)}
+              className={`absolute left-1/2 top-1/2 ${isRevealed ? 'is-revealed' : 'is-unrevealed'} ${isFlipping ? 'is-flipping' : ''}`}
+              data-card-id={card.id}
+              data-card-rarity={card.def.rarity}
+              role="button"
+              tabIndex={0}
+              aria-label={isRevealed ? `${card.def.name}，${card.def.rarity}，已翻开` : `翻开${card.def.name}`}
+              style={{
+                marginLeft: -CARD_W / 2,
+                marginTop: -CARD_H / 2,
+                width: CARD_W,
+                height: CARD_H,
+                zIndex,
               }}
-              role={isActive ? 'button' : undefined}
-              aria-label={isActive ? `翻开${card.def.name}` : undefined}
+              onKeyDown={(event) => handleCardKeyDown(event, card, index)}
+              onFocus={() => {
+                const el = cardElsRef.current.get(card.id);
+                const rect = el?.getBoundingClientRect();
+                if (rect) updateHover(card, rect.left + rect.width / 2, rect.top + rect.height / 2);
+              }}
+              onBlur={clearHover}
             >
-              <div className={`pack-flip-scene h-full w-full ${isActive ? 'is-active' : ''}`}>
-                <div className={`pack-flip-inner ${isFlipped ? 'is-flipped' : ''}`}>
+              <div className={`pack-flip-scene h-full w-full ${!isRevealed && hoveredId === card.id && RARITY_FX[card.def.rarity].hoverTremor > 0 ? 'has-tremor' : ''}`}>
+                <div className="pack-flip-inner">
                   <div className="pack-flip-face pack-flip-back">
-                    <CardBack />
+                    <CardBack rarity={card.def.rarity} />
                   </div>
                   <div className="pack-flip-face pack-flip-front">
                     <CardFace def={card.def} />
                   </div>
                 </div>
               </div>
-              {isActive && (
-                <motion.span
-                  className="absolute -bottom-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--ink-900)] px-3 py-1 text-[10px] font-bold text-white"
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                >
-                  点击翻开
-                </motion.span>
-              )}
-            </motion.div>
+            </div>
           );
         })}
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex flex-col items-center gap-1.5">
-        <span className="text-[10px] font-semibold" style={{ color: 'var(--ink-500)' }}>
-          {remaining > 0
-            ? `点击卡片翻开（${Math.min(flipped + 1, cards.length)}/${cards.length}）`
-            : `已全部翻开 · ${cards.length} 张`}
+        <span
+          className="rounded-full px-3 py-1 text-[10px] font-semibold shadow-[0_4px_14px_rgba(0,0,0,0.08)]"
+          style={{ color: 'var(--ink-500)', background: 'color-mix(in srgb, var(--surface-0) 88%, transparent)' }}
+        >
+          {remaining > 0 ? `点击任意卡背翻开（已翻 ${revealed.size}/${cards.length}）` : `已全部翻开 · ${cards.length} 张`}
         </span>
-        {rareCards.length > 0 && remaining >= 0 && (
+        {revealedRare.length > 0 && (
           <button
             type="button"
-            onClick={() => setInspect(rareCards)}
+            onClick={() => setInspect(revealedRare)}
             className="pointer-events-auto rounded-full border px-3 py-1 text-[10px] font-bold"
-            style={{ borderColor: lastRare?.rarity === 'UR' ? 'var(--violet)' : 'var(--gold)', color: lastRare?.rarity === 'UR' ? 'var(--violet)' : 'var(--gold)' }}
+            style={{
+              borderColor: lastRevealedRarity === 'UR' ? 'var(--violet)' : 'var(--gold)',
+              color: lastRevealedRarity === 'UR' ? 'var(--violet)' : 'var(--gold)',
+            }}
           >
-            检视 · {lastRare?.rarity ?? 'SR'}
-            {rareCards.length > 1 ? `（${rareCards.length}张）` : ''}
+            检视 · {lastRevealedRarity}
+            {revealedRare.length > 1 ? `（${revealedRare.length}张）` : ''}
           </button>
         )}
         {remaining > 1 && (
@@ -317,11 +535,9 @@ export function PackReveal({ pack, onAllFlipped }: Props) {
         )}
       </div>
 
-      {activeDef && (
-        <span className="sr-only" aria-live="polite">
-          下一张 {activeDef.name}
-        </span>
-      )}
+      <span className="sr-only" aria-live="polite">
+        {revealed.size > 0 ? `已翻开 ${revealed.size} / ${cards.length} 张` : '请翻开任意卡背'}
+      </span>
 
       <AnimatePresence>
         {inspect && <CardInspect cards={inspect} onClose={() => setInspect(null)} />}

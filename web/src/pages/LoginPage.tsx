@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useGameStore } from '@/store/useGameStore';
 import { IconArrowLeft, IconLock, IconUser } from '@/components/ui/Icons';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 type Tab = 'login' | 'register';
 
@@ -32,6 +33,8 @@ export default function LoginPage() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 桌面端才有的装饰区：手机上不渲染，也就不为隐藏的卡背图付流量。
+  const desktop = useMediaQuery('(min-width: 1024px)');
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -68,14 +71,28 @@ export default function LoginPage() {
       </header>
 
       <main className="mx-auto w-full max-w-[1100px] flex-1 px-5 pb-16 pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-16 lg:px-10 lg:py-10">
-        <section className="hidden lg:block">
-          <div className="text-[11px] font-bold tracking-[2.5px]" style={{ color: 'var(--ink-300)' }}>FZ POKET!</div>
-          <h2 className="font-display mt-3 text-[42px] font-black leading-tight">把福州<br />装进口袋</h2>
-          <div className="relative mt-10 h-[260px] w-full max-w-[420px] overflow-hidden rounded-[28px] bg-[var(--surface-50)]">
-            <img src="/assets/cards/card-back.webp" alt="" className="absolute left-12 top-8 h-[220px] w-[158px] -rotate-6 rounded-[14px] object-cover shadow-[0_20px_40px_rgba(20,30,50,0.18)]" />
-            <img src="/assets/cards/card-back.webp" alt="" className="absolute right-12 top-12 h-[220px] w-[158px] rotate-6 rounded-[14px] object-cover shadow-[0_20px_40px_rgba(20,30,50,0.18)]" />
-          </div>
-        </section>
+        {desktop && (
+          <section>
+            <div className="text-[11px] font-bold tracking-[2.5px]" style={{ color: 'var(--ink-300)' }}>FZ POKET!</div>
+            <h2 className="font-display mt-3 text-[42px] font-black leading-tight">把福州<br />装进口袋</h2>
+            <div className="relative mt-10 h-[260px] w-full max-w-[420px] overflow-hidden rounded-[28px] bg-[var(--surface-50)]">
+              <img
+                src="/assets/cards/card-back-thumb.webp"
+                srcSet="/assets/cards/card-back-thumb.webp 360w, /assets/cards/card-back.webp 720w"
+                sizes="158px"
+                alt=""
+                className="absolute left-12 top-8 h-[220px] w-[158px] -rotate-6 rounded-[14px] object-cover shadow-[0_20px_40px_rgba(20,30,50,0.18)]"
+              />
+              <img
+                src="/assets/cards/card-back-thumb.webp"
+                srcSet="/assets/cards/card-back-thumb.webp 360w, /assets/cards/card-back.webp 720w"
+                sizes="158px"
+                alt=""
+                className="absolute right-12 top-12 h-[220px] w-[158px] rotate-6 rounded-[14px] object-cover shadow-[0_20px_40px_rgba(20,30,50,0.18)]"
+              />
+            </div>
+          </section>
+        )}
 
         <div className="mx-auto w-full max-w-[440px] lg:mx-0">
         {account?.authenticated ? (

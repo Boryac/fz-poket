@@ -57,7 +57,7 @@ export function SceneMenu({ notify: _notify, onOpenBuild }: Props) {
           >
             <img
               className="scene-menu-img"
-              src={`assets/caizong-v1/ui/${b.sheet}${suffix}.png`}
+              src={`assets/caizong-v1/ui/${b.sheet}${suffix}.webp`}
               alt=""
               draggable={false}
             />

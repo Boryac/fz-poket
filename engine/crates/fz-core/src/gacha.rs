@@ -197,4 +197,22 @@ mod tests {
         }
         assert!(seen_ur);
     }
+
+    /// 2026-12-05 口径：UR 可开卡包直接抽出，S 包实测出现率贴合公示 1%。
+    #[test]
+    fn s_pack_ur_rate_matches_disclosed_one_percent() {
+        let mut draws = 0usize;
+        let mut ur = 0usize;
+        for i in 0..2000 {
+            let seed = seed_from_str(&format!("ur-rate-{}", i));
+            let out = draw_pack(&seed, PackType::S, true).unwrap();
+            draws += out.cards.len();
+            ur += out.cards.iter().filter(|r| **r == Rarity::Ur).count();
+        }
+        let rate = ur as f64 / draws as f64;
+        assert!(
+            rate > 0.005 && rate < 0.02,
+            "S 包 UR 出现率 {rate} 偏离公示 1%（{ur}/{draws}）"
+        );
+    }
 }

@@ -5,7 +5,7 @@ import { RarityBadge } from '@/components/ui/RarityBadge';
 import { FoilOverlay } from '@/components/ui/FoilOverlay';
 import { RARITY_FX, RARITY_ORDER, foilFinish, hasFoil } from '@/components/ui/rarityFx';
 import { IconArrowLeft } from '@/components/ui/Icons';
-import { getCard } from '@/data/cards';
+import { cardThumbUrl, getCard } from '@/data/cards';
 import { useGameStore } from '@/store/useGameStore';
 import type { Rarity } from '@/types';
 
@@ -15,10 +15,13 @@ export default function ResultPage() {
   const lastSettle = useGameStore((s) => s.lastSettle);
   const settle = useGameStore((s) => s.settle);
   const decompose = useGameStore((s) => s.decompose);
+  const storeError = useGameStore((s) => s.error);
   const [decomposing, setDecomposing] = useState<string | null>(null);
+  const [decomposed, setDecomposed] = useState<Set<string>>(() => new Set());
   const [settled, setSettled] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const dustReward = (rarity: Rarity) =>
-    rarity === 'N' ? 2 : rarity === 'R' ? 6 : rarity === 'SR' ? 20 : 0;
+    rarity === 'N' ? 2 : rarity === 'R' ? 6 : rarity === 'SR' ? 20 : rarity === 'SSR' ? 60 : 120;
 
   if (!pack) {
     return (
@@ -42,6 +45,7 @@ export default function ResultPage() {
   // 结算后：新增/重复以 settle 响应为权威（is_new 为玩家全历史首次拥有该卡面）。
   const newCardIds = new Set(lastSettle?.new_cards.map((c) => c.card_def_id) ?? []);
   const duplicateCardIds = new Set(lastSettle?.duplicates.map((c) => c.card_def_id) ?? []);
+  const duplicatesLeft = Math.max(0, (lastSettle?.duplicates.length ?? 0) - decomposed.size);
 
   // 本次开包稀有度统计条：N/R/SR/SSR/UR 各几张，最高稀有度高亮。
   const rarityCount = { N: 0, R: 0, SR: 0, SSR: 0, UR: 0 } as Record<string, number>;
@@ -52,17 +56,28 @@ export default function ResultPage() {
     if ((RARITY_ORDER[rarity] ?? 0) > (RARITY_ORDER[topRarity] ?? 0)) topRarity = rarity;
   }
 
-  const isDuplicate = (card: { cardDefId: string }) => duplicateCardIds.has(card.cardDefId);
+  const isDuplicate = (card: { cardDefId: string }) =>
+    duplicateCardIds.has(card.cardDefId) && !decomposed.has(card.cardDefId);
+
+  const duplicateDust = (cardDefId: string, rarity: Rarity) => {
+    const entry = lastSettle?.duplicates.find((item) => item.card_def_id === cardDefId);
+    return entry?.dust ?? dustReward(rarity);
+  };
 
   const handleSettle = async () => {
     await settle(pack.id);
     setSettled(true);
   };
 
-  const handleDecompose = async (cardId: string) => {
-    setDecomposing(cardId);
-    await decompose(cardId);
+  const handleDecompose = async (cardDefId: string) => {
+    setDecomposing(cardDefId);
+    const result = await decompose(cardDefId, 1);
     setDecomposing(null);
+    if (result) {
+      setDecomposed((prev) => new Set(prev).add(cardDefId));
+      setToast(`已分解 ${result.decomposed} 张重复卡，+${result.dust_earned} 尘`);
+      window.setTimeout(() => setToast(null), 2600);
+    }
   };
 
   return (
@@ -129,7 +144,16 @@ export default function ResultPage() {
                   className="relative aspect-[3/4] w-[72px] shrink-0 overflow-hidden rounded-[var(--radius-12)] border bg-[var(--surface-100)]"
                   style={{ borderColor: def.rarity === topRarity ? RARITY_FX[def.rarity].accent : undefined }}
                 >
-                  <img src={def.artUrl} alt={def.name} className="h-full w-full object-cover" draggable={false} />
+                  <img
+                    src={cardThumbUrl(def)}
+                    srcSet={`${cardThumbUrl(def)} 360w, ${def.artUrl} 720w`}
+                    sizes="72px"
+                    alt={def.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                    draggable={false}
+                  />
                   {isFoil && <FoilOverlay finish={foilFinish(def.rarity)} />}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -156,7 +180,7 @@ export default function ResultPage() {
                           opacity: decomposing === card.cardDefId ? 0.5 : 1,
                         }}
                       >
-                        {decomposing === card.cardDefId ? '分解中…' : `分解 +${dustReward(def.rarity)}尘`}
+                        {decomposing === card.cardDefId ? '分解中…' : `分解 +${duplicateDust(card.cardDefId, def.rarity)}尘`}
                       </button>
                     )}
                   </div>
@@ -166,14 +190,25 @@ export default function ResultPage() {
           })}
         </ul>
 
-        {settled && (lastSettle?.duplicates.length ?? 0) > 0 && (
+        {settled && duplicatesLeft > 0 && (
           <div className="mt-4 rounded-[var(--radius-16)] border border-[var(--gold)] bg-[var(--surface-0)] p-4">
             <div className="text-[12px] font-bold" style={{ color: 'var(--gold)' }}>
-              {lastSettle?.duplicates.length} 张重复卡待分解
+              {duplicatesLeft} 张重复卡待分解
             </div>
             <div className="mt-1 text-[11px]" style={{ color: 'var(--ink-500)' }}>
               重复卡不会自动发尘；点击卡片右侧「分解」按钮手动分解得尘
             </div>
+          </div>
+        )}
+      {(toast || storeError) && (
+          <div
+            className="mt-4 rounded-[var(--radius-12)] border p-3 text-[12px]"
+            style={{
+              borderColor: storeError ? 'var(--danger)' : 'var(--teal)',
+              color: storeError ? 'var(--danger)' : 'var(--teal)',
+            }}
+          >
+            {storeError ?? toast}
           </div>
         )}
       </main>

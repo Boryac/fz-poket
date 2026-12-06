@@ -2,12 +2,15 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useGameStore } from '@/store/useGameStore';
 import { IconDiamond } from '@/components/ui/Icons';
 import { NAV_ITEMS, isNavItemActive } from '@/components/ui/nav';
+import { avatarSrc } from '@/data/avatars';
 
 export function DesktopNav() {
   const { pathname } = useLocation();
   const dust = useGameStore((s) => s.getDust());
   const account = useGameStore((s) => s.account);
-  const initial = account?.authenticated ? account.username.slice(0, 1).toUpperCase() : '旅';
+  const displayName = account?.displayName || account?.username || '';
+  const initial = account?.authenticated ? displayName.slice(0, 1).toUpperCase() : '旅';
+  const avatar = avatarSrc(account?.avatar);
 
   return (
     <header className="hidden h-16 shrink-0 items-center gap-7 border-b border-[var(--line-200)] bg-[var(--surface-0)]/95 px-8 lg:flex xl:px-10">
@@ -59,9 +62,9 @@ export function DesktopNav() {
         <Link
           to="/play/settings"
           aria-label="我的"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--ink-900)] font-display text-[13px] font-black text-white transition-transform hover:scale-105"
+          className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[var(--ink-900)] font-display text-[13px] font-black text-white transition-transform hover:scale-105"
         >
-          {initial}
+          {avatar ? <img src={avatar} alt="" className="h-full w-full object-contain" /> : initial}
         </Link>
       </div>
     </header>

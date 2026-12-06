@@ -2,7 +2,7 @@ import type { Rarity } from '@/types';
 
 const COLORS: Record<Rarity, { bg: string; fg: string }> = {
   N: { bg: 'var(--surface-100)', fg: 'var(--ink-700)' },
-  R: { bg: 'var(--surface-100)', fg: 'var(--ink-700)' },
+  R: { bg: '#E2EAF2', fg: '#3D5369' },
   SR: { bg: 'var(--teal)', fg: '#fff' },
   SSR: { bg: 'var(--gold)', fg: 'var(--ink-900)' },
   UR: { bg: 'var(--violet)', fg: '#fff' },

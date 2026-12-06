@@ -47,6 +47,8 @@ try {
 }
 const fullStack = hasGo && hasRust && hasDist;
 const baseURL = fullStack ? 'http://localhost:8080' : 'http://localhost:5173';
+// CI 预起全栈时，Playwright 不再自行拉起服务（避免端口冲突）。
+const startServer = process.env.FZ_E2E_NO_WEBSERVER !== '1';
 
 const webServerCommand = fullStack
   ? process.env.FZ_E2E_START_ENGINE === '1'
@@ -108,14 +110,21 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
       testMatch: /scene-interactive\.spec\.ts/,
     },
+    {
+      name: 'battle',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
+      testMatch: /battle\.spec\.ts/,
+    },
   ],
 
-  webServer: {
-    command: webServerCommand,
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    cwd: repoRoot,
-    env: fullStack ? { ENGINE_URL: 'http://127.0.0.1:8090' } : {},
-  },
+  webServer: startServer
+    ? {
+        command: webServerCommand,
+        url: baseURL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+        cwd: repoRoot,
+        env: fullStack ? { ENGINE_URL: 'http://127.0.0.1:8090' } : {},
+      }
+    : undefined,
 });

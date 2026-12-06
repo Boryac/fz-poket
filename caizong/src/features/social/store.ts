@@ -2,6 +2,9 @@
 // 社交数据不进 SaveData，全部走服务端表（server/index.ts）。
 import { create } from 'zustand';
 import { apiUrl } from '../../game/apiBase';
+import { setServerWallet } from '../../game/online';
+import { useGame } from '../../game/store';
+import { POSTCARD_BY_ID } from '../../game/data';
 
 export interface FriendRow {
   id: string;
@@ -186,6 +189,47 @@ export async function sendMail(toId: string, postcardId: string, text: string): 
   } catch (err) {
     set({ error: err instanceof Error ? err.message : '寄明信片失败' });
     return false;
+  }
+}
+
+export interface ClaimMailResp {
+  ok: boolean;
+  postcardId: string;
+  already: boolean;
+  granted: 'postcard' | 'fragments' | '';
+  postcards?: string[];
+  fragments?: number;
+}
+
+/**
+ * 领取明信片：奖励由服务端在单事务内幂等发放（已拥有转 10 碎片并入账本，
+ * 未拥有收入明信片列表），前端只应用服务端返回的权威结果；
+ * 断网或服务端失败时不落任何本地奖励，只提示错误。
+ */
+export async function claimMail(mailId: number, notify: (m: string) => void): Promise<void> {
+  try {
+    const data = await api<ClaimMailResp>(`/api/postcard-mail/${mailId}/claim`, { method: 'POST' });
+    const s = useGame.getState();
+    const title = POSTCARD_BY_ID.get(data.postcardId)?.title ?? data.postcardId;
+    if (data.granted === 'postcard' && Array.isArray(data.postcards)) {
+      useGame.setState({
+        postcards: data.postcards,
+        stats: { ...s.stats, postcards: data.postcards.length },
+      });
+      notify(`收下《${title}》`);
+    } else if (data.granted === 'fragments' && typeof data.fragments === 'number') {
+      setServerWallet(undefined, data.fragments);
+      useGame.setState({ fragments: data.fragments });
+      notify(`《${title}》已有，拆成 10 碎片`);
+    } else if (data.already) {
+      notify('这封明信片已经领取过了');
+    }
+    // 明信片数量变化可能触发成就，和旧本地 transact 行为保持一致。
+    useGame.getState().checkAchievements();
+    await fetchMail();
+  } catch (err) {
+    // 断网或服务端失败：不落本地奖励，只提示。
+    notify(err instanceof Error ? err.message : '领取失败');
   }
 }
 

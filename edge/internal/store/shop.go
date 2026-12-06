@@ -52,6 +52,12 @@ func (s *Store) PurchaseItemTx(ctx context.Context, tx *sql.Tx, playerID, itemID
 	if err := s.SpendDustTx(ctx, tx, playerID, price); err != nil {
 		return err
 	}
+	if price > 0 {
+		if _, err := s.AppendLedgerTx(ctx, tx, playerID, CurrencyDust, -price,
+			"shop", "item", itemID, ""); err != nil {
+			return err
+		}
+	}
 	_, err := tx.ExecContext(ctx,
 		`INSERT INTO player_items (player_id, item_id, qty, updated_at) VALUES (?, ?, 1, ?)
 		 ON CONFLICT(player_id, item_id) DO UPDATE SET qty = qty + 1, updated_at = ?`,

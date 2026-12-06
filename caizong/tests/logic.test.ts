@@ -14,6 +14,7 @@ import {
   isFoodPack,
   localDateKey,
   mulberry32,
+  nextVisitorDelay,
   packDurationFactor,
   pickRandomTrip,
   pickVisitor,
@@ -26,6 +27,8 @@ import {
   travelDurationFactor,
   unlockURIfReady,
   visitorGift,
+  VISITOR_MAX_DELAY_MS,
+  VISITOR_MIN_DELAY_MS,
 } from '../src/game/logic';
 import type { ItemId, Journey, LootEntry } from '../src/game/types';
 
@@ -219,6 +222,34 @@ describe('访客与成就', () => {
       if (pickVisitor([], seed) === 'mouse') withoutBed++;
     }
     expect(withBed).toBeGreaterThan(withoutBed);
+  });
+
+  it('串门间隔是 2–3 天，不是几分钟', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const delay = nextVisitorDelay(seed);
+      expect(delay).toBeGreaterThanOrEqual(VISITOR_MIN_DELAY_MS);
+      expect(delay).toBeLessThanOrEqual(VISITOR_MAX_DELAY_MS);
+    }
+  });
+
+  it('单只动物到访是稀有事件（乌龟/蜗牛明显少于蜜蜂）', () => {
+    let bee = 0;
+    let turtle = 0;
+    let snail = 0;
+    for (let seed = 1; seed <= 3000; seed++) {
+      const pick = pickVisitor([], seed);
+      if (pick === 'bee') bee++;
+      if (pick === 'turtle') turtle++;
+      if (pick === 'snail') snail++;
+    }
+    expect(turtle).toBeLessThan(bee / 2);
+    expect(snail).toBeLessThan(bee / 2);
+  });
+
+  it('新档首次访客也在 2–3 天后', () => {
+    const save = createInitialSave(T0);
+    expect(save.visitorNextAt - T0).toBeGreaterThanOrEqual(VISITOR_MIN_DELAY_MS);
+    expect(save.visitorNextAt - T0).toBeLessThanOrEqual(VISITOR_MAX_DELAY_MS);
   });
 
   it('访客礼物在区间内且稳定', () => {

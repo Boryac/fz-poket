@@ -9,10 +9,10 @@
 // 可重复运行：同用户名复用已有玩家，不会重复造号。
 //
 // 用法：
-//   node scripts/seed-full-collection.mjs
-//   FZ_DB=data/test.db node scripts/seed-full-collection.mjs
-//   node scripts/seed-full-collection.mjs --account demo --password demo1234 --packs 60
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+//   node scripts/seed-full-collection.mjs --password <你的测试密码>
+//   FZ_DB=data/test.db node scripts/seed-full-collection.mjs --password <你的测试密码>
+//   node scripts/seed-full-collection.mjs --account demo --password <你的测试密码> --packs 60
+import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -27,8 +27,13 @@ function arg(name, fallback) {
   return i >= 0 ? args[i + 1] : fallback;
 }
 const ACCOUNT = arg('account', 'demo-collector');
-const PASSWORD = arg('password', 'demo1234');
+const PASSWORD = arg('password', '');
 const PACK_COUNT = Number(arg('packs', '40'));
+
+if (!PASSWORD) {
+  console.error('缺少 --password：请显式传入测试账号密码，不要使用脚本内置口令。');
+  process.exit(1);
+}
 
 // ── 卡池：与 edge/internal/api/content/cards.json 保持一致 ──
 // 全收集覆盖所有已解锁卡面（含全部稀有度），占位卡（unlocked=false）不入库。
@@ -40,9 +45,12 @@ const ALL_CARD_IDS = cardsJson
   .map((c) => c.id)
   .sort();
 const RARITY_OF = new Map(cardsJson.map((c) => [c.id, c.rarity]));
-const POIS = ['poi-sanfang', 'poi-mawei', 'poi-b-community'];
-// 与 web/src/data/pois.ts 的点位等级一致：三包型全覆盖。
-const POI_LEVEL = { 'poi-sanfang': 'S', 'poi-mawei': 'A', 'poi-b-community': 'B' };
+// 点位唯一来源：edge/internal/api/content/pois.json。
+const poisJson = JSON.parse(
+  readFileSync(resolve(REPO, 'edge/internal/api/content/pois.json'), 'utf8'),
+);
+const POIS = poisJson.map((poi) => poi.id);
+const POI_LEVEL = Object.fromEntries(poisJson.map((poi) => [poi.id, poi.level]));
 
 function sqlEscape(s) {
   return String(s).replace(/'/g, "''");
@@ -51,13 +59,17 @@ function sqlEscape(s) {
 function runSql(statements) {
   const file = resolve(REPO, '.tmp-seed-full.sql');
   writeFileSync(file, statements.join('\n'), 'utf8');
-  const r = spawnSync('sqlite3', ['-bail', DB_PATH, `.read ${file}`], { encoding: 'utf8' });
-  if (r.status !== 0) {
-    console.error(r.stdout);
-    console.error(r.stderr);
-    throw new Error(`sqlite3 failed (exit ${r.status})`);
+  try {
+    const r = spawnSync('sqlite3', ['-bail', DB_PATH, `.read ${file}`], { encoding: 'utf8' });
+    if (r.status !== 0) {
+      console.error(r.stdout);
+      console.error(r.stderr);
+      throw new Error(`sqlite3 failed (exit ${r.status})`);
+    }
+    return r.stdout;
+  } finally {
+    if (existsSync(file)) unlinkSync(file);
   }
-  return r.stdout;
 }
 
 if (!existsSync(DB_PATH)) {
@@ -239,4 +251,4 @@ stmts.push(
 
 runSql(stmts);
 console.log(`[done] 全收集 ${ALL_CARD_IDS.length} 张 · 卡包 ${PACK_COUNT} 个 · dust 已写入`);
-console.log(`[login] 用户名=${ACCOUNT} 密码=${PASSWORD}`);
+console.log(`[login] 用户名=${ACCOUNT}（密码使用 --password 传入，未输出）`);

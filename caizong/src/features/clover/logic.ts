@@ -15,17 +15,34 @@ export interface AdvancePatchResult {
 
 /**
  * 补算草圃生长。elapsedGame = (now - updatedAt) × timeScale。
- * 满仓后 amount 不再增长，但 updatedAt 仍推进（避免下次补算翻倍）。
+ *
+ * 关键：不足一个生长周期时锚点不动，否则每 4s 的 tick 会把已积累进度清零，
+ * 页面打开时永远长不出新株。生长后锚点只推进「已消耗的整周期」，余数保留。
+ * 满仓后 amount 不再增长，但锚点推进到当前时间（收取后从此刻重新计时）。
  */
 export function advancePatch(
   patch: CloverPatchState,
   now: number,
   timeScale: number,
 ): AdvancePatchResult {
-  const elapsedGame = Math.max(0, now - patch.updatedAt) * Math.max(1, timeScale);
+  const scale = Math.max(1, timeScale);
+  const anchor = Math.max(patch.updatedAt, now); // 时钟回拨时不倒退
+  if (patch.amount >= CLOVER_PATCH_MAX) {
+    return { amount: patch.amount, updatedAt: anchor };
+  }
+  const elapsedGame = Math.max(0, now - patch.updatedAt) * scale;
   const grown = Math.floor(elapsedGame / CLOVER_GROW_MS);
+  if (grown <= 0) {
+    // 不足一个周期：保留进度，锚点不动。
+    return { amount: patch.amount, updatedAt: patch.updatedAt };
+  }
   const amount = Math.min(CLOVER_PATCH_MAX, patch.amount + grown);
-  return { amount, updatedAt: now };
+  if (amount >= CLOVER_PATCH_MAX) {
+    return { amount, updatedAt: anchor };
+  }
+  // 只把已消耗的整周期换算回真实时间推进锚点，不足一周期部分留到下次。
+  const consumedReal = Math.round((grown * CLOVER_GROW_MS) / scale);
+  return { amount, updatedAt: patch.updatedAt + consumedReal };
 }
 
 /** 满仓提示条件：补算到上限即视为已满。 */

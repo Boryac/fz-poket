@@ -1,8 +1,10 @@
 # 依赖引入决策（2026-12-03）
 
+> 注：本文为初期评估快照，部分候选项最终未落地。实际安装依赖以 `web/package.json` / `package-lock.json` 为准；`@react-three/postprocessing`、`holospot`、`howler`、`lucide-react`、`vite-plugin-pwa` 未引入。
+
 用户提供 24 项开源清单，逐项评估。原则：MIT 优先、体积可控、与已定栈（React19+R3F+three+Leaflet+Zustand+localForage）不冲突、不重复。
 
-## 引入（6 项新增）
+## 引入/评估候选（2026-12-03 快照；实际以 package.json 为准）
 
 | 依赖 | 用途 | 决策 |
 | --- | --- | --- |
@@ -35,7 +37,7 @@ framer-motion（动效）、leaflet（地图）、zustand + localforage（状态
 | shadcn/ui + Radix | 设计系统是 tokens 驱动的极简自定义组件（ui/ 原语已建），引 UI 库反而冲突 |
 | Capacitor | 本期交付 Web（可服务器部署），APK 为后续 |
 | openpack（Luango） | 已 vendor 进 vendor/openpack 作学习参考（用户确认全量引入）；交互词汇表：手指画撕路径、稀有度分档、扇形选卡 |
-| card-foil | W3 接入中（2D 卡面镭射）；与 holospot 分工：card-foil=2D 卡面，holospot=3D 场景材质 |
+| card-foil | 已引入（`card-foil@^0.1.1`，2D 卡面镭射）；holospot 未引入（3D 材质评估项） |
 
 ## 版本锁定
 

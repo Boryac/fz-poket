@@ -111,7 +111,7 @@ export function VisitorSheet({ open, onClose, notify }: Props) {
           <div className="visitor-gift">
             <img
               className="visitor-gift-envelope"
-              src="assets/caizong-v1/friends/friend_gift_envelope.png"
+              src="assets/caizong-v1/friends/friend_gift_envelope.webp"
               alt=""
               loading="lazy"
               draggable={false}

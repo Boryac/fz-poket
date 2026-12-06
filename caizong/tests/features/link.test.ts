@@ -1,8 +1,8 @@
 // v1.1 主程序联动：里程碑纯逻辑与存档字段兼容。
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInitialSave } from '../../src/game/logic';
-import { FRAGMENT_DUST_RATE, normalizeSave, saveOf, useGame } from '../../src/game/store';
-import { progressScore } from '../../src/game/online';
+import { normalizeSave, saveOf, useGame } from '../../src/game/store';
+import { buyFragments, sellFragments, useOnline } from '../../src/game/online';
 import { dailyRewardDue, eligibleMilestones } from '../../src/game/linkLogic';
 
 const MILESTONES = [
@@ -41,26 +41,80 @@ describe('坊巷尘单一钱包', () => {
   });
 });
 
-describe('碎片 ↔ 坊巷尘兑换', () => {
-  it('固定汇率 1 碎片 = 10 坊巷尘，双向无手续费', () => {
-    expect(FRAGMENT_DUST_RATE).toBe(10);
+describe('碎片 ↔ 坊巷尘兑换（服务端权威）', () => {
+  const CSRF = '{{CSRF_TOKEN_EXCHANGE_TEST}}';
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    // online.ts 的 scheduleSync 依赖 window 计时器；node 环境用假 window 兜底。
+    const timers: number[] = [];
+    const fakeWindow = {
+      setTimeout: (cb: () => void) => {
+        timers.push(timers.length + 1);
+        void cb;
+        return timers.length;
+      },
+      clearTimeout: () => {},
+      addEventListener: () => {},
+      parent: null as unknown as Window,
+    };
+    fakeWindow.parent = fakeWindow as unknown as Window;
+    vi.stubGlobal('window', fakeWindow);
+    vi.stubGlobal('document', { baseURI: 'https://example.test/caizong/', addEventListener: () => {} });
+    fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/v1/fragments/exchange')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, dust: 25, fragments: 5, rate: 10, already: false }) } as unknown as Response;
+      }
+      if (url.includes('/api/save')) {
+        return { ok: true, status: 200, json: async () => ({ version: 1, dust: 0, fragments: 0 }) } as unknown as Response;
+      }
+      return { ok: true, status: 200, json: async () => ({}) } as unknown as Response;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    useOnline.setState({ status: 'online', csrfToken: CSRF, syncError: null });
+    useGame.setState({ ...normalizeSave(createInitialSave(1_700_000_000_000)), dust: 0, fragments: 0, booted: true });
   });
 
-  it('store：尘换碎片与碎片换尘，按固定汇率双向结算', () => {
-    useGame.setState({ dust: 35, fragments: 4 });
-    expect(useGame.getState().buyFragments(1)).toBe(true);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function exchangeCall() {
+    return fetchMock.mock.calls.find((call) => String(call[0]).includes('/api/v1/fragments/exchange'));
+  }
+
+  it('buyFragments 调主程序兑换接口并应用服务端余额', async () => {
+    const ok = await buyFragments(1);
+    expect(ok).toBe(true);
     expect(useGame.getState().dust).toBe(25);
     expect(useGame.getState().fragments).toBe(5);
 
-    expect(useGame.getState().sellFragments(2)).toBe(true);
-    expect(useGame.getState().dust).toBe(45);
-    expect(useGame.getState().fragments).toBe(3);
+    const call = exchangeCall();
+    expect(call).toBeDefined();
+    const init = call?.[1] as RequestInit;
+    expect(init.headers).toMatchObject({ 'X-CSRF-Token': CSRF });
+    const body = JSON.parse(String(init.body)) as { direction: string; count: number; requestId: string };
+    expect(body.direction).toBe('dust-to-fragments');
+    expect(body.count).toBe(1);
+    expect(body.requestId).toMatch(/^[A-Za-z0-9_-]{6,80}$/);
+  });
 
-    // 余额或数量不足时拒绝，余额不变。
-    expect(useGame.getState().buyFragments(5)).toBe(false);
-    expect(useGame.getState().dust).toBe(45);
-    expect(useGame.getState().sellFragments(99)).toBe(false);
-    expect(useGame.getState().dust).toBe(45);
+  it('sellFragments 反向兑换，携带服务端幂等请求号', async () => {
+    const ok = await sellFragments(1);
+    expect(ok).toBe(true);
+    const body = JSON.parse(String((exchangeCall()?.[1] as RequestInit).body)) as { direction: string };
+    expect(body.direction).toBe('fragments-to-dust');
+  });
+
+  it('服务端失败时不落本地奖励', async () => {
+    fetchMock.mockImplementationOnce(async () => {
+      throw new Error('network down');
+    });
+    const ok = await buyFragments(1);
+    expect(ok).toBe(false);
+    expect(useGame.getState().dust).toBe(0);
+    expect(useGame.getState().fragments).toBe(0);
   });
 });
 
@@ -87,11 +141,5 @@ describe('link 存档字段', () => {
     expect(out.link?.mainPlayerId).toBe('main-1');
     expect(out.link?.claimed).toEqual(['main-cards-1']);
     expect(out.link?.exchanges).toEqual(['req-1']);
-  });
-
-  it('联动领取记录计入进度分，避免云存档被旧档覆盖', () => {
-    const base = createInitialSave(1_700_000_000_000);
-    const withLink = normalizeSave({ ...base, link: { claimed: ['a', 'b', 'c'], exchanges: [] } });
-    expect(progressScore(withLink)).toBeGreaterThan(progressScore(base));
   });
 });
