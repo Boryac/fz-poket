@@ -3,7 +3,7 @@
 import { chromium } from '@playwright/test';
 import { tearPack } from './lib/seed-pack.mjs';
 
-const BASE = 'http://127.0.0.1:8080';
+const BASE = process.env.STORY_BASE ?? 'http://127.0.0.1:8080';
 const OUT = '.integration-logs/ui';
 const browser = await chromium.launch();
 
