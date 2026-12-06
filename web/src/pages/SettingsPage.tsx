@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGameStore } from '@/store/useGameStore';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { CaizongLinkCard } from '@/components/growth/CaizongLinkCard';
+import { AVATARS, avatarSrc } from '@/data/avatars';
 import {
   IconArrowRight,
   IconBag,
   IconCards,
-  IconCheck,
   IconDiamond,
   IconSettings,
   IconWallet,
@@ -18,12 +19,33 @@ export default function SettingsPage() {
   const packs = useGameStore((s) => s.packs);
   const checkins = useGameStore((s) => s.checkins);
   const dust = useGameStore((s) => s.getDust());
+  const updateProfile = useGameStore((s) => s.updateProfile);
+  const [editing, setEditing] = useState(false);
+  const [nameDraft, setNameDraft] = useState(account?.displayName || account?.username || '');
+  const [avatarDraft, setAvatarDraft] = useState(account?.avatar || '');
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const uniqueCards = useMemo(() => new Set(cards.map((card) => card.cardDefId)).size, [cards]);
   const opened = packs.filter((pack) => pack.status === 'opened').length;
   const checkinCount = checkins.filter((item) => item.result === 'success').length;
   const joined = account?.createdAt ? new Date(account.createdAt).toLocaleDateString('zh-CN') : '—';
-  const initial = account?.authenticated ? account.username.slice(0, 1).toUpperCase() : '旅';
+  const displayName = account?.displayName || account?.username || '';
+  const initial = account?.authenticated ? displayName.slice(0, 1).toUpperCase() : '旅';
+  const avatar = avatarSrc(account?.avatar);
+
+  const saveProfile = async () => {
+    setSaving(true);
+    const error = await updateProfile(nameDraft.trim(), avatarDraft);
+    setSaving(false);
+    if (error) {
+      setNotice(error);
+      return;
+    }
+    setNotice('资料已保存');
+    setEditing(false);
+    window.setTimeout(() => setNotice(null), 2400);
+  };
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
@@ -43,12 +65,16 @@ export default function SettingsPage() {
       <main className="lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:gap-8 xl:gap-10">
         <section className="rounded-[22px] border border-[var(--line-200)] bg-[var(--surface-0)] p-5 lg:sticky lg:top-24 lg:p-6">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--ink-900)] font-display text-[24px] font-black text-white">
-              {initial}
-            </div>
+            {avatar ? (
+              <img src={avatar} alt={displayName} className="h-16 w-16 shrink-0 rounded-full bg-[var(--surface-50)] object-contain" />
+            ) : (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--ink-900)] font-display text-[24px] font-black text-white">
+                {initial}
+              </div>
+            )}
             <div className="min-w-0 flex-1">
               <div className="font-display truncate text-[21px] font-black">
-                {account?.authenticated ? account.username : '未登录的旅人'}
+                {account?.authenticated ? displayName : '未登录的旅人'}
               </div>
               {account?.authenticated && (
                 <div className="mt-1 text-[11px]" style={{ color: 'var(--ink-500)' }}>
@@ -57,7 +83,17 @@ export default function SettingsPage() {
               )}
             </div>
             {account?.authenticated ? (
-              <IconCheck size={20} className="text-[var(--teal)]" />
+              <button
+                type="button"
+                onClick={() => {
+                  setNameDraft(displayName);
+                  setAvatarDraft(account.avatar || '');
+                  setEditing((value) => !value);
+                }}
+                className="shrink-0 rounded-full border border-[var(--line-200)] px-3 py-2 text-[12px] font-bold"
+              >
+                {editing ? '收起' : '编辑'}
+              </button>
             ) : (
               <Link
                 to="/play/login"
@@ -68,6 +104,51 @@ export default function SettingsPage() {
             )}
           </div>
 
+          {account?.authenticated && editing && (
+            <div className="mt-4 space-y-3 border-t border-[var(--line-200)] pt-4">
+              <label className="block">
+                <span className="text-[11px] font-bold" style={{ color: 'var(--ink-500)' }}>昵称</span>
+                <input
+                  value={nameDraft}
+                  onChange={(event) => setNameDraft(event.target.value)}
+                  maxLength={16}
+                  className="mt-1 h-10 w-full rounded-[12px] border border-[var(--line-200)] bg-[var(--surface-50)] px-3 text-[13px] font-bold outline-none focus:border-[var(--ink-900)]"
+                  placeholder="1–16 个字符"
+                />
+              </label>
+              <div>
+                <span className="text-[11px] font-bold" style={{ color: 'var(--ink-500)' }}>头像（只能选菜总的伙伴）</span>
+                <div className="mt-2 grid grid-cols-8 gap-1.5">
+                  {AVATARS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={item.name}
+                      aria-label={item.name}
+                      aria-pressed={avatarDraft === item.id}
+                      onClick={() => setAvatarDraft(item.id)}
+                      className="aspect-square rounded-full border-2 p-0.5 transition-colors"
+                      style={{ borderColor: avatarDraft === item.id ? 'var(--gold)' : 'transparent', background: 'var(--surface-50)' }}
+                    >
+                      <img src={item.src} alt="" className="h-full w-full object-contain" draggable={false} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={saving || nameDraft.trim().length === 0}
+                  onClick={() => void saveProfile()}
+                  className="rounded-full bg-[var(--ink-900)] px-4 py-2 text-[12px] font-bold text-white disabled:opacity-40"
+                >
+                  {saving ? '保存中…' : '保存资料'}
+                </button>
+                {notice && <span className="text-[11px]" style={{ color: 'var(--teal)' }}>{notice}</span>}
+              </div>
+            </div>
+          )}
+
           <div className="mt-5 grid grid-cols-4 gap-2">
             <Stat icon={<IconCards size={16} />} label="图鉴" value={`${uniqueCards}`} />
             <Stat icon={<IconBag size={16} />} label="已开包" value={`${opened}`} />
@@ -77,6 +158,7 @@ export default function SettingsPage() {
         </section>
 
         <div className="mt-4 space-y-4 lg:mt-0">
+          <CaizongLinkCard />
           <section className="rounded-[22px] border border-[var(--line-200)] bg-[var(--surface-0)] p-2">
             <Link
               to="/play/settings/preferences"

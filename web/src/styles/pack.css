@@ -26,6 +26,50 @@ body.revealing #pack-stage {
   will-change: transform;
   isolation: isolate;
 }
+
+/* 卡包 art 载入前的轻量骨架，避免空白舞台，也避免卡片提前露出。 */
+.pack-loading {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: var(--pack-w, 252px);
+  aspect-ratio: 0.69;
+  padding-bottom: 18px;
+  overflow: hidden;
+  border-radius: 18px;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(246, 246, 247, 0.94) 45%, rgba(228, 228, 231, 0.9));
+  border: 1px solid var(--line-200);
+  box-shadow: 0 24px 52px -24px rgba(20, 24, 20, 0.28);
+  color: var(--ink-500);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.pack-loading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(108deg, transparent 30%, rgba(255, 255, 255, 0.72) 48%, transparent 66%);
+  transform: translateX(-120%);
+  animation: pack-loading-sheen 1.4s ease-in-out infinite;
+}
+
+.pack-loading span {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes pack-loading-sheen {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-loading::before { animation: none; }
+}
 .pack-light {
   position: absolute;
   inset: 0;
@@ -39,6 +83,8 @@ body.revealing .pack-light {
 }
 .pack {
   display: block;
+  position: relative;
+  z-index: 0;
   width: var(--pack-w, 252px);
   height: auto;
   overflow: visible;
@@ -56,6 +102,27 @@ body.revealing .pack-light {
 }
 .pack.ready { opacity: 1; }
 .pack image { -webkit-user-drag: none; pointer-events: none; }
+
+/* 镀铝膜动态质感层：按卡包真实 alpha 剪影遮罩，不参与撕纸几何。 */
+.pack-foil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background:
+    radial-gradient(circle at var(--gx, 50%) var(--gy, 40%), rgba(255, 255, 255, 0.38), rgba(255, 248, 228, 0.1) 30%, transparent 56%),
+    repeating-linear-gradient(105deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 3px),
+    linear-gradient(118deg, transparent 20%, rgba(255, 255, 255, 0.12) 34%, rgba(255, 196, 128, 0.08) 52%, transparent 74%);
+  mix-blend-mode: soft-light;
+  -webkit-mask: var(--pack-alpha, none) center / 100% 100% no-repeat;
+  mask: var(--pack-alpha, none) center / 100% 100% no-repeat;
+}
+
+.pack-wrap.glossing .pack-foil { opacity: 0.92; }
+.pack-wrap.tearing .pack-foil,
+.pack-wrap.opening .pack-foil { opacity: 0; }
 
 .pack-glow {
   position: absolute;
@@ -258,13 +325,12 @@ body.show-tear-zone .tear-zone { opacity: 1; }
   .haul-card { animation: none; }
 }
 /* ---------- card flip / rare inspect (requirement 9) ---------- */
-.pack-flip-scene { perspective: 1200px; }
+.pack-flip-scene { perspective: 1200px; transform-style: preserve-3d; }
 .pack-flip-inner {
   position: relative;
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 0.66s cubic-bezier(0.2, 0.7, 0.2, 1);
   will-change: transform;
 }
 .pack-flip-inner.is-flipped { transform: rotateY(180deg); }
@@ -334,8 +400,7 @@ body.show-tear-zone .tear-zone { opacity: 1; }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
 }
 
-.inspect-stage { perspective: 1200px; min-height: 420px; }
-.inspect-card {
+.inspect-stage { perspective: 1200px; min-height: 420px; }.inspect-card {
   width: min(78vw, 300px);
   aspect-ratio: 501 / 695;
   transform-style: preserve-3d;
@@ -368,3 +433,25 @@ body.show-tear-zone .tear-zone { opacity: 1; }
   0%, 45% { transform: translateX(-130%); }
   70%, 100% { transform: translateX(130%); }
 }
+
+/* 稀有度命中舞台震动（PackReveal 根节点） */
+.pack-reveal-shake-md {
+  animation: pack-reveal-shake-md 300ms var(--ease-out);
+}
+.pack-reveal-shake-lg {
+  animation: pack-reveal-shake-lg 420ms var(--ease-out);
+}
+@keyframes pack-reveal-shake-md {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -4px 3px; }
+  55% { translate: 4px -2px; }
+  80% { translate: -2px 1px; }
+}
+@keyframes pack-reveal-shake-lg {
+  0%, 100% { translate: 0 0; }
+  18% { translate: -7px 5px; }
+  38% { translate: 7px -4px; }
+  60% { translate: -5px -2px; }
+  82% { translate: 3px 2px; }
+}
+

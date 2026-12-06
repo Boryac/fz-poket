@@ -16,6 +16,10 @@ func writeAware(next http.Handler) http.Handler {
 		}
 		if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
 			key := clientIP(r)
+			if rateLimitExempt(key) {
+				next.ServeHTTP(w, r)
+				return
+			}
 			ok, remaining := writeLimiter.allow(key)
 			w.Header().Set("X-RateLimit-Limit", "20")
 			w.Header().Set("X-RateLimit-Remaining", itoa(remaining))

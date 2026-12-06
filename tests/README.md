@@ -5,7 +5,7 @@ FZ Poket! 的端到端测试与跨语言契约测试。
 ## 目录
 
 - `e2e/` — Playwright E2E（真实模式 UI 全链路 + 真实模式 API 契约）
-- `unit-contract/` — 跨语言概率一致性契约测试（Node 原生 test runner）
+- `unit-contract/` — 跨语言契约测试（Node 原生 test runner）：`odds-consistency.test.ts`、`cards-consistency.test.ts`、`shop-consistency.test.ts`
 
 ## 前置条件
 
@@ -50,18 +50,21 @@ E2E 覆盖：
   （valid=true + packId）→ open → settle → collection，用 request context 直调 API。
   断言 S 包 cards 长度 3-5、settle newCards≥1、重复 settle 幂等（newCards=0）。
   服务未起时优雅 skip 并输出提示。
+- `dust-wallet.spec.ts`、`growth-module.spec.ts`：尘钱包与养成模块流程回归。
+- `scene-interactive.spec.ts`、`scene-visual.spec.ts`：菜总场景交互与横竖屏视觉回归。
 
 ### 契约测试（Node 原生 runner）
 
 ```bash
-node --test tests/unit-contract/odds-consistency.test.ts
+node --test tests/unit-contract/*.test.ts
 ```
 
-校验三处概率一致（S 82/12/5/1、A 88/9/3、B 96.2/3.8）：
+校验概率与卡池一致性（S 72/10/12/5/1、A 78/10/9/3、B 90/6/4）：
 
 - `shared/odds.json` ↔ `engine/crates/fz-core/src/lib.rs`（`PackType::weights`）
 - `shared/openapi.yaml`（`/odds` 契约键）
-- `web/src/data/cards.ts`（当前卡池覆盖 N/SR/SSR/UR）
+- `web/public/odds.json` / `edge/internal/api/content/odds.json`（两份副本与 shared 深度一致）
+- `web/src/data/cards.ts`（当前卡池覆盖 N/R/SR/SSR/UR）
 
 失败即红，CI 门禁（`.github/workflows/ci.yml` contract job）。
 

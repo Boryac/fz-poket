@@ -1,4 +1,4 @@
-// 独立存档 store：只写本模块 localStorage，不触碰主项目任何状态。
+// 存档只保存在服务端（主程序账号）：本模块不读写任何本地存档，避免玩家替换/回滚。
 import { create } from 'zustand';
 import {
   BUILD_DUST_COST,
@@ -49,14 +49,8 @@ import { collectMods } from './modifiers';
 import { runHooks, featureNotify, type FeatureApi } from './featureHooks';
 import { seasonOf, weatherOf } from './calendar';
 
-const STORAGE_KEY = 'qfxfsuk-jkpm-k3';
-
 /** 碎片 ↔ 坊巷尘固定汇率：1 碎片 = 10 坊巷尘（双向，无手续费）。 */
 export const FRAGMENT_DUST_RATE = 10;
-
-function isSaveData(v: unknown): v is SaveData {
-  return !!v && typeof v === 'object' && (v as SaveData).version === 1 && typeof (v as SaveData).shopLevel === 'number';
-}
 
 /** 旧好友 id → 新素材包 id（重键后保留见面次数/好感/口味笔记）。 */
 const FRIEND_ID_MAP: Record<string, FriendId> = {
@@ -95,6 +89,8 @@ export function normalizeSave(parsed: SaveData, now = Date.now()): SaveData {
   return {
     ...base,
     ...parsed,
+    // 线上版本没有时间加速：旧档里的 timeScale 一律归一为 1。
+    timeScale: 1,
     items: { ...base.items, ...parsed.items },
     stats: { ...base.stats, ...parsed.stats },
     garden: {
@@ -108,7 +104,11 @@ export function normalizeSave(parsed: SaveData, now = Date.now()): SaveData {
     furniture: { ...base.furniture, ...parsed.furniture },
     friends: { ...base.friends, ...remapFriendRecord(parsed.friends) },
     visitor: parsed.visitor ? { ...parsed.visitor, fed: parsed.visitor.fed ?? false } : null,
-    visitorNextAt: parsed.visitorNextAt ?? base.visitorNextAt,
+    // 旧档的 visitorNextAt 是「90–240 秒」时代的遗留值：小于 1 天的一律重排到 2–3 天后。
+    visitorNextAt:
+      parsed.visitorNextAt && parsed.visitorNextAt - now >= 24 * 60 * 60 * 1000
+        ? parsed.visitorNextAt
+        : now + nextVisitorDelay(hashSeed(`visitor-reset-${now}`)),
     mailbox: parsed.mailbox ?? [],
     achievements: parsed.achievements ?? [],
     // v0.4 扩展：旧档补默认，嵌套对象显式 merge
@@ -161,15 +161,7 @@ export function archiveOldMonth(s: SaveData, now: number): Partial<SaveData> | n
 }
 
 function loadSave(): SaveData {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as unknown;
-      if (isSaveData(parsed)) return normalizeSave(parsed);
-    }
-  } catch {
-    /* 损坏存档直接重开 */
-  }
+  // 服务端 session 会 hydrate 存档；本地永远从空档起步，不做磁盘读取。
   return createInitialSave(Date.now());
 }
 
@@ -260,10 +252,6 @@ interface GameStore extends SaveData {
   payDust: () => boolean;
   levelUp: () => boolean;
   exchangeItem: (itemId: ItemId) => boolean;
-  /** 坊巷尘 → 碎片：1 碎片 = 10 坊巷尘 */
-  buyFragments: (count?: number) => boolean;
-  /** 碎片 → 坊巷尘：1 碎片 = 10 坊巷尘 */
-  sellFragments: (count?: number) => boolean;
   checkVisitor: () => void;
   greetVisitor: () => { friendName: string; line: string; dust: number; fragments: number } | null;
   feedVisitor: (feedId: FeedId) => FeedVisitorResult | null;
@@ -279,8 +267,6 @@ interface GameStore extends SaveData {
   /** 主项目 UR 卡联动：收到卡就解锁对应隐藏地点（幂等）。 */
   unlockURCard: (cardId: string) => boolean;
   hydrateSave: (save: SaveData) => void;
-  setTimeScale: (n: number) => void;
-  resetSave: () => void;
 }
 
 const initial = loadSave();
@@ -795,21 +781,6 @@ export const useGame = create<GameStore>()((set, get) => ({
     return true;
   },
 
-  buyFragments: (count = 1) => {
-    const s = get();
-    const cost = count * FRAGMENT_DUST_RATE;
-    if (count <= 0 || s.dust < cost) return false;
-    set({ dust: s.dust - cost, fragments: s.fragments + count });
-    return true;
-  },
-
-  sellFragments: (count = 1) => {
-    const s = get();
-    if (count <= 0 || s.fragments < count) return false;
-    set({ dust: s.dust + count * FRAGMENT_DUST_RATE, fragments: s.fragments - count });
-    return true;
-  },
-
   checkVisitor: () => {
     const now = Date.now();
     const s = get();
@@ -828,11 +799,13 @@ export const useGame = create<GameStore>()((set, get) => ({
     if (now < s.visitorNextAt) return;
     const seed = hashSeed(`${now}-visitor-${s.stats.visits}`);
     const friendId = pickVisitor(s.furniture.placed, seed);
-    const visitMs = Math.max(60_000, 240_000 / Math.max(1, s.timeScale));
+    // 一趟来访停留 24 小时：低频到访也能被玩家看见，而不是几分钟就走。
+    const visitMs = 24 * 60 * 60 * 1000 / Math.max(1, s.timeScale);
     const visitor = { friendId, arrivedAt: now, leavesAt: now + visitMs, greeted: false, fed: false };
     set({
       visitor,
-      visitorNextAt: now + visitMs + nextVisitorDelay(seed) / Math.max(1, s.timeScale),
+      // 下一次到访从本次到达时刻起算 2–3 天，与停留时长无关。
+      visitorNextAt: now + nextVisitorDelay(seed) / Math.max(1, s.timeScale),
     });
     runHooks('visitorSpawn', makeFeatureApi(), { visitor });
   },
@@ -938,23 +911,9 @@ export const useGame = create<GameStore>()((set, get) => ({
   hydrateSave: (save) => {
     set({ ...normalizeSave(save), booted: true });
   },
-
-  setTimeScale: (n) => set({ timeScale: Math.max(1, n) }),
-
-  resetSave: () => {
-    const fresh = createInitialSave(Date.now());
-    set({ ...fresh, booted: true });
-  },
 }));
 
-// 任何数据变化即写入本地存档（动作函数会被 JSON 忽略）
-useGame.subscribe((s) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saveOf(s)));
-  } catch {
-    /* 存储不可用时静默失败，游戏仍可继续 */
-  }
-});
+// 存档只由 online 层推送到服务端；本地不落盘，玩家无法替换或回滚存档。
 
 // 供 UI 使用
 export function currentArriveAt(): number | null {

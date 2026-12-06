@@ -1,5 +1,5 @@
 {
-  "configVersion": "2026-12-04.1",
+  "configVersion": "2026-12-05.1",
   "prdCardCount": 63,
   "packs": {
     "S": {
@@ -8,14 +8,14 @@
       "countMax": 5,
       "weights": {
         "N": 0.72,
-        "R": 0.10,
+        "R": 0.1,
         "SR": 0.12,
         "SSR": 0.05,
         "UR": 0.01
       },
       "guaranteedRPlus": true,
       "pity10Ssr": true,
-      "note": "R 独立权重：三包卡池均含 R 卡，S 包 R 权重 0.10；UR 仅船政任务完成后 1%，未解锁时权重归入 SSR。"
+      "note": "R 独立权重：三包卡池均含 R 卡，S 包 R 权重 0.10；UR 1% 可直接开卡包抽出（2026-12-05 口径：取消船政任务门禁）。"
     },
     "A": {
       "name": "闽都匣",
@@ -23,7 +23,7 @@
       "countMax": 3,
       "weights": {
         "N": 0.78,
-        "R": 0.10,
+        "R": 0.1,
         "SR": 0.09,
         "SSR": 0.03
       },
@@ -36,7 +36,7 @@
       "countMin": 1,
       "countMax": 2,
       "weights": {
-        "N": 0.90,
+        "N": 0.9,
         "R": 0.06,
         "SR": 0.04,
         "SSR": 0,
@@ -52,13 +52,20 @@
       "N": 2,
       "R": 6,
       "SR": 20,
-      "SSR": 0,
-      "UR": 0
+      "SSR": 60,
+      "UR": 120
     },
     "dailyDecomposeLimit": 300,
     "exchangeCost": 120,
-    "monthlyExchangeLimit": 2,
-    "ssrDuplicateGoesToSet": true
+    "ssrDuplicateGoesToSet": false,
+    "fragmentsPerDuplicate": {
+      "N": 1,
+      "R": 1,
+      "SR": 2,
+      "SSR": 6,
+      "UR": 12
+    },
+    "fragmentDustRate": 10
   },
   "limits": {
     "fenceM": {

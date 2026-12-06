@@ -151,6 +151,10 @@ export const api = {
     request<unknown>('/auth/login', { method: 'POST', body: { username, password } }),
   logout: () => request<unknown>('/auth/logout', { method: 'POST' }),
   getAccount: () => request<unknown>('/account'),
+  updateProfile: (displayName: string, avatar: string) =>
+    request<unknown>('/account/profile', { method: 'PATCH', body: { displayName, avatar } }),
+  getConfig: () => request<unknown>('/config'),
+  getDust: () => request<unknown>('/dust'),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<unknown>('/auth/password', { method: 'POST', body: { currentPassword, newPassword } }),
   getPois: () => request<unknown>('/pois'),
@@ -163,6 +167,8 @@ export const api = {
     request<unknown>(`/packs/${encodeURIComponent(id)}/settle`, { method: 'POST', body }),
   dustCard: (cardId: string) =>
     request<unknown>(`/cards/${encodeURIComponent(cardId)}/dust`, { method: 'POST' }),
+  decomposeCard: (cardDefId: string, count = 1, currency: 'dust' | 'fragment' = 'dust') =>
+    request<unknown>(`/collection/${encodeURIComponent(cardDefId)}/decompose`, { method: 'POST', body: { count, currency } }),
   exchangePack: (packType: string, poiId: string) =>
     request<unknown>('/exchange', { method: 'POST', body: { pack_type: packType, poi_id: poiId } }),
   getShop: () => request<unknown>('/shop'),
@@ -175,6 +181,11 @@ export const api = {
   getGrowthConfig: () => request<GrowthConfig>('/growth/config'),
   getGrowthStatus: () => request<GrowthStatus>('/growth/status'),
   syncGrowth: () => request<GrowthSyncResult>('/growth/sync', { method: 'POST', body: {} }),
+  getBattleConfig: () => request<unknown>('/battle/config'),
+  joinBattleQueue: (body: unknown) => request<unknown>('/battle/queue', { method: 'POST', body }),
+  cancelBattleQueue: () => request<unknown>('/battle/queue', { method: 'DELETE' }),
+  submitBattleAnswer: (body: unknown) => request<unknown>('/battle/answer', { method: 'POST', body }),
+  forfeitBattle: (body: unknown) => request<unknown>('/battle/forfeit', { method: 'POST', body }),
 };
 
 export function clearCsrfToken(): void {

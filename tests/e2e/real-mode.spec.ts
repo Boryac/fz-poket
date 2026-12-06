@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 /**
  * Real-mode API contract (openapi.yaml /api/v1).
@@ -15,7 +16,13 @@ import { test, expect } from '@playwright/test';
 const BASE = process.env.FZ_E2E_BASE_URL ?? 'http://localhost:8080';
 const ENGINE_URL = process.env.FZ_E2E_ENGINE_URL ?? 'http://127.0.0.1:8090';
 
-const POI_SANFANG = { lat: 26.0853, lng: 119.2964, radiusM: 150 };
+// POI 数据唯一来源：edge/internal/api/content/pois.json（GCJ-02）。
+const POI_DATA = JSON.parse(
+  readFileSync(new URL('../../edge/internal/api/content/pois.json', import.meta.url), 'utf8'),
+) as { id: string; lat: number; lng: number; radiusM: number }[];
+const sanfang = POI_DATA.find((poi) => poi.id === 'poi-sanfang');
+if (!sanfang) throw new Error('poi-sanfang missing from pois.json');
+const POI_SANFANG = { lat: sanfang.lat, lng: sanfang.lng, radiusM: sanfang.radiusM };
 
 /** Samples inside the fence, 1s apart, sized to the server-selected target. */
 function fencedSamples(centerLat: number, centerLng: number, seconds: number) {

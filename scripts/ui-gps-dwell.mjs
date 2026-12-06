@@ -1,11 +1,12 @@
 // ui-gps-dwell.mjs — 真实定位 → 围栏停留 → 自动发卡回归（需 edge :8080）。
 import { chromium } from '@playwright/test';
+import { POI_CENTER } from './lib/seed-pack.mjs';
 
 const BASE = process.env.UI_BASE ?? 'http://127.0.0.1:8080';
 const OUT = '.integration-logs/ui';
 
 // POI coordinates are GCJ-02; browser geolocation expects WGS-84.
-const GCJ_POI = { lat: 26.0853, lng: 119.2964 };
+const GCJ_POI = POI_CENTER;
 
 function gcjToWgs(point) {
   const PI = Math.PI;

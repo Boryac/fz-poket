@@ -197,6 +197,62 @@ paths:
           schema: { type: string }
       responses:
         '200': { description: 分解结果 }
+  /collection/{id}/decompose:
+    post:
+      summary: 按卡牌定义分解重复副本（尘或碎片）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                count: { type: integer, minimum: 1 }
+                currency: { type: string, enum: [dust, fragment], default: dust }
+      responses:
+        '200':
+          description: 分解结果（currency/decomposed/dust_earned/fragments_earned/fragments_balance）
+        '409': { description: 今日上限 / 最后一张 / 已分解 }
+  /fragments/exchange:
+    post:
+      summary: 幂等的碎片↔坊巷尘兑换（1 碎片 = 10 尘）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [direction, count, requestId]
+              properties:
+                direction:
+                  type: string
+                  enum: [dust-to-fragments, fragments-to-dust]
+                count: { type: integer, minimum: 1 }
+                requestId: { type: string, description: 幂等请求号 }
+      responses:
+        '200': { description: 兑换成功，返回权威 dust/fragments 余额 }
+        '409': { description: 余额不足 }
+  /economy/summary:
+    get:
+      summary: 主副玩法共享经济总览（卡片/尘/碎片/菜总/对战 + 最近流水）
+      responses:
+        '200': { description: 总览 }
+  /economy/ledger:
+    get:
+      summary: 经济流水（可按 currency 过滤）
+      parameters:
+        - name: currency
+          in: query
+          schema: { type: string, enum: [dust, fragment] }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        '200': { description: 流水列表 }
   /exchange:
     post:
       summary: 120 尘兑换 SR
@@ -281,6 +337,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OddsConfig'
+  /battle/config:
+    get:
+      summary: 对战规则（角色/赌注表/分差档位/计时）
+      responses:
+        '200': { description: 对战配置 }
+  /battle/events:
+    get:
+      summary: 对战 SSE 事件流（snapshot/queue/matched/state/matchEnd/error）
+      responses:
+        '200':
+          description: text/event-stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+  /battle/queue:
+    post:
+      summary: 进入单人随机匹配队列
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                characterId: { type: string }
+                stake:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      cardDefId: { type: string }
+                      copies: { type: integer }
+      responses:
+        '200': { description: 已入队或已配对 }
+    delete:
+      summary: 取消匹配
+      responses:
+        '200': { description: 已取消 }
+  /battle/answer:
+    post:
+      summary: 提交当前题答案
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                matchId: { type: string }
+                round: { type: integer }
+                questionId: { type: string }
+                option: { type: integer, minimum: 0, maximum: 3 }
+      responses:
+        '200': { description: 已记录 }
+  /battle/forfeit:
+    post:
+      summary: 认输（0 题时按取消退注）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                matchId: { type: string }
+      responses:
+        '200': { description: 已结算 }
 components:
   schemas:
     OddsConfig:

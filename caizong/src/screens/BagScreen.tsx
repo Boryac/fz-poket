@@ -1,6 +1,7 @@
 import { COMMON_CARDS, ITEMS, ITEM_ORDER, shopLevelDef } from '../game/data';
 import { nextBuildNeed } from '../game/logic';
 import { useGame, FRAGMENT_DUST_RATE } from '../game/store';
+import { buyFragments, sellFragments } from '../game/online';
 import { InfoTip } from '../components/InfoTip';
 import { Slot } from '../components/Slot';
 import { FoodIcon, MapIcon, SealIcon, TeacupIcon, UmbrellaIcon, CloverIcon } from '../components/Icons';
@@ -28,8 +29,6 @@ export function BagScreen({ notify, onOpenBuild }: Props) {
   const shopLevel = useGame((s) => s.shopLevel);
   const build = useGame((s) => s.build);
   const exchangeItem = useGame((s) => s.exchangeItem);
-  const buyFragments = useGame((s) => s.buyFragments);
-  const sellFragments = useGame((s) => s.sellFragments);
   const feedCard = useGame((s) => s.feedCard);
 
   const shop = shopLevelDef(shopLevel);
@@ -62,8 +61,12 @@ export function BagScreen({ notify, onOpenBuild }: Props) {
             className="btn small"
             disabled={dust < FRAGMENT_DUST_RATE}
             onClick={() => {
-              if (buyFragments(1)) notify(`用 ${FRAGMENT_DUST_RATE} 坊巷尘换到 1 碎片`);
-              else notify('坊巷尘不够');
+              void buyFragments(1).then(
+                (ok) =>
+                  ok
+                    ? notify(`用 ${FRAGMENT_DUST_RATE} 坊巷尘换到 1 碎片`)
+                    : notify('坊巷尘不够'),
+              );
             }}
           >
             {FRAGMENT_DUST_RATE} 坊巷尘 → 1 碎片
@@ -72,8 +75,12 @@ export function BagScreen({ notify, onOpenBuild }: Props) {
             className="btn small"
             disabled={fragments < 1}
             onClick={() => {
-              if (sellFragments(1)) notify(`用 1 碎片换到 ${FRAGMENT_DUST_RATE} 坊巷尘`);
-              else notify('碎片不够');
+              void sellFragments(1).then(
+                (ok) =>
+                  ok
+                    ? notify(`用 1 碎片换到 ${FRAGMENT_DUST_RATE} 坊巷尘`)
+                    : notify('碎片不够'),
+              );
             }}
           >
             1 碎片 → {FRAGMENT_DUST_RATE} 坊巷尘

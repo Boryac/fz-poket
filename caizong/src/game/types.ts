@@ -1,4 +1,4 @@
-// 菜总出门 —— 独立版块的领域类型。localStorage 只做本地缓存，联网时同步到本模块服务端。
+// 菜总出门 —— 独立版块的领域类型。存档只保存在服务端，客户端不落本地存档。
 
 export type Rarity = 'N' | 'R' | 'SR' | 'SSR' | 'UR';
 export type Season = '春' | '夏' | '秋' | '冬';
@@ -71,6 +71,12 @@ export interface DestinationDef {
   urCardId?: string;
   /** 归入哪个区县（月报与集章用） */
   regionId?: string;
+  /** UR 特殊事件奖励额度（可调，写入 docs/caizong-expansion/ur-bridge.md） */
+  rewardDust?: number;
+  rewardFragments?: number;
+  /** 特殊明信片集齐后的重复奖励额度（无明信片的事件直接使用基础额度） */
+  repeatDust?: number;
+  repeatFragments?: number;
 }
 
 /** 主项目 UR 卡与菜总隐藏地点的联动目录。后续新增 UR 卡只需在这里补一行。 */
@@ -233,6 +239,8 @@ export interface FriendDef {
   sprite: string;
   /** 串门时的待机动画（11 帧 WebP）；无则由 sprite 兜底 */
   idle?: string;
+  /** 随机到访的基础权重（越低越稀有）；默认 1 */
+  visitWeight?: number;
   /** 喜欢待在家里的哪件家具附近 */
   likes: FurnitureId[];
   /** 最爱吃的东西：招待它时回礼翻倍 */
@@ -349,6 +357,10 @@ export interface SaveData {
   mood?: { value: number; updatedAt: number };
   /** 明信片墙：3 格，已拥有明信片 id */
   wall?: (string | null)[];
+  /** 墙满心情奖励已发放的墙签名（清缓存不重复发放；由 migrateHomeMarkers 迁移） */
+  wallFullGranted?: string;
+  /** 心情变化日志（最近 5 条，随存档持久化；由 migrateHomeMarkers 迁移） */
+  moodLog?: Array<{ label: string; delta: number; at: number }>;
   /** 当前店铺订单（同一时间最多一单） */
   order?: VisitorOrder | null;
   /** 集章护照：区县 id -> 首次到达与次数 */

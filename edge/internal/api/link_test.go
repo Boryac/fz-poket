@@ -69,7 +69,7 @@ func seedCZSave(t *testing.T, h *Handler, playerID string, save map[string]any) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.store.PutCZSave(context.Background(), playerID, raw); err != nil {
+	if _, _, _, err := h.store.CZSavePutMerged(context.Background(), playerID, raw, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 }

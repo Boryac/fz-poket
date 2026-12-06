@@ -163,3 +163,102 @@ func (c *Client) Checkin(req CheckinRequest) (*CheckinResponse, error) {
 	}
 	return &out, nil
 }
+
+// BattleCharacter is one selectable battle character and its question-bank bias.
+type BattleCharacter struct {
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Category      string `json:"category"`
+	CategoryLabel string `json:"category_label"`
+}
+
+// BattleStakeRule describes how many copies of a rarity form one stake.
+type BattleStakeRule struct {
+	Rarity string `json:"rarity"`
+	Copies int    `json:"copies"`
+	Draws  int    `json:"draws"`
+}
+
+// BattleGapTier maps a score gap range to a reward rarity.
+type BattleGapTier struct {
+	MinGap int    `json:"min_gap"`
+	MaxGap int    `json:"max_gap"`
+	Rarity string `json:"rarity"`
+}
+
+// BattleConfig is the engine-owned rule table.
+type BattleConfig struct {
+	ConfigVersion      string            `json:"config_version"`
+	Characters         []BattleCharacter `json:"characters"`
+	StakeRules         []BattleStakeRule `json:"stake_rules"`
+	GapTiers           []BattleGapTier   `json:"gap_tiers"`
+	QuestionSeconds    int               `json:"question_seconds"`
+	QuestionsPerPlayer int               `json:"questions_per_player"`
+	MaxRounds          int               `json:"max_rounds"`
+	PreferredPercent   int               `json:"preferred_percent"`
+	RevealMS           int               `json:"reveal_ms"`
+	RoundBreakMS       int               `json:"round_break_ms"`
+	MatchStartMS       int               `json:"match_start_ms"`
+}
+
+// BattleReward is the engine's settlement rule result.
+type BattleReward struct {
+	Rarity string `json:"rarity"`
+	Draws  int    `json:"draws"`
+}
+
+// BattleConfig fetches the engine-owned battle rule table.
+func (c *Client) BattleConfig() (*BattleConfig, error) {
+	resp, err := c.http.Get(c.baseURL + "/battle/config")
+	if err != nil {
+		return nil, fmt.Errorf("engine: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("engine status %d: %s", resp.StatusCode, string(raw))
+	}
+	var out BattleConfig
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// BattleStake validates a wager rarity and returns its copies/units/draws.
+func (c *Client) BattleStake(rarity string) (*BattleStakeRule, error) {
+	body, _ := json.Marshal(map[string]string{"rarity": rarity})
+	resp, err := c.http.Post(c.baseURL+"/battle/stake", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("engine: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("engine status %d: %s", resp.StatusCode, string(raw))
+	}
+	var out BattleStakeRule
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// BattleReward resolves reward rarity/draw count from stake rarity and score gap.
+func (c *Client) BattleReward(stakeRarity string, scoreGap int) (*BattleReward, error) {
+	body, _ := json.Marshal(map[string]any{"stake_rarity": stakeRarity, "score_gap": scoreGap})
+	resp, err := c.http.Post(c.baseURL+"/battle/reward", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("engine: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("engine status %d: %s", resp.StatusCode, string(raw))
+	}
+	var out BattleReward
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

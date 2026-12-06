@@ -13,7 +13,7 @@
   },
   "assets": {
     "glb": {
-      "dir": "web/public/assets3d",
+      "dir": "assets3d",
       "pattern": "**/*.glb",
       "singleFile_kb": 300,
       "total_mb": 1,
@@ -22,7 +22,8 @@
     "webp": {
       "dir": "web/public/assets",
       "pattern": "**/*.webp",
-      "singleImage_kb": 150,
+      "mainImage_kb": 320,
+      "thumbImage_kb": 80,
       "check": "scripts/perf/asset-budget.mjs"
     }
   },

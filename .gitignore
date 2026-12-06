@@ -27,8 +27,13 @@ test-results/
 fz-poket-assets/
 fz-poket-postcard-assets/
 FZ Poket 菜总素材包 v1/
-vendor/openpack/
+vendor/
 *.ttf
 *.blend1
 fzd.exe
 .tmp-seed-full.sql
+
+# 审计交付物与本地构建二进制：不纳入 Git 仓库
+PROJECT_AUDIT_REPORT.md
+PROJECT_CLEAN_RELEASE.zip
+edge/zzst2-root.exe

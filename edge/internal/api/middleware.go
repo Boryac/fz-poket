@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -51,12 +52,32 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
+// rateLimitExempt reports whether ip is exempt from rate limiting.
+// FZ_RATE_WHITELIST is a comma-separated list of exact client IPs (e.g. the
+// operator's own address) that skip the general API/write/tile limiters.
+func rateLimitExempt(ip string) bool {
+	raw := strings.TrimSpace(os.Getenv("FZ_RATE_WHITELIST"))
+	if raw == "" {
+		return false
+	}
+	for _, item := range strings.Split(raw, ",") {
+		if strings.TrimSpace(item) == ip {
+			return true
+		}
+	}
+	return false
+}
+
 // rateLimit wraps next with per-IP general limits. Write paths get a stricter limit.
 func rateLimit(next http.Handler, limit int) http.Handler {
 	limiter := newRateLimiter(limit)
 	tileLimiter := newRateLimiter(300)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		key := clientIP(r)
+		if rateLimitExempt(key) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/tiles/") {
 			ok, _ := tileLimiter.allow(key)
 			if !ok {

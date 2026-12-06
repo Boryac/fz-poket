@@ -98,51 +98,51 @@ export function HomeScreen({ onGoTrip, onOpenBuild, onOpenFurniture, onOpenRetur
 
   const furnitureIcon = (id: FurnitureId): string => {
     const map: Record<FurnitureId, string> = {
-      teaTable: 'assets/caizong-v1/props/prop_round_table.png',
-      rockingChair: 'assets/caizong-v1/props/prop_bamboo_chair.png',
-      bookshelf: 'assets/caizong-v1/props/prop_bookshelf_scrolls.png',
-      catBed: 'assets/caizong-v1/props/prop_pillow.png',
-      lantern: 'assets/caizong-v1/props/prop_candle_stand.png',
+      teaTable: 'assets/caizong-v1/props/prop_round_table.webp',
+      rockingChair: 'assets/caizong-v1/props/prop_bamboo_chair.webp',
+      bookshelf: 'assets/caizong-v1/props/prop_bookshelf_scrolls.webp',
+      catBed: 'assets/caizong-v1/props/prop_pillow.webp',
+      lantern: 'assets/caizong-v1/props/prop_candle_stand.webp',
     };
     return map[id];
   };
 
   return (
     <div className="screen home-screen">
-      <SceneStage onHotspot={onHotspot} onPoke={poke} />
+      <SceneStage onHotspot={onHotspot} onPoke={poke}>
+        <CaizongCharacter />
 
-      <CaizongCharacter />
+        {furniture.placed.length > 0 && (
+          <div className="furniture-layer">
+            {furniture.placed.map((id: FurnitureId, i) => (
+              <button key={id} className={`furniture-spot spot-${i}`} onClick={onOpenFurniture} aria-label={FURNITURE[id].name} title={FURNITURE[id].name}>
+                <img className="furniture-icon-img" src={furnitureIcon(id)} alt="" loading="lazy" draggable={false} />
+                <span className="furniture-name">{FURNITURE[id].name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {reaction && (
+          <div className="cat-reaction" key={reaction.key}>
+            {reaction.text}
+          </div>
+        )}
+
+        {visitor && (
+          <button className="visitor-spot" onClick={() => setVisitorOpen(true)} aria-label={`${FRIENDS[visitor.friendId].name}来串门`}>
+            <img
+              src={FRIENDS[visitor.friendId].idle ?? FRIENDS[visitor.friendId].sprite}
+              alt=""
+              loading="lazy"
+              draggable={false}
+            />
+            <span className="visitor-bubble">{visitor.greeted ? FRIENDS[visitor.friendId].name : `${FRIENDS[visitor.friendId].name}来了`}</span>
+          </button>
+        )}
+      </SceneStage>
 
       <SceneMenu notify={notify} onOpenBuild={onOpenBuild} />
-
-      {furniture.placed.length > 0 && (
-        <div className="furniture-layer">
-          {furniture.placed.map((id: FurnitureId, i) => (
-            <button key={id} className={`furniture-spot spot-${i}`} onClick={onOpenFurniture} aria-label={FURNITURE[id].name} title={FURNITURE[id].name}>
-              <img className="furniture-icon-img" src={furnitureIcon(id)} alt="" loading="lazy" draggable={false} />
-              <span className="furniture-name">{FURNITURE[id].name}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {reaction && (
-        <div className="cat-reaction" key={reaction.key}>
-          {reaction.text}
-        </div>
-      )}
-
-      {visitor && (
-        <button className="visitor-spot" onClick={() => setVisitorOpen(true)} aria-label={`${FRIENDS[visitor.friendId].name}来串门`}>
-          <img
-            src={FRIENDS[visitor.friendId].idle ?? FRIENDS[visitor.friendId].sprite}
-            alt=""
-            loading="lazy"
-            draggable={false}
-          />
-          <span className="visitor-bubble">{visitor.greeted ? FRIENDS[visitor.friendId].name : `${FRIENDS[visitor.friendId].name}来了`}</span>
-        </button>
-      )}
 
       <Slot name="home" notify={notify} />
 

@@ -21,24 +21,24 @@ export function TopBar({ onBack, onSettings, onOnline, onAchievements }: Props) 
   return (
     <header className="scene-topbar">
       <button className="scene-topbar-btn" onClick={onBack} aria-label="返回 FZ Poket 主页面">
-        <img className="scene-topbar-img" src="assets/caizong-v1/ui/topbar_btn_menu.png" alt="" draggable={false} />
+        <img className="scene-topbar-img" src="assets/caizong-v1/ui/topbar_btn_menu.webp" alt="" draggable={false} />
         <span className="scene-topbar-label">主程序</span>
       </button>
 
       <div className="scene-topbar-resources">
         <span className="scene-res-pill" title="坊巷尘" aria-label={`坊巷尘 ${Math.floor(dust)}`}>
-          <img className="scene-res-icon" src="assets/caizong-v1/ui/small_coin.png" alt="" draggable={false} />
+          <img className="scene-res-icon" src="assets/caizong-v1/ui/small_coin.webp" alt="" draggable={false} />
           <b>{Math.floor(dust)}</b>
         </span>
         <span className="scene-res-pill" title="碎片">
-          <img className="scene-res-icon" src="assets/caizong-v1/ui/small_fragment.png" alt="" draggable={false} />
+          <img className="scene-res-icon" src="assets/caizong-v1/ui/small_fragment.webp" alt="" draggable={false} />
           <b>{Math.floor(fragments)}</b>
         </span>
       </div>
 
       <div className="scene-topbar-actions">
         <button className="scene-topbar-btn" onClick={onAchievements} aria-label={`成就，已解锁 ${unlocked} 个`}>
-          <img className="scene-topbar-img" src="assets/caizong-v1/ui/topbar_btn_album.png" alt="" draggable={false} />
+          <img className="scene-topbar-img" src="assets/caizong-v1/ui/topbar_btn_album.webp" alt="" draggable={false} />
           <span className="scene-topbar-label">成就</span>
         </button>
         <button
@@ -46,11 +46,11 @@ export function TopBar({ onBack, onSettings, onOnline, onAchievements }: Props) 
           onClick={onOnline}
           aria-label={online ? '在线小院' : '在线状态'}
         >
-          <img className="scene-topbar-img" src={online ? 'assets/caizong-v1/ui/topbar_icon_tv.png' : 'assets/caizong-v1/ui/topbar_icon_checkin.png'} alt="" draggable={false} />
+          <img className="scene-topbar-img" src={online ? 'assets/caizong-v1/ui/topbar_icon_tv.webp' : 'assets/caizong-v1/ui/topbar_icon_checkin.webp'} alt="" draggable={false} />
           <span className="scene-topbar-label">{online ? '在线' : '离线'}</span>
         </button>
         <button className="scene-topbar-btn" onClick={onSettings} aria-label="设置">
-          <img className="scene-topbar-img" src="assets/caizong-v1/ui/topbar_btn_settings.png" alt="" draggable={false} />
+          <img className="scene-topbar-img" src="assets/caizong-v1/ui/topbar_btn_settings.webp" alt="" draggable={false} />
           <span className="scene-topbar-label">设置</span>
         </button>
       </div>

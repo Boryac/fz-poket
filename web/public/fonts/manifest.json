@@ -1,0 +1,74 @@
+[
+  {
+    "family": "Alibaba PuHuiTi 2",
+    "file": "alibaba-first.b7362468.woff2",
+    "slice": "first",
+    "bytes": 113196,
+    "chars": 779,
+    "preload": true
+  },
+  {
+    "family": "Alibaba PuHuiTi 2",
+    "file": "alibaba-cards.5b47c669.woff2",
+    "slice": "cards",
+    "bytes": 101108,
+    "chars": 728,
+    "preload": false
+  },
+  {
+    "family": "Alibaba PuHuiTi 2",
+    "file": "alibaba-quiz.4dec8560.woff2",
+    "slice": "quiz",
+    "bytes": 78632,
+    "chars": 547,
+    "preload": false
+  },
+  {
+    "family": "Alibaba PuHuiTi 2",
+    "file": "alibaba-cz.58a9ed0e.woff2",
+    "slice": "cz",
+    "bytes": 27280,
+    "chars": 174,
+    "preload": false
+  },
+  {
+    "family": "Alimama ShuHeiTi",
+    "file": "alimama-first.b0bf6eb8.woff2",
+    "slice": "first",
+    "bytes": 70828,
+    "chars": 779,
+    "preload": true
+  },
+  {
+    "family": "Alimama ShuHeiTi",
+    "file": "alimama-cards.604f974a.woff2",
+    "slice": "cards",
+    "bytes": 67096,
+    "chars": 728,
+    "preload": false
+  },
+  {
+    "family": "Alimama ShuHeiTi",
+    "file": "alimama-quiz.649b28be.woff2",
+    "slice": "quiz",
+    "bytes": 51632,
+    "chars": 547,
+    "preload": false
+  },
+  {
+    "family": "Alimama ShuHeiTi",
+    "file": "alimama-cz.587650d7.woff2",
+    "slice": "cz",
+    "bytes": 18812,
+    "chars": 174,
+    "preload": false
+  },
+  {
+    "family": "YanShi FoXi Ti",
+    "file": "yan-shi-hand.911d7c7d.woff2",
+    "slice": "hand",
+    "bytes": 24180,
+    "chars": 21,
+    "preload": false
+  }
+]

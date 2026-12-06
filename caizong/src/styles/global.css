@@ -1,26 +1,7 @@
 /* 菜总出门 —— 暖色手绘木质 UI。参考：木质牌匾标签、奶油纸面、淡黄绿底、挂框收藏格。 */
 
-@font-face {
-  font-family: 'Alibaba PuHuiTi 2';
-  src: url('/fonts/alibaba-puhuiti-2-85-bold.woff2') format('woff2');
-  font-weight: 400 900;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Alimama ShuHeiTi';
-  src: url('/fonts/alimama-shuheiti-bold.woff2') format('woff2');
-  font-weight: 400 900;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'YanShi FoXi Ti';
-  src: url('/fonts/yan-shi-fo-xi-ti.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
+/* 字体与主程序共用 /fonts/ 下的切片子集（scripts/build-fonts.mjs 生成，勿手改）。 */
+@import './fonts.css';
 
 :root {
   --bg: #f4efc6;
@@ -43,8 +24,8 @@
   --danger: #b5533c;
   --radius: 14px;
   --shadow: 0 3px 0 rgba(107, 74, 42, 0.22);
-  --font: 'Alibaba PuHuiTi 2', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --font-display: 'Alimama ShuHeiTi', 'Alibaba PuHuiTi 2', 'PingFang SC', system-ui, sans-serif;
+  --font: 'Alibaba PuHuiTi 2', 'Alibaba PuHuiTi 2 Cards', 'Alibaba PuHuiTi 2 Quiz', 'Alibaba PuHuiTi 2 CZ', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-display: 'Alimama ShuHeiTi', 'Alimama ShuHeiTi Cards', 'Alimama ShuHeiTi Quiz', 'Alimama ShuHeiTi CZ', 'Alibaba PuHuiTi 2', 'Alibaba PuHuiTi 2 Cards', 'Alibaba PuHuiTi 2 Quiz', 'Alibaba PuHuiTi 2 CZ', 'PingFang SC', system-ui, sans-serif;
   --font-hand: 'YanShi FoXi Ti', 'STKaiti', 'KaiTi', serif;
 }
 
@@ -1426,6 +1407,7 @@ img { display: block; max-width: 100%; }
   position: absolute;
   right: 5%;
   bottom: 8%;
+  z-index: 7;
   display: flex;
   flex-direction: column;
   align-items: center;

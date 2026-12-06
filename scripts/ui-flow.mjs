@@ -1,12 +1,12 @@
 // ui-flow.mjs — 真实模式全链路 UI 冒烟 + 截图（独立 Chromium，需 edge :8080）。
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { POI_CENTER as CENTER } from './lib/seed-pack.mjs';
 
 const OUT = '.integration-logs/ui';
 mkdirSync(OUT, { recursive: true });
 
 const BASE = process.env.UI_BASE ?? 'http://127.0.0.1:8080';
-const CENTER = { lat: 26.0853, lng: 119.2964 };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({
   viewport: { width: 393, height: 852 },

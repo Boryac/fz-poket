@@ -16,6 +16,7 @@
     "test:caizong": "npm --workspace caizong run test",
     "assets:postcard": "node scripts/prepare-postcard-assets.mjs",
     "assets:special": "node scripts/prepare-special-postcard-assets.mjs",
+    "avatars": "node scripts/prepare-avatars.mjs",
     "audio:assets": "node scripts/audio-assets.mjs",
     "assets": "node scripts/optimize-assets.mjs",
     "brand": "node scripts/brand.mjs",
@@ -27,7 +28,8 @@
     "serve": "go run ./edge/cmd/fzd",
     "engine": "cargo run --release -p fz-service",
     "asset-check": "cargo run --manifest-path engine/Cargo.toml --release -p fz-asset -- check assets3d/pack-s.glb assets3d/pack-s.manifest.json",
-    "assets:caizong-v1": "node scripts/prepare-caizong-v1-assets.mjs"
+    "assets:caizong-v1": "node scripts/prepare-caizong-v1-assets.mjs",
+    "battle:assets": "node scripts/prepare-battle-assets.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

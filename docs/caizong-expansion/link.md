@@ -37,15 +37,14 @@
 - **一个已登录主程序账号 = 一家店 = 一份服务端存档**。没有绑定表、没有匿名迁移、
   没有「属于另一个账号」的 409：登录哪个账号，就进哪个账号的店。
 - 多设备登录同一主账号直接读同一份 `cz_saves`，不再有会话互顶。
-- 服务端存档是唯一来源，本地 localStorage 只作缓存；本次升级按确认**全部重开**：
-  存档 key 升为 `qfxfsuk-jkpm-k3`，旧的 `caizong/data/caizong.db` 保留但不再读取。
+- 服务端存档是唯一来源；客户端不写 localStorage，也没有重置存档接口。旧版本地缓存（`qfxfsuk-jkpm-k3`）不再读取。
 
 ## 数据流与奖励
 
 主程序侧所有数字都读同一份服务端存档；两侧用消息握手对齐时序：
 
 ```
-菜总 initOnline → initLink（发主程序奖励）→ flushNow() → post caizong:ready
+菜总 `initOnline → POST /caizong/api/session`（一次返回 save + linkSnapshot + catalog）→ 落地快照 → flushNow() → post `caizong:ready`
 主程序收到 ready → growthSync 拉菜总快照并入账
 退出：主程序发 caizong:sync-request → 菜总 flush → 回 caizong:synced → 主程序再 growthSync
 ```
@@ -111,7 +110,7 @@
 
 菜总模块（edge，全部要求已注册主程序账号）：
 
-- `POST /api/session`、`GET/PUT/DELETE /api/save`
+- `POST /api/session`（save + linkSnapshot + catalog 一次返回）、`PUT /api/save`；不提供 DELETE 重置接口
 - 好友 `GET/POST/DELETE /api/friends`；串门 `/api/visits`；互寄 `/api/postcard-mail`；
   全服墙 `/api/wall` 与点赞/评论/举报；`/api/leaderboard`、`/api/feed`
 - `GET /api/link/snapshot`：同进程返回主程序 profile、图鉴、尘、停留、幸运符与 `catalog`

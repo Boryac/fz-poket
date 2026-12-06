@@ -80,9 +80,11 @@ export interface UserCard {
   cardDefId: string;
   poiId: string;
   obtainedAt: string;
-  source: 'pack' | 'task' | 'exchange';
+  source: 'pack' | 'task' | 'exchange' | 'battle';
   isNew?: boolean;
   settled?: boolean;
+  /** collection API 返回的副本总数；bootstrap 的 user_cards 行为 1。 */
+  count?: number;
 }
 
 export interface DustBalance {
@@ -119,6 +121,16 @@ export interface Bootstrap {
   mode: 'real' | 'demo';
   configVersion: string;
   dust: DustBalance[];
+  /** 与菜总共用的碎片钱包（服务端权威，存档内只是镜像）。 */
+  fragments: number;
+  caizong?: {
+    linked: boolean;
+    trips: number;
+    postcards: number;
+    stamps: number;
+    achievements: number;
+    shopLevel: number;
+  };
   packs: PackInstance[];
   cards: UserCard[];
   pity: PityState[];
@@ -132,6 +144,7 @@ export interface AccountProfile {
   playerId: string;
   username: string;
   displayName: string;
+  avatar: string;
   recoverySecret: string;
   createdAt: string;
 }

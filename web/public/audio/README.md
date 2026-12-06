@@ -4,9 +4,9 @@
 
 ## 目录
 
-- `bgm-open.mp3`：开包背景音乐（已有，保持原文件）。
-- `bgm-carousel.mp3`：保留资产；新流程默认不自动播放 carousel BGM。
-- `sfx/`：一次性音效与 UI cue，`manifest.json` 是采样层索引。
+- `bgm-open.mp3`：开包背景音乐（296.5 秒；已按 128kbps MP3 重编码，原 193.8kbps / 6.9MB → 4.9MB）。
+- `bgm-carousel.mp3`：已删除（旧流程遗留，代码无调用点；如需轮播再恢复）。
+- `sfx/`：一次性音效与 UI cue，`manifest.json` 是采样层索引；运行时只预载实际使用的 8 个 cue。
 
 ## 来源与授权
 

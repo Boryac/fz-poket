@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useMotionTemplate, useSpring } from 'framer-motion';
 import { RarityBadge } from '@/components/ui/RarityBadge';
-import { FoilOverlay } from '@/components/ui/FoilOverlay';
+import { CardHoloLayers } from '@/components/ui/CardHoloLayers';
 import { RarityBurst } from '@/components/ui/RarityBurst';
+import { RarityShockwave } from '@/components/ui/RarityEffects';
 import { RARITY_FX, foilFinish, hasFoil } from '@/components/ui/rarityFx';
 import { IconArrowLeft, IconArrowRight, IconClose } from '@/components/ui/Icons';
 import { useCardTilt } from '@/hooks/useCardTilt';
+import { usePointerHolo } from '@/hooks/usePointerHolo';
 import { getCard } from '@/data/cards';
 import type { Rarity } from '@/types';
 
@@ -29,7 +31,17 @@ export function CardInspect({ cards, onClose }: Props) {
   const [index, setIndex] = useState(0);
   const [burstKey, setBurstKey] = useState(0);
   const { tilt, onPointerMove, onPointerLeave } = useCardTilt();
+  const { ref: holoRef, onPointerMove: onHoloPointerMove, onPointerLeave: onHoloPointerLeave } = usePointerHolo<HTMLDivElement>();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  // 把 useCardTilt 的输入再过一层弹簧，避免卡片瞬间跳到目标角度。
+  const smoothRx = useSpring(0, { stiffness: 180, damping: 20 });
+  const smoothRy = useSpring(0, { stiffness: 180, damping: 20 });
+  useEffect(() => {
+    smoothRx.set(tilt.rx);
+    smoothRy.set(tilt.ry);
+  }, [smoothRx, smoothRy, tilt.rx, tilt.ry]);
+  const transform = useMotionTemplate`perspective(900px) rotateX(${smoothRx}deg) rotateY(${smoothRy}deg)`;
 
   const total = cards.length;
   const current = cards[Math.min(index, total - 1)] ?? null;
@@ -58,6 +70,16 @@ export function CardInspect({ cards, onClose }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [move, onClose]);
 
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    onPointerMove(event);
+    onHoloPointerMove(event);
+  };
+
+  const handlePointerLeave = () => {
+    onPointerLeave();
+    onHoloPointerLeave();
+  };
+
   return (
     <motion.div
       className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/80 px-6 backdrop-blur-md"
@@ -67,7 +89,6 @@ export function CardInspect({ cards, onClose }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label={`检视 ${def.name}`}
-      // 背景点击关闭（复用 ShareSheet 的 backdrop 模式）
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -80,7 +101,6 @@ export function CardInspect({ cards, onClose }: Props) {
         if (!start) return;
         const dx = e.changedTouches[0].clientX - start.x;
         const dy = e.changedTouches[0].clientY - start.y;
-        // 水平滑动 >60px 且垂直 <40px 判定为切换；纵向放行不拦截
         if (Math.abs(dx) > 60 && Math.abs(dy) < 40) move(dx > 0 ? -1 : 1);
       }}
     >
@@ -119,52 +139,55 @@ export function CardInspect({ cards, onClose }: Props) {
         <AnimatePresence mode="wait">
           <motion.div
             key={current.id}
-            className="inspect-card relative z-10 overflow-hidden rounded-[18px] border border-white/30 bg-[var(--surface-0)] shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
+            ref={holoRef}
+            className={`inspect-card relative z-10 overflow-hidden rounded-[18px] border border-white/30 bg-[var(--surface-0)] shadow-[0_30px_80px_rgba(0,0,0,0.55)] inspect-card--${def.rarity}`}
             initial={{ scale: 0.82, y: 30, opacity: 0, rotateY: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 180, damping: 18 }}
-            // 卡面容器由 useCardTilt 驱动（陀螺仪优先，指针兜底）
-            style={{
-              transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-              transformStyle: 'preserve-3d',
-              touchAction: 'pan-y',
-            }}
-            onPointerMove={onPointerMove}
-            onPointerLeave={onPointerLeave}
+            style={{ transform, transformStyle: 'preserve-3d', touchAction: 'pan-y' }}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
           >
             <div className="relative flex h-full flex-col p-2.5">
-              <div className="flex items-center justify-between px-0.5">
+              <div className="relative z-10 flex items-center justify-between px-0.5">
                 <span className="font-display truncate text-[15px] font-black">{def.name}</span>
                 <RarityBadge rarity={def.rarity} />
               </div>
-              <div className="relative mt-1.5 min-h-0 flex-1 overflow-hidden rounded-[10px]">
+              <div className="relative z-0 mt-1.5 min-h-0 flex-1 overflow-hidden rounded-[10px]">
                 <img src={def.artUrl} alt={def.name} className="h-full w-full object-cover" draggable={false} />
                 <span className="inspect-shine" aria-hidden />
               </div>
-              <div className="mt-1.5 line-clamp-2 px-0.5 text-[10px] leading-snug" style={{ color: 'var(--ink-500)' }}>
+              <div className="relative z-10 mt-1.5 line-clamp-2 px-0.5 text-[10px] leading-snug" style={{ color: 'var(--ink-500)' }}>
                 {def.desc}
               </div>
-              {foil && (
-                <FoilOverlay
-                  finish={foilFinish(def.rarity)}
-                  intensity={1}
-                  tilt={false}
-                  specular
-                  shimmer
-                />
-              )}
             </div>
+            {foil && (
+              <CardHoloLayers
+                rarity={def.rarity}
+                finish={foilFinish(def.rarity)}
+                intensity={1}
+                variant="full"
+              />
+            )}
           </motion.div>
         </AnimatePresence>
 
-        {/* 倾斜驱动的粒子流动：切换稀有卡时爆发一次（SSR/UR） */}
+        {fx.shockwave.rings > 0 && (
+          <RarityShockwave
+            key={`${current.id}-${burstKey}`}
+            at={{ x: window.innerWidth / 2, y: window.innerHeight / 2 }}
+            rings={fx.shockwave.rings}
+            colors={fx.shockwave.colors}
+          />
+        )}
         {fx.burst && (
           <RarityBurst
             key={`${current.id}-${burstKey}`}
             rarity={def.rarity}
             at={{ x: window.innerWidth / 2, y: window.innerHeight / 2 }}
-            durationMs={fx.spotlight ? 2500 : 2000}
+            durationMs={fx.spotlight === 'full' ? 2500 : 2000}
+            count={fx.sparkCount}
           />
         )}
       </div>

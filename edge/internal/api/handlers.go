@@ -341,7 +341,7 @@ func (h *Handler) grantPack(r *http.Request, p *store.Player, c *store.Checkin, 
 	gResp, err := h.engine.Gacha(engineclient.GachaRequest{
 		SeedHex:    seed,
 		PackType:   packType,
-		URUnlocked: false, // UR unlock requires shipyard task (W1 scope)
+		URUnlocked: true, // 2026-12-05 口径：UR 可开卡包直接抽出，不再有船政任务门禁
 		LuckBoost:  luckBoost,
 		SsrStreak:  pityBefore,
 	})
@@ -556,8 +556,12 @@ func (h *Handler) dustCard(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "card_failed", err.Error())
 		return
 	}
-	if card.Settled {
-		writeError(w, http.StatusConflict, "already_settled", "该卡已结算")
+	if card.Decomposed {
+		writeError(w, http.StatusConflict, "already_decomposed", "该卡已分解")
+		return
+	}
+	if locked, err := h.store.CardLockedInBattle(r.Context(), card.ID); err == nil && locked {
+		writeError(w, http.StatusConflict, "card_in_battle", "该卡正在对战中，无法分解")
 		return
 	}
 	loadContent()
@@ -568,11 +572,20 @@ func (h *Handler) dustCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.store.DecomposeCardTx(r.Context(), p.ID, card, reward); err != nil {
-		if errors.Is(err, store.ErrDailyExhausted) {
+		switch {
+		case errors.Is(err, store.ErrDailyExhausted):
 			writeError(w, http.StatusConflict, "daily_limit", "今日分解上限已达")
-			return
+		case errors.Is(err, store.ErrLastCopy):
+			writeError(w, http.StatusConflict, "last_copy", "至少要保留一张，不能分解最后一张")
+		case errors.Is(err, store.ErrNoDuplicate):
+			writeError(w, http.StatusBadRequest, "no_duplicate", "没有可分解的重复卡")
+		case errors.Is(err, store.ErrCardLocked):
+			writeError(w, http.StatusConflict, "card_in_battle", "该卡正在对战中，无法分解")
+		case errors.Is(err, store.ErrNotFound):
+			writeError(w, http.StatusConflict, "already_decomposed", "该卡已分解")
+		default:
+			writeError(w, http.StatusInternalServerError, "decompose_failed", err.Error())
 		}
-		writeError(w, http.StatusInternalServerError, "decompose_failed", err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -582,7 +595,87 @@ func (h *Handler) dustCard(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// dustReward mirrors shared/odds.json economy.dustPerDuplicate (N2/SR20/SSR0/UR0).
+// decomposeCardDef decomposes one or more duplicate copies of a card
+// definition. The last copy is always preserved.
+func (h *Handler) decomposeCardDef(w http.ResponseWriter, r *http.Request) {
+	p, ok := h.playerFromRequest(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "需要登录")
+		return
+	}
+	cardDefID := r.PathValue("id")
+	loadContent()
+	def, exists := cardsByID[cardDefID]
+	if !exists {
+		writeError(w, http.StatusNotFound, "not_found", "卡牌不存在")
+		return
+	}
+	var body struct {
+		Count    int    `json:"count"`
+		Currency string `json:"currency"`
+	}
+	if r.ContentLength > 0 {
+		if err := decodeJSON(r, &body); err != nil {
+			writeError(w, http.StatusBadRequest, "bad_request", err.Error())
+			return
+		}
+	}
+	currency := body.Currency
+	if currency == "" {
+		currency = store.CurrencyDust
+	}
+	if currency == store.CurrencyFragment {
+		if fragmentReward(def.Rarity) <= 0 {
+			writeError(w, http.StatusBadRequest, "no_fragments", "该卡分解无碎片奖励")
+			return
+		}
+	} else if dustReward(def.Rarity) <= 0 {
+		writeError(w, http.StatusBadRequest, "no_dust", "该卡分解无粉尘奖励")
+		return
+	}
+	result, err := h.store.DecomposeDuplicatesCurrencyTx(r.Context(), p.ID, cardDefID, body.Count, currency)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrDailyExhausted):
+			writeError(w, http.StatusConflict, "daily_limit", "今日分解上限已达")
+		case errors.Is(err, store.ErrLastCopy):
+			writeError(w, http.StatusConflict, "last_copy", "至少要保留一张，不能分解最后一张")
+		case errors.Is(err, store.ErrNoDuplicate):
+			writeError(w, http.StatusBadRequest, "no_duplicate", "没有可分解的重复卡")
+		default:
+			writeError(w, http.StatusInternalServerError, "decompose_failed", err.Error())
+		}
+		return
+	}
+	dust, _ := h.store.ListDust(r.Context(), p.ID)
+	if dust == nil {
+		dust = []store.DustBalance{}
+	}
+	fragments, _ := h.store.FragmentBalance(r.Context(), p.ID)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"card_def_id":       result.CardDefID,
+		"currency":          result.Currency,
+		"decomposed":        result.Decomposed,
+		"remaining":         result.Remaining,
+		"dust_earned":       result.DustEarned,
+		"fragments_earned":  result.FragmentsEarned,
+		"dust":              dust,
+		"fragments_balance": fragments,
+	})
+}
+
+// fragmentReward mirrors shared/odds.json economy.fragmentsPerDuplicate
+// (N1/R1/SR2/SSR6/UR12).
+func fragmentReward(rarity string) int {
+	loadContent()
+	if v, ok := odds.Economy.FragmentsPerDuplicate[rarity]; ok {
+		return v
+	}
+	return 0
+}
+
+// dustReward mirrors shared/odds.json economy.dustPerDuplicate
+// (N2/R6/SR20/SSR60/UR120).
 func dustReward(rarity string) int {
 	loadContent()
 	if v, ok := odds.Economy.DustPerDuplicate[rarity]; ok {
@@ -613,31 +706,34 @@ func (h *Handler) exchangePack(w http.ResponseWriter, r *http.Request) {
 	if body.PoiID == "" {
 		body.PoiID = "poi-sanfang"
 	}
-	// resolve card ids from the pack type's pool (same logic as grantPack)
 	loadContent()
-	poolRarities := map[string][]string{
-		"S": {"N", "R", "SR", "SSR", "UR"},
-		"A": {"N", "R", "SR", "SSR"},
-		"B": {"N", "R", "SR"},
+	if _, ok := poisByID[body.PoiID]; !ok {
+		writeError(w, http.StatusBadRequest, "unknown_poi", "点位不存在")
+		return
 	}
-	cardIDs := make([]string, 0)
+	// 2026-12-05 口径：S/A/B 包兑换取消每月 2 次上限，不设次数限制；
+	// 仍按 exchangeCost 扣尘并写账本。
+	seed, err := newSeedHex()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "seed_failed", err.Error())
+		return
+	}
+	gResp, err := h.engine.Gacha(engineclient.GachaRequest{
+		SeedHex:    seed,
+		PackType:   body.PackType,
+		URUnlocked: true, // 开卡包即有机会出 UR（含尘兑换所得卡包）
+		LuckBoost:  false,
+		SsrStreak:  0,
+	})
+	if err != nil {
+		writeError(w, http.StatusBadGateway, "engine_unavailable", "校验服务暂不可用")
+		return
+	}
+	cardIDs := make([]string, 0, len(gResp.Cards))
 	seen := make(map[string]int)
 	used := make(map[string]bool)
-	count := 4 // fixed count for exchange packs (similar to a B pack)
-	for _, rarity := range poolRarities[body.PackType] {
-		for i := 0; i < count; i++ {
-			id := rarityAt(body.PackType, rarity, seen, used)
-			if id == "" {
-				continue
-			}
-			cardIDs = append(cardIDs, id)
-			if len(cardIDs) >= count {
-				break
-			}
-		}
-		if len(cardIDs) >= count {
-			break
-		}
+	for _, rarity := range gResp.Cards {
+		cardIDs = append(cardIDs, rarityAt(body.PackType, rarity, seen, used))
 	}
 	if len(cardIDs) == 0 {
 		writeError(w, http.StatusInternalServerError, "empty_pool", "卡池为空")
@@ -652,6 +748,8 @@ func (h *Handler) exchangePack(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "exchange_failed", err.Error())
 		return
 	}
+	// 兑换扣了坊巷尘：回写菜总存档镜像，避免客户端下一次存档 PUT 重复计入。
+	_ = h.store.SyncCZMirror(r.Context(), p.ID)
 	writeJSON(w, http.StatusOK, h.packView(pack))
 }
 
@@ -683,10 +781,14 @@ func (h *Handler) collection(w http.ResponseWriter, r *http.Request) {
 			"knowledge":   def.Knowledge,
 			"owned":       false,
 			"count":       0,
+			"duplicates":  0,
 		}
 		if n, ok := owned[id]; ok {
 			entry["owned"] = true
 			entry["count"] = n
+			if n > 1 {
+				entry["duplicates"] = n - 1
+			}
 			ownedCards = append(ownedCards, entry)
 		}
 	}
@@ -696,8 +798,8 @@ func (h *Handler) collection(w http.ResponseWriter, r *http.Request) {
 		count := 0
 		for _, c := range cardsByID {
 			if c.VolumeID == v.ID {
-				if n, ok := owned[c.ID]; ok {
-					count += n
+				if _, ok := owned[c.ID]; ok {
+					count++
 				}
 			}
 		}
@@ -735,6 +837,26 @@ func (h *Handler) collection(w http.ResponseWriter, r *http.Request) {
 }
 
 func volumesDef() []VolumeDef { loadContent(); return volumes }
+
+// dustBalances is the lightweight read used by the main SPA when the caizong
+// iframe reports that the shared wallet changed.
+func (h *Handler) dustBalances(w http.ResponseWriter, r *http.Request) {
+	p, ok := h.playerFromRequest(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "需要登录")
+		return
+	}
+	dust, err := h.store.ListDust(r.Context(), p.ID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "dust_failed", err.Error())
+		return
+	}
+	if dust == nil {
+		dust = []store.DustBalance{}
+	}
+	fragments, _ := h.store.FragmentBalance(r.Context(), p.ID)
+	writeJSON(w, http.StatusOK, map[string]any{"dust": dust, "fragments": fragments})
+}
 
 // records returns check-in + pack history.
 func (h *Handler) records(w http.ResponseWriter, r *http.Request) {
@@ -818,8 +940,22 @@ func (h *Handler) bootstrapImpl(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "bootstrap_failed", err.Error())
 		return
 	}
-	cardViews := make([]map[string]any, 0, len(cards))
+	// 与 /api/v1/collection 同口径：每张卡一条并按副本数聚合。
+	// 前端副本数（图鉴 ×N、对战赌注选卡）依赖 count，不再靠行数这种隐式语义。
+	cardViews := make([]map[string]any, 0)
+	cardIndex := make(map[string]int, len(cards))
 	for _, card := range cards {
+		if i, ok := cardIndex[card.CardDefID]; ok {
+			cardViews[i]["count"] = cardViews[i]["count"].(int) + 1
+			if card.IsNew {
+				cardViews[i]["is_new"] = true
+			}
+			if !card.Settled {
+				cardViews[i]["settled"] = false
+			}
+			continue
+		}
+		cardIndex[card.CardDefID] = len(cardViews)
 		cardViews = append(cardViews, map[string]any{
 			"id":          card.ID,
 			"pack_id":     card.PackID,
@@ -829,12 +965,25 @@ func (h *Handler) bootstrapImpl(w http.ResponseWriter, r *http.Request) {
 			"source":      card.Source,
 			"is_new":      card.IsNew,
 			"settled":     card.Settled,
+			"count":       1,
 		})
 	}
 	dust, err := h.store.ListDust(r.Context(), p.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "bootstrap_failed", err.Error())
 		return
+	}
+	fragments, _ := h.store.FragmentBalance(r.Context(), p.ID)
+	caizong := map[string]any{"linked": false}
+	if snap, err := h.store.CZSnapshot(r.Context(), p.ID); err == nil {
+		caizong = map[string]any{
+			"linked":       true,
+			"trips":        snap.Trips,
+			"postcards":    snap.Postcards,
+			"stamps":       snap.Stamps,
+			"achievements": snap.Achievements,
+			"shopLevel":    snap.ShopLevel,
+		}
 	}
 	pity, err := h.store.ListPity(r.Context(), p.ID)
 	if err != nil {
@@ -871,6 +1020,8 @@ func (h *Handler) bootstrapImpl(w http.ResponseWriter, r *http.Request) {
 		"packs":         packViews,
 		"cards":         cardViews,
 		"dust":          dust,
+		"fragments":     fragments,
+		"caizong":       caizong,
 		"pity":          pity,
 		"checkins":      checkinViews,
 		"daily":         map[string]int{},

@@ -28,6 +28,14 @@ const engineLib = readFileSync(`${repoRoot}engine/crates/fz-core/src/lib.rs`, 'u
 
 const cardsSrc = readFileSync(`${repoRoot}web/src/data/cards.ts`, 'utf8');
 
+const webPublicOdds = JSON.parse(
+  readFileSync(`${repoRoot}web/public/odds.json`, 'utf8'),
+) as typeof odds;
+
+const edgeContentOdds = JSON.parse(
+  readFileSync(`${repoRoot}edge/internal/api/content/odds.json`, 'utf8'),
+) as typeof odds;
+
 /** Extract weights from the Rust weights() match arm for a pack type. */
 function engineWeights(packType: string): Record<string, number> {
   const arm = engineLib.match(new RegExp(`PackType::${packType} => &\\[([\\s\\S]*?)\\]`,));
@@ -84,6 +92,26 @@ test('odds.json probabilities sum to 1 per pack', () => {
     const sum = Object.values(pack.weights).reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(sum - 1) < 1e-9, `${type} weights sum ${sum}, expected 1`);
   }
+});
+
+test('published odds copies match shared/odds.json', () => {
+  assert.deepEqual(webPublicOdds, odds, 'web/public/odds.json must match shared/odds.json');
+  assert.deepEqual(
+    edgeContentOdds,
+    odds,
+    'edge/internal/api/content/odds.json must match shared/odds.json',
+  );
+});
+
+test('duplicate decompose dust values stay at SSR 60 / UR 120', () => {
+  const economy = (odds as typeof odds & {
+    economy?: { dustPerDuplicate: Record<string, number>; dailyDecomposeLimit: number; ssrDuplicateGoesToSet: boolean };
+  }).economy;
+  assert.ok(economy, 'odds.json missing economy block');
+  assert.equal(economy!.dustPerDuplicate.SSR, 60);
+  assert.equal(economy!.dustPerDuplicate.UR, 120);
+  assert.equal(economy!.dailyDecomposeLimit, 300);
+  assert.equal(economy!.ssrDuplicateGoesToSet, false);
 });
 
 test('openapi.yaml declares the /odds endpoint and weight keys', () => {

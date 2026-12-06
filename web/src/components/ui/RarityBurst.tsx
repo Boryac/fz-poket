@@ -23,9 +23,11 @@ interface BurstProps {
   /** 爆发锚点（页面坐标）；null 时用视口中心。 */
   at: { x: number; y: number } | null;
   durationMs?: number;
+  /** 粒子数量；不传时沿用旧默认值。 */
+  count?: number;
 }
 
-export function RarityBurst({ rarity, at, durationMs = 2000 }: BurstProps) {
+export function RarityBurst({ rarity, at, durationMs = 2000, count }: BurstProps) {
   const fx = RARITY_FX[rarity];
   const hostRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
@@ -35,18 +37,21 @@ export function RarityBurst({ rarity, at, durationMs = 2000 }: BurstProps) {
     let cancelled = false;
     const el = hostRef.current;
     if (!el) return;
+    let container: Awaited<ReturnType<typeof tsParticles.load>> | null = null;
     setActive(true);
     void ensureSlim()
-      .then(() => {
-        if (cancelled || !hostRef.current) return;
-        return tsParticles.load({
+      .then(async () => {
+        if (cancelled || !hostRef.current) return null;
+        // load 返回容器实例；组件卸载时调用容器自身的 destroy，
+        // 否则 Canvas 移出 DOM 后 raf 仍在空转、内存持续累积。
+        container = await tsParticles.load({
           element: hostRef.current,
           options: {
             fullScreen: { enable: false },
             background: { color: { value: 'transparent' } },
             detectRetina: true,
             particles: {
-              number: { value: rarity === 'UR' ? 80 : 60 },
+              number: { value: count ?? (rarity === 'UR' ? 80 : 60) },
               opacity: { value: 0.9 },
               move: {
                 enable: true,
@@ -62,14 +67,16 @@ export function RarityBurst({ rarity, at, durationMs = 2000 }: BurstProps) {
             interactivity: { events: { onHover: { enable: false }, onDiv: { enable: false } } },
           } as never,
         });
+        return null;
       })
       .catch(() => undefined);
     const timer = window.setTimeout(() => setActive(false), durationMs);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      if (container) container.destroy();
     };
-  }, [rarity, fx.burst, fx.burstColors, durationMs]);
+  }, [rarity, fx.burst, fx.burstColors, durationMs, count]);
 
   if (!active) return null;
   const w = 320;

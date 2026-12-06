@@ -24,12 +24,12 @@ function loadImage(page: Page, src: string) {
 
 test('场景资产：四套背景按方向加载，角色/朋友动画可解码', async ({ page }) => {
   await page.goto('http://127.0.0.1:8080/caizong/');
-  const portrait = await loadImage(page, 'assets/caizong-v1/backgrounds/yard_portrait.png');
-  const landscape = await loadImage(page, 'assets/caizong-v1/backgrounds/yard_landscape.png');
-  const indoorPortrait = await loadImage(page, 'assets/caizong-v1/backgrounds/indoor_portrait.png');
-  const indoorLandscape = await loadImage(page, 'assets/caizong-v1/backgrounds/indoor_landscape.png');
-  const emptyPortrait = await loadImage(page, 'assets/caizong-v1/backgrounds/yard_portrait_empty.png');
-  const overlay = await loadImage(page, 'assets/caizong-v1/backgrounds/overlay_day.png');
+  const portrait = await loadImage(page, 'assets/caizong-v1/backgrounds/yard_portrait.webp');
+  const landscape = await loadImage(page, 'assets/caizong-v1/backgrounds/yard_landscape.webp');
+  const indoorPortrait = await loadImage(page, 'assets/caizong-v1/backgrounds/indoor_portrait.webp');
+  const indoorLandscape = await loadImage(page, 'assets/caizong-v1/backgrounds/indoor_landscape.webp');
+  const emptyPortrait = await loadImage(page, 'assets/caizong-v1/backgrounds/yard_portrait_empty.webp');
+  const overlay = await loadImage(page, 'assets/caizong-v1/backgrounds/overlay_day.webp');
   expect(portrait).toEqual({ ok: true, w: 1080, h: 1920 });
   expect(landscape).toEqual({ ok: true, w: 1920, h: 1080 });
   expect(indoorPortrait).toEqual({ ok: true, w: 1080, h: 1920 });
@@ -53,28 +53,28 @@ test('场景资产：四套背景按方向加载，角色/朋友动画可解码'
   for (const f of ['bee', 'bird', 'butterfly', 'crab', 'frog', 'mouse', 'snail', 'turtle']) {
     const idle = await loadImage(page, `assets/caizong-v1/friends/friend_${f}_idle.webp`);
     expect(idle.ok, `friend_${f}_idle.webp 解码失败`).toBe(true);
-    const still = await loadImage(page, `assets/caizong-v1/friends/friend_${f}.png`);
-    expect(still.ok, `friend_${f}.png 解码失败`).toBe(true);
+    const still = await loadImage(page, `assets/caizong-v1/friends/friend_${f}.webp`);
+    expect(still.ok, `friend_${f}.webp 解码失败`).toBe(true);
   }
-  const envelope = await loadImage(page, 'assets/caizong-v1/friends/friend_gift_envelope.png');
-  expect(envelope.ok, 'friend_gift_envelope.png 解码失败').toBe(true);
+  const envelope = await loadImage(page, 'assets/caizong-v1/friends/friend_gift_envelope.webp');
+  expect(envelope.ok, 'friend_gift_envelope.webp 解码失败').toBe(true);
 });
 
 test('裁剪 UI：顶栏/菜单/按钮/小图标可解码，四角透明无溢色', async ({ page }) => {
   await page.goto('http://127.0.0.1:8080/caizong/');
   const files = [
-    'assets/caizong-v1/ui/topbar_clover_bar.png',
-    'assets/caizong-v1/ui/topbar_btn_plus.png',
-    'assets/caizong-v1/ui/topbar_btn_album.png',
-    'assets/caizong-v1/ui/topbar_btn_menu.png',
-    'assets/caizong-v1/ui/topbar_btn_settings.png',
-    'assets/caizong-v1/ui/menu_activity_normal.png',
-    'assets/caizong-v1/ui/menu_gacha_pressed.png',
-    'assets/caizong-v1/ui/menu_home_disabled.png',
-    'assets/caizong-v1/ui/btn_confirm_normal.png',
-    'assets/caizong-v1/ui/btn_close_pressed.png',
-    'assets/caizong-v1/ui/small_coin.png',
-    'assets/caizong-v1/ui/small_fragment.png',
+    'assets/caizong-v1/ui/topbar_clover_bar.webp',
+    'assets/caizong-v1/ui/topbar_btn_plus.webp',
+    'assets/caizong-v1/ui/topbar_btn_album.webp',
+    'assets/caizong-v1/ui/topbar_btn_menu.webp',
+    'assets/caizong-v1/ui/topbar_btn_settings.webp',
+    'assets/caizong-v1/ui/menu_activity_normal.webp',
+    'assets/caizong-v1/ui/menu_gacha_pressed.webp',
+    'assets/caizong-v1/ui/menu_home_disabled.webp',
+    'assets/caizong-v1/ui/btn_confirm_normal.webp',
+    'assets/caizong-v1/ui/btn_close_pressed.webp',
+    'assets/caizong-v1/ui/small_coin.webp',
+    'assets/caizong-v1/ui/small_fragment.webp',
   ];
   for (const f of files) {
     const img = await loadImage(page, f);
@@ -102,7 +102,7 @@ test('裁剪 UI：顶栏/菜单/按钮/小图标可解码，四角透明无溢�
         img.onerror = () => resolve([-1, -1, -1, -1]);
         img.src = src;
       });
-    return sample('assets/caizong-v1/ui/menu_activity_normal.png');
+    return sample('assets/caizong-v1/ui/menu_activity_normal.webp');
   });
   expect(cornerAlpha.every((a) => a <= 40), `corner alpha=${cornerAlpha}`).toBe(true);
 });

@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -151,9 +152,9 @@ func TestCZSaveRoundTripAndIsolation(t *testing.T) {
 		t.Fatalf("bad save status = %d body=%s", rr.Code, rr.Body.String())
 	}
 
-	// 重置只影响当前账号。
+	// 线上版本不提供重置存档接口：数据只归服务器账号所有。
 	rr = do(t, h, "DELETE", "/caizong/api/save", nil, cookieA, "")
-	if rr.Code != http.StatusOK {
+	if rr.Code != http.StatusNotFound {
 		t.Fatalf("delete status = %d body=%s", rr.Code, rr.Body.String())
 	}
 	rr = do(t, h, "POST", "/caizong/api/session", nil, cookieA, "")
@@ -161,8 +162,8 @@ func TestCZSaveRoundTripAndIsolation(t *testing.T) {
 	if err := json.Unmarshal(rr.Body.Bytes(), &sessionAfter); err != nil {
 		t.Fatal(err)
 	}
-	if string(sessionAfter.Save) != "null" || sessionAfter.Version != 0 {
-		t.Fatalf("after delete save = %s version=%d", sessionAfter.Save, sessionAfter.Version)
+	if string(sessionAfter.Save) == "null" || sessionAfter.Version != 1 {
+		t.Fatalf("save must survive: save=%s version=%d", sessionAfter.Save, sessionAfter.Version)
 	}
 }
 
@@ -299,7 +300,7 @@ func TestCZStaticServing(t *testing.T) {
 	if rr.Code != http.StatusOK {
 		t.Fatalf("asset status = %d", rr.Code)
 	}
-	if cc := rr.Header().Get("Cache-Control"); !strings.Contains(cc, "max-age=86400") {
+	if cc := rr.Header().Get("Cache-Control"); !strings.Contains(cc, "max-age=604800") {
 		t.Fatalf("asset cache = %q", cc)
 	}
 
@@ -345,4 +346,211 @@ func itoa64(n int64) string {
 		buf[i] = '-'
 	}
 	return string(buf[i:])
+}
+
+// P0-1：邮件领取由服务端幂等发奖。首次领取收入明信片/重复卡转 10 碎片，
+// 重复点击与重进只发一次；claimed_at 落库且碎片入账本。
+func TestCZMailClaimIdempotentGrantsServerSide(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	playerID, cookie := registerAccount(t, h, "cz-mail-claim")
+	seedCZSave(t, h, playerID, map[string]any{
+		"dust":      0,
+		"fragments": 0,
+		"postcards": []string{"postcard-sp-1"},
+		"stats":     map[string]any{"postcards": 1},
+	})
+
+	addMail := func(postcardID string) int64 {
+		if err := h.store.CZAddMail(t.Context(), "other-player", playerID, postcardID, "你好"); err != nil {
+			t.Fatal(err)
+		}
+		mails, err := h.store.CZMail(t.Context(), playerID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return mails[0].ID
+	}
+	claim := func(mailID int64) map[string]any {
+		rr := do(t, h, "POST", fmt.Sprintf("/caizong/api/postcard-mail/%d/claim", mailID), nil, cookie, "")
+		if rr.Code != http.StatusOK {
+			t.Fatalf("claim status = %d body=%s", rr.Code, rr.Body.String())
+		}
+		var body map[string]any
+		if err := json.Unmarshal(rr.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		return body
+	}
+
+	// 1) 新明信片：首次领取收入图鉴，服务端 claimed_at 非 null。
+	newID := addMail("postcard-new-1")
+	first := claim(newID)
+	if first["granted"] != "postcard" || first["already"] != false {
+		t.Fatalf("first claim = %+v", first)
+	}
+	postcards, _ := first["postcards"].([]any)
+	if len(postcards) != 2 {
+		t.Fatalf("postcards after first claim = %v, want 2 entries", postcards)
+	}
+	mails, _ := h.store.CZMail(t.Context(), playerID)
+	if mails[0].ClaimedAt == nil {
+		t.Fatal("claimed_at must be set after claim")
+	}
+
+	// 2) 重复点击同一邮件：幂等，不再发奖。
+	second := claim(newID)
+	if second["already"] != true || second["granted"] != "" {
+		t.Fatalf("repeat claim = %+v, want already=true granted empty", second)
+	}
+
+	// 3) 重复卡邮件：转 10 碎片，入账本。
+	dupID := addMail("postcard-sp-1")
+	dup := claim(dupID)
+	if dup["granted"] != "fragments" || dup["fragments"] != float64(10) {
+		t.Fatalf("duplicate claim = %+v, want granted=fragments fragments=10", dup)
+	}
+	balance, err := h.store.FragmentBalance(t.Context(), playerID)
+	if err != nil || balance != 10 {
+		t.Fatalf("fragment balance = %d err=%v, want 10", balance, err)
+	}
+	entries, err := h.store.ListLedger(t.Context(), playerID, "fragment", 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mailCredits := 0
+	for _, e := range entries {
+		if e.Source == "cz_mail" {
+			mailCredits++
+		}
+	}
+	if mailCredits != 1 {
+		t.Fatalf("cz_mail ledger entries = %d, want 1", mailCredits)
+	}
+
+	// 4) 重复卡邮件再次领取：不重复发碎片。
+	dupAgain := claim(dupID)
+	if dupAgain["already"] != true || dupAgain["granted"] != "" {
+		t.Fatalf("repeat dup claim = %+v, want already=true", dupAgain)
+	}
+	balance, _ = h.store.FragmentBalance(t.Context(), playerID)
+	if balance != 10 {
+		t.Fatalf("fragment balance after repeat = %d, want 10", balance)
+	}
+}
+
+// P1-20：服务端按 OwnedCardDefs 覆写客户端 UR 字段，客户端不可伪造。
+func TestCZUROverridesClientFakeCards(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	playerID, cookie := registerAccount(t, h, "cz-ur-override")
+	csrf := h.csrfFor(playerID)
+	seedUserCardRows(t, h, playerID, "card-ur-02-chuanzheng", 1)
+
+	// 客户端伪造 urCards（含未拥有的 UR）与 hiddenUnlocks。
+	save := map[string]any{
+		"version":       1,
+		"lastSeenAt":    1,
+		"postcards":     []string{},
+		"shopLevel":     1,
+		"dust":          0,
+		"fragments":     0,
+		"urCards":       []string{"card-ur-02-chuanzheng", "card-fake-ur"},
+		"hiddenUnlocks": []string{"fake-scene"},
+	}
+	rr := do(t, h, "PUT", "/caizong/api/save", map[string]any{"save": save}, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("save put: %d %s", rr.Code, rr.Body.String())
+	}
+
+	data, _, err := h.store.CZSaveMap(t.Context(), playerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	urCards, _ := data["urCards"].([]any)
+	if len(urCards) != 1 || urCards[0] != "card-ur-02-chuanzheng" {
+		t.Fatalf("urCards = %v, want 服务端拥有的 UR 覆写", urCards)
+	}
+	scenes, _ := data["hiddenUnlocks"].([]any)
+	if len(scenes) != 1 || scenes[0] != "hidden-chuanzheng-night" {
+		t.Fatalf("hiddenUnlocks = %v, want 场景表覆写", scenes)
+	}
+}
+
+// P1-20：拥有全部 5 张 UR 时，服务端解锁全部隐藏地点，客户端伪造无效。
+func TestCZURUnlocksAllFiveHiddenDestinations(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	playerID, cookie := registerAccount(t, h, "cz-ur-all")
+	csrf := h.csrfFor(playerID)
+	urCards := []string{
+		"card-ur-02-chuanzheng",
+		"card-ur-01-sanfang-qixiang-night",
+		"card-ur-02-min-river-light-show",
+		"card-ur-03-twin-pagodas",
+		"card-ur-04",
+	}
+	for _, id := range urCards {
+		seedUserCardRows(t, h, playerID, id, 1)
+	}
+
+	save := map[string]any{
+		"version":       1,
+		"lastSeenAt":    1,
+		"postcards":     []string{},
+		"shopLevel":     1,
+		"dust":          0,
+		"fragments":     0,
+		"urCards":       []string{"card-fake-ur"},
+		"hiddenUnlocks": []string{"fake-scene"},
+	}
+	rr := do(t, h, "PUT", "/caizong/api/save", map[string]any{"save": save}, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("save put: %d %s", rr.Code, rr.Body.String())
+	}
+
+	data, _, err := h.store.CZSaveMap(t.Context(), playerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotUR, _ := data["urCards"].([]any)
+	if len(gotUR) != 5 {
+		t.Fatalf("urCards = %v, want 5 张服务端拥有的 UR", gotUR)
+	}
+	gotScenes, _ := data["hiddenUnlocks"].([]any)
+	if len(gotScenes) != 5 {
+		t.Fatalf("hiddenUnlocks = %v, want 5 个隐藏地点", gotScenes)
+	}
+}
+
+// P1-21：菜总花碎片后，主程序 bootstrap 看到同一份钱包余额。
+func TestCZFragmentSpendVisibleInBootstrap(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	playerID, cookie := registerAccount(t, h, "cz-sync-bootstrap")
+	csrf := h.csrfFor(playerID)
+	seedFragments(t, h, playerID, 100)
+
+	// 菜总侧：碎片换尘（2 碎片 → 20 尘）。
+	rr := do(t, h, "POST", "/api/v1/fragments/exchange",
+		map[string]any{"direction": "fragments-to-dust", "count": 2, "requestId": "cz-sync-1"}, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("exchange: %d %s", rr.Code, rr.Body.String())
+	}
+
+	// 主程序 bootstrap 必须看到一致余额。
+	rr = do(t, h, "GET", "/api/v1/bootstrap", nil, cookie, "")
+	if rr.Code != http.StatusOK {
+		t.Fatalf("bootstrap: %d %s", rr.Code, rr.Body.String())
+	}
+	var boot struct {
+		Dust      []map[string]any `json:"dust"`
+		Fragments int              `json:"fragments"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &boot); err != nil {
+		t.Fatal(err)
+	}
+	dustTotal := 0
+	for _, row := range boot.Dust {
+		dustTotal += int(row["amount"].(float64))
+	}
+	if boot.Fragments != 98 || dustTotal != 20 {
+		t.Fatalf("bootstrap 余额 = dust %d fragments %d, want dust 20 fragments 98", dustTotal, boot.Fragments)
+	}
 }
