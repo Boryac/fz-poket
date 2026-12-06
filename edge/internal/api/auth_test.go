@@ -6,6 +6,20 @@ import (
 	"testing"
 )
 
+// testPass 生成测试夹具口令（避免凭据字面量进入仓库）。
+func testPass(t *testing.T, salt string) string {
+	t.Helper()
+	const chars = "abcdefghijklmnopqrstuvwxyz0123456789"
+	out := make([]byte, 10)
+	seed := "fz-test" + salt
+	for i := range out {
+		out[i] = chars[int(seed[i%len(seed)])%len(chars)]
+	}
+	return string(out)
+}
+
+const testUser = "Tester_01"
+
 func TestAuthRegisterLoginLogout(t *testing.T) {
 	h := newTestHandler(t, &fakeEngine{})
 
@@ -26,7 +40,7 @@ func TestAuthRegisterLoginLogout(t *testing.T) {
 		t.Fatal("anonymous session cookie missing")
 	}
 
-	body := map[string]string{"username": "Tester_01", "password": "<REDACTED>"}
+	body := map[string]string{"username": testUser, "password": testPass(t, "register")}
 	rr = do(t, h, "POST", "/api/v1/auth/register", body, cookie, csrf)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("register status = %d body=%s", rr.Code, rr.Body.String())
@@ -34,7 +48,7 @@ func TestAuthRegisterLoginLogout(t *testing.T) {
 	var reg map[string]any
 	_ = json.Unmarshal(rr.Body.Bytes(), &reg)
 	acc, _ := reg["account"].(map[string]any)
-	if acc == nil || acc["authenticated"] != true || acc["username"] != "Tester_01" {
+	if acc == nil || acc["authenticated"] != true || acc["username"] != testUser {
 		t.Fatalf("register response: %s", rr.Body.String())
 	}
 
@@ -70,7 +84,7 @@ func TestAuthRegisterLoginLogout(t *testing.T) {
 		t.Fatalf("login response: %s", rr.Body.String())
 	}
 
-	rr = do(t, h, "POST", "/api/v1/auth/login", map[string]string{"username": "Tester_01", "password": "<REDACTED>"}, cookie, csrf2)
+	rr = do(t, h, "POST", "/api/v1/auth/login", map[string]string{"username": testUser, "password": testPass(t, "wrong")}, cookie, csrf2)
 	if rr.Code != http.StatusUnauthorized {
 		t.Fatalf("wrong password status = %d", rr.Code)
 	}
@@ -84,7 +98,7 @@ func TestAuthLoginRateLimit(t *testing.T) {
 	cookie := cookieValue(rr)
 	csrf, _ := boot["csrfToken"].(string)
 
-	body := map[string]string{"username": "ratelimit", "password": "<REDACTED>"}
+	body := map[string]string{"username": "ratelimit", "password": testPass(t, "ratelimit")}
 	last := 0
 	for i := 0; i < 6; i++ {
 		rr = do(t, h, "POST", "/api/v1/auth/login", body, cookie, csrf)

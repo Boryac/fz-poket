@@ -3,16 +3,21 @@
 //
 // 用法：
 //   node scripts/perf/measure-traffic.mjs
-//   MEASURE_BASE=https://fzpkt.boryac.me MEASURE_USER=<REDACTED> MEASURE_PASS=... node scripts/perf/measure-traffic.mjs
+//   MEASURE_BASE=https://fzpkt.boryac.me MEASURE_USER=<账号> MEASURE_PASS=<口令> node scripts/perf/measure-traffic.mjs
 //
 // 依赖：npm i（根目录已含 playwright）。输出为 request/response body + headers 总和，
 // 用于发版前后对比：登录 → 地图 → 图鉴 → 开包 → 对战 → 养成 → 记录 → 商店 → 兑换。
 import { chromium } from 'playwright';
 
 const BASE = (process.env.MEASURE_BASE ?? 'http://127.0.0.1:8080').replace(/\/$/, '');
-const USER = process.env.MEASURE_USER ?? '<REDACTED>';
-const PASS = process.env.MEASURE_PASS ?? '<REDACTED>';
+const USER = process.env.MEASURE_USER ?? '';
+const PASS = process.env.MEASURE_PASS ?? '';
 const IDLE_SEC = Number(process.env.MEASURE_IDLE_SEC ?? 15);
+
+if (!USER || !PASS) {
+  console.error('需要 MEASURE_USER / MEASURE_PASS 环境变量（凭据不内置在脚本中）');
+  process.exit(1);
+}
 
 const fmt = (b) => (b >= 1048576 ? (b / 1048576).toFixed(2) + ' MB' : (b / 1024).toFixed(1) + ' KB');
 
