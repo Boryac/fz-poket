@@ -163,7 +163,6 @@ export default function BattlePage() {
         <div className="battle-login">
           <IconShield size={42} />
           <h1>先登录，再来对局</h1>
-          <p>赌注卡牌会进入你的图鉴，请使用账号保存进度。</p>
           <Link to="/play/login?return=/play/battle" className="battle-primary-btn">去登录</Link>
           <button type="button" className="battle-text-btn" onClick={() => navigate('/play/map')}>先逛逛</button>
         </div>
@@ -261,7 +260,6 @@ function PrepScreen({
     <main className="battle-prep">
       <div className="battle-prep-head">
         <h1>准备好了吗？</h1>
-        <p>选择伙伴与赌注，投入一场福州文化对局</p>
       </div>
 
       <section className="battle-prep-section">
@@ -270,7 +268,7 @@ function PrepScreen({
           <h2>选择你的伙伴</h2>
           <span className="battle-section-en">CHOOSE CHARACTER</span>
         </div>
-        <div className="battle-char-grid">
+        <div className="battle-char-grid" data-story-anchor="battle.char">
           {characters.map((character) => {
             const selected = character.id === characterId;
             return (
@@ -303,7 +301,7 @@ function PrepScreen({
           <div><small>已选卡牌</small><strong>{total} <em>/ {required} 张</em></strong></div>
           <button type="button" className="battle-clear-btn" onClick={clearStake}>清空</button>
         </div>
-        <div className="battle-stake-tabs" role="group" aria-label="赌注稀有度">
+        <div className="battle-stake-tabs" role="group" aria-label="赌注稀有度" data-story-anchor="battle.stake">
           {STAKE_TABS.map((rarity) => (
             <button key={rarity} type="button" className={stakeRarity === rarity ? 'active' : ''} aria-pressed={stakeRarity === rarity} onClick={() => setStakeRarity(rarity)}>
               {rarity}
@@ -339,7 +337,7 @@ function PrepScreen({
           })}
           {list.length === 0 && <p className="battle-empty">这个稀有度还没有可用的卡牌</p>}
         </div>
-        <p className="battle-stake-warn">低稀有度需要凑齐 {required} 张；对局失败后，投入的赌注卡牌将永久销毁。</p>
+        <p className="battle-stake-warn">对局失败，投入的赌注卡牌永久销毁。</p>
       </section>
 
       <div className="battle-prep-cta">
@@ -366,7 +364,6 @@ function QueueScreen({ config, serverNow, onCancel }: { config: BattleConfig | n
         <span className="battle-queue-ring" />
       </div>
       <h1>正在寻找对手</h1>
-      <p className="battle-queue-sub">同样喜欢福州文化的旅人，很快就来</p>
       <div className="battle-queue-wait">{wait} 秒</div>
       <div className="battle-queue-summary"><span>{character?.name ?? '你的伙伴'} · {character?.categoryLabel ?? '综合'}</span><span>赌注 {total} 张</span></div>
       <button type="button" className="battle-text-btn" onClick={onCancel}>取消匹配</button>

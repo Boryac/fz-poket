@@ -234,6 +234,7 @@ function codepointRanges(chars) {
 
 const manifest = [];
 const css = [];
+const produced = [];
 const keep = new Set(['README.md', 'fonts.css', 'manifest.json']);
 // 每片独立 font-family：Chrome 对同族多面会无视 unicode-range 全量下载，
 // 独立族名 + CSS 栈回退才能让浏览器只下载命中的切片。
@@ -257,6 +258,7 @@ for (const fam of FAMILIES) {
     const file = `${fam.id}-${slice}.${hash}.woff2`;
     writeFileSync(path.join(outDir, file), buf);
     keep.add(file);
+    produced.push({ file, chars });
     manifest.push({ family: fam.family, file, slice, bytes: buf.length, chars: chars.size, preload: slice === 'first' });
     const cjk = [...chars].filter((c) => c.codePointAt(0) >= 0x2e80).length;
     console.log(`[fonts] ${file.padEnd(34)} ${(buf.length / 1024).toFixed(1).padStart(6)}KB  ${slice.padEnd(5)} 汉字 ${cjk}`);
@@ -279,3 +281,50 @@ for (const f of readdirSync(outDir)) {
   if (f.endsWith('.woff2') && !keep.has(f)) rmSync(path.join(outDir, f));
 }
 console.log(`[fonts] ${manifest.length} 个子集，共 ${(manifest.reduce((a, m) => a + m.bytes, 0) / 1024).toFixed(0)}KB → ${outDir}`);
+
+// ---- 命中率自查：读回每个子集的 cmap，确认集合里的字符都真的在字形表里 ----
+// 子集化只会丢掉字体里本来没有的字形（例如超纲生僻字），不会报错；
+// 这里逐片对比，缺失即报出（运行 npm run fonts 时自动执行）。
+const cmapProbe = `
+import json, os, sys
+from fontTools.ttLib import TTFont
+out = {}
+for path in sys.argv[1:]:
+    font = TTFont(path, lazy=True)
+    out[os.path.basename(path)] = sorted(font.getBestCmap().keys())
+    font.close()
+print(json.dumps(out))
+`;
+let cmaps = null;
+try {
+  const raw = execFileSync('python', ['-c', cmapProbe, ...produced.map((p) => path.join(outDir, p.file))], {
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  cmaps = JSON.parse(raw.toString('utf8'));
+} catch {
+  console.warn('[fonts] 跳过覆盖率自查（当前环境没有可用的 python + fontTools）');
+}
+if (cmaps) {
+  let checked = 0;
+  const missing = [];
+  for (const { file, chars } of produced) {
+    const have = new Set(cmaps[file] ?? []);
+    for (const ch of chars) {
+      checked += 1;
+      const cp = ch.codePointAt(0);
+      // 基础区由 unicode-range 兜底，只需核对副文本里的非基础字符。
+      if (cp >= 0x80 && !inBase(cp) && !have.has(cp)) missing.push(`${file}: ${ch} (U+${cp.toString(16).toUpperCase()})`);
+    }
+  }
+  if (missing.length) {
+    // 源字体本身缺这些字形（生僻字、装饰符号），浏览器会回退到栈内其他字体；
+    // 这里如实报出覆盖率与缺口，供评估是否需要补字体，不阻断构建。
+    const rate = ((checked - missing.length) / checked * 100).toFixed(2);
+    console.warn(`[fonts] 覆盖率自查：${checked - missing.length}/${checked} = ${rate}%，缺 ${missing.length} 个字形（回退栈内其他字体）`);
+    for (const line of missing.slice(0, 12)) console.warn(`  ${line}`);
+    if (missing.length > 12) console.warn(`  …另 ${missing.length - 12} 个`);
+  } else {
+    console.log(`[fonts] 覆盖率自查通过：${checked} 字符全部命中字形表`);
+  }
+}

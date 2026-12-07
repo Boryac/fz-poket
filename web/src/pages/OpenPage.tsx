@@ -52,7 +52,8 @@ export default function OpenPage() {
   const handleTorn = async () => {
     if (!pack) return;
     await sfx.kickAudio();
-    sfx.startOpenTheme(1000);
+    // 开场淡入时长按秒计（默认 OPEN_INTRO_SEC），撕开时由 resumeOpenTheme 释放。
+    sfx.startOpenTheme();
     if (pack.status === 'unopened') {
       const opened = await openPackNow(pack.id);
       if (opened) setTorn(true);

@@ -1,29 +1,15 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useGameStore } from '@/store/useGameStore';
+import { safeReturnPath } from '@/data/onboarding';
 import { IconArrowLeft, IconLock, IconUser } from '@/components/ui/Icons';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 type Tab = 'login' | 'register';
 
-/** 只接受本站 /play/ 下的返回地址，避免开放重定向。 */
-function safeReturn(raw: string | null): string {
-  if (!raw) return '/play/settings';
-  try {
-    const url = new URL(raw, window.location.origin);
-    if (url.origin === window.location.origin && url.pathname.startsWith('/play/')) {
-      return url.pathname + url.search + url.hash;
-    }
-  } catch {
-    /* fall through */
-  }
-  return '/play/settings';
-}
-
 export default function LoginPage() {
-  const navigate = useNavigate();
   const [params] = useSearchParams();
-  const returnTo = safeReturn(params.get('return'));
+  const returnTo = safeReturnPath(params.get('return'), '/play/settings');
   const account = useGameStore((s) => s.account);
   const login = useGameStore((s) => s.login);
   const register = useGameStore((s) => s.register);
@@ -50,7 +36,8 @@ export default function LoginPage() {
       setError(message);
       return;
     }
-    navigate(returnTo, { replace: true });
+    // 登录成功后不直接跳转：由启动门禁按「登录 → 剧情 → 逐步开启 → 完全自由」
+    // 的当前状态继续推进，避免与门禁抢跳导致回到错误页面。
   };
 
   return (
@@ -101,7 +88,6 @@ export default function LoginPage() {
               <IconUser size={26} />
             </div>
             <div className="mt-3 text-[18px] font-black">{account.username}</div>
-            <p className="mt-1 text-[12px]" style={{ color: 'var(--ink-500)' }}>已登录，账号进度保存在服务器。</p>
             <Link
               to={returnTo}
               className="mt-5 flex h-11 items-center justify-center rounded-full bg-[var(--ink-900)] text-[14px] font-bold text-white"

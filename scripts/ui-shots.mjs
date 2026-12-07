@@ -3,6 +3,7 @@ import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { seedPack } from './lib/seed-pack.mjs';
+import { acceptPrivacy, registerTestAccount, skipStoryViaApi } from './lib/session.mjs';
 
 const BASE = process.env.UI_BASE ?? 'http://127.0.0.1:8080';
 const OUT = resolve('.integration-logs/ui');
@@ -20,6 +21,9 @@ async function run(viewport, mobile, shots, suffix = '') {
     locale: 'zh-CN',
   });
   const page = await ctx.newPage();
+  await acceptPrivacy(ctx);
+  await registerTestAccount(page.context().request, BASE);
+  await skipStoryViaApi(page.context().request, BASE);
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(`${suffix || 'mobile'}: ${msg.text()}`);
   });

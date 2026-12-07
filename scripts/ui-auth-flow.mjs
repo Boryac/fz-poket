@@ -1,5 +1,6 @@
 // ui-auth-flow.mjs — 真实账号注册/退出/登录/刷新回归（需 edge :8080）。
 import { chromium } from '@playwright/test';
+import { acceptPrivacy, skipStoryViaApi } from './lib/session.mjs';
 
 const BASE = process.env.UI_BASE ?? 'http://127.0.0.1:8080';
 const OUT = '.integration-logs/ui';
@@ -12,6 +13,7 @@ const ctx = await browser.newContext({
   locale: 'zh-CN',
 });
 const page = await ctx.newPage();
+await acceptPrivacy(ctx);
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -34,6 +36,9 @@ await page.getByPlaceholder('至少 8 位').fill(password);
 await page.getByPlaceholder('再次输入密码').fill(password);
 await page.getByRole('button', { name: /注册并绑定当前进度/ }).click();
 await page.waitForTimeout(2500);
+await skipStoryViaApi(page.context().request, BASE);
+await page.goto(`${BASE}/play/settings`, { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(1200);
 console.log('[afterRegister]', new URL(page.url()).pathname, await page.getByText(username).count());
 await page.screenshot({ path: `${OUT}/auth-profile.png` });
 

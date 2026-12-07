@@ -1,6 +1,7 @@
 // ui-empty-packs.mjs — 截取“从未获得”与“这一型已开完”两种空态（需 edge :8080）。
 import { chromium } from '@playwright/test';
 import { openAndSettlePack, seedPack } from './lib/seed-pack.mjs';
+import { acceptPrivacy, registerTestAccount, skipStoryViaApi } from './lib/session.mjs';
 
 const BASE = process.env.UI_BASE ?? 'http://127.0.0.1:8080';
 const browser = await chromium.launch();
@@ -15,6 +16,9 @@ async function newPage() {
     locale: 'zh-CN',
   });
   const page = await ctx.newPage();
+  await acceptPrivacy(ctx);
+  await registerTestAccount(page.context().request, BASE);
+  await skipStoryViaApi(page.context().request, BASE);
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   return { ctx, page };

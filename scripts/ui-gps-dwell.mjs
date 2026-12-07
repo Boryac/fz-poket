@@ -1,6 +1,7 @@
 // ui-gps-dwell.mjs — 真实定位 → 围栏停留 → 自动发卡回归（需 edge :8080）。
 import { chromium } from '@playwright/test';
 import { POI_CENTER } from './lib/seed-pack.mjs';
+import { acceptPrivacy, registerTestAccount, skipStoryViaApi } from './lib/session.mjs';
 
 const BASE = process.env.UI_BASE ?? 'http://127.0.0.1:8080';
 const OUT = '.integration-logs/ui';
@@ -51,6 +52,9 @@ const ctx = await browser.newContext({
   permissions: ['geolocation'],
 });
 const page = await ctx.newPage();
+await acceptPrivacy(ctx);
+await registerTestAccount(page.context().request, BASE);
+await skipStoryViaApi(page.context().request, BASE);
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));

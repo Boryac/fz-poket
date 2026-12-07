@@ -1011,6 +1011,14 @@ func (h *Handler) bootstrapImpl(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	// 故事模式进度：幕位置、已完成步骤、累计解锁。失败不阻断主流程的其余部分，
+	// 但这里直接返回错误更稳妥——剧情解锁是首屏门禁的一部分。
+	storyView, storyErr := h.storyView(r.Context(), p.ID)
+	if storyErr != nil {
+		writeError(w, http.StatusInternalServerError, "bootstrap_failed", storyErr.Error())
+		return
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"playerId":      p.ID,
 		"mode":          "real",
@@ -1025,6 +1033,7 @@ func (h *Handler) bootstrapImpl(w http.ResponseWriter, r *http.Request) {
 		"pity":          pity,
 		"checkins":      checkinViews,
 		"daily":         map[string]int{},
+		"story":         storyView,
 	})
 }
 

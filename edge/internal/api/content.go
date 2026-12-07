@@ -8,7 +8,7 @@ import (
 	"fzd/internal/store"
 )
 
-//go:embed content/cards.json content/pois.json content/volumes.json content/sets.json content/odds.json content/shop.json
+//go:embed content/cards.json content/pois.json content/volumes.json content/sets.json content/odds.json content/shop.json content/story.json
 var contentFS embed.FS
 
 type CardDef struct {
@@ -118,6 +118,211 @@ type ShopEffect struct {
 	DustBonusPct int     `json:"dustBonusPct"`
 }
 
+// ---------------- 故事模式内容（shared/story.json → content/story.json） ----------------
+// 剧本只读，进度与奖励落库；服务端只按本文件的 verify/unlock 白名单校验。
+
+type StoryFile struct {
+	Version string     `json:"version"`
+	Acts    []StoryAct `json:"acts"`
+}
+
+type StoryScene struct {
+	Bg   string `json:"bg"`
+	Tone string `json:"tone"`
+}
+
+type StoryReward struct {
+	ID        string `json:"id"`
+	Pack      *StoryPackReward `json:"pack,omitempty"`
+	Dust      int    `json:"dust,omitempty"`
+	Fragments int    `json:"fragments,omitempty"`
+	Cards     []string `json:"cards,omitempty"`
+}
+
+type StoryPackReward struct {
+	PackType string   `json:"packType"`
+	PoiID    string   `json:"poiId"`
+	Cards    []string `json:"cards"`
+}
+
+type StoryBeat struct {
+	ID    string `json:"id"`
+	Kind  string `json:"kind"`
+	Text  string `json:"text"`
+	Who   string `json:"who,omitempty"`
+	Mood  string `json:"mood,omitempty"`
+	Step  string `json:"step,omitempty"`
+}
+
+type StoryVerifyParam struct {
+	MinCards      int    `json:"minCards,omitempty"`
+	CardID        string `json:"cardId,omitempty"`
+	MinDuplicates int    `json:"minDuplicates,omitempty"`
+}
+
+type StoryStep struct {
+	ID          string            `json:"id"`
+	Title       string            `json:"title"`
+	Hint        string            `json:"hint"`
+	Anchor      string            `json:"anchor,omitempty"`
+	Route       string            `json:"route,omitempty"`
+	Verify      string            `json:"verify"`
+	VerifyParam *StoryVerifyParam `json:"verifyParam,omitempty"`
+	Optional    bool              `json:"optional,omitempty"`
+	Reward      *StoryReward      `json:"reward,omitempty"`
+}
+
+type StoryAct struct {
+	ID           string        `json:"id"`
+	No           int           `json:"no"`
+	Title        string        `json:"title"`
+	Summary      string        `json:"summary"`
+	Scene        StoryScene    `json:"scene"`
+	Unlocks      []string      `json:"unlocks"`
+	EntryRewards []StoryReward `json:"entryRewards"`
+	// CompletionRewards 在一幕全部必做步骤完成后发放（每幕三包），
+	// 与入场奖励一样按 reward.id 写 story_grants 幂等标记，重复触发不重复发放。
+	CompletionRewards []StoryReward `json:"completionRewards,omitempty"`
+	Beats             []StoryBeat   `json:"beats"`
+	Steps             []StoryStep   `json:"steps"`
+}
+
+// storyIndex 是加载后的只读索引：step id → 定义，act id → 幕定义。
+type storyIndex struct {
+	file    StoryFile
+	acts    map[string]*StoryAct
+	actSeq  []*StoryAct
+	steps   map[string]*StoryStep
+	stepAct map[string]string
+}
+
+var storyIdx *storyIndex
+
+// 剧本里出现的点位/卡牌 id 与仓内真实 id 不同名，加载时统一归一化，
+// 避免剧情奖励指向不存在的点位或卡面。
+var storyIDAliases = map[string]string{
+	"poi-sanfang-qixiang":  "poi-sanfang",
+	"poi-shangxia-hang":    "poi-shangxiahang",
+	"poi-zhongzhou-island": "poi-zhongzhou",
+	"card-r-01":            "card-r-01-shoushan-stone",
+}
+
+func storyNormID(id string) string {
+	if alt, ok := storyIDAliases[id]; ok {
+		return alt
+	}
+	return id
+}
+
+// storyIndexFrom 归一化点位/卡牌 id 并建立索引；未知 id 原样保留（由契约测试兜底）。
+// 归一化写回 file.Acts 本身，保证 /api/v1/story 返回的也是归一化后的内容。
+func storyIndexFrom(file StoryFile) *storyIndex {
+	idx := &storyIndex{
+		file:    file,
+		acts:    make(map[string]*StoryAct, len(file.Acts)),
+		steps:   make(map[string]*StoryStep),
+		stepAct: make(map[string]string),
+	}
+	for i := range file.Acts {
+		act := &file.Acts[i]
+		act.EntryRewards = normalizeStoryRewards(act.EntryRewards)
+		if len(act.CompletionRewards) > 0 {
+			act.CompletionRewards = normalizeStoryRewards(act.CompletionRewards)
+		}
+		for j := range act.Steps {
+			step := &act.Steps[j]
+			if step.Reward != nil {
+				step.Reward = normalizeStoryReward(step.Reward)
+			}
+			idx.steps[step.ID] = step
+			idx.stepAct[step.ID] = act.ID
+		}
+		idx.acts[act.ID] = act
+		idx.actSeq = append(idx.actSeq, act)
+	}
+	return idx
+}
+
+func normalizeStoryReward(r *StoryReward) *StoryReward {
+	out := *r
+	if r.Pack != nil {
+		p := *r.Pack
+		p.PoiID = storyNormID(p.PoiID)
+		cards := make([]string, 0, len(p.Cards))
+		for _, id := range p.Cards {
+			cards = append(cards, storyNormID(id))
+		}
+		p.Cards = cards
+		out.Pack = &p
+	}
+	cards := make([]string, 0, len(r.Cards))
+	for _, id := range r.Cards {
+		cards = append(cards, storyNormID(id))
+	}
+	out.Cards = cards
+	return &out
+}
+
+func normalizeStoryRewards(list []StoryReward) []StoryReward {
+	out := make([]StoryReward, 0, len(list))
+	for i := range list {
+		out = append(out, *normalizeStoryReward(&list[i]))
+	}
+	return out
+}
+
+// StoryContent 返回归一化后的剧本全文（供 /api/v1/story 与 bootstrap 使用）。
+func StoryContent() StoryFile {
+	loadContent()
+	return storyIdx.file
+}
+
+// StoryActByID / StoryStepByID 供 handler 校验请求。
+func StoryActByID(id string) (*StoryAct, bool) {
+	loadContent()
+	act, ok := storyIdx.acts[id]
+	return act, ok
+}
+
+func StoryStepByID(id string) (*StoryStep, bool) {
+	loadContent()
+	step, ok := storyIdx.steps[id]
+	return step, ok
+}
+
+// StoryUnlocksFor 返回截至某幕（含）的累计解锁集合，按幕顺序单调不减。
+func StoryUnlocksFor(actID string) []string {
+	loadContent()
+	seen := map[string]bool{}
+	out := []string{}
+	for _, act := range storyIdx.actSeq {
+		if act.ID == actID {
+			break
+		}
+		for _, key := range act.Unlocks {
+			if !seen[key] {
+				seen[key] = true
+				out = append(out, key)
+			}
+		}
+	}
+	return out
+}
+
+// StoryActSeq 返回幕顺序。
+func StoryActSeq() []*StoryAct {
+	loadContent()
+	return storyIdx.actSeq
+}
+
+// StoryStepAct 返回 step 所属幕 id。
+func StoryStepAct(stepID string) (string, bool) {
+	loadContent()
+	act, ok := storyIdx.stepAct[stepID]
+	return act, ok
+}
+
+
 var (
 	contentOnce sync.Once
 	cardsByID   map[string]CardDef
@@ -126,6 +331,7 @@ var (
 	sets        []SetDef
 	odds        OddsFile
 	shop        ShopFile
+	story       StoryFile
 )
 
 func loadContent() {
@@ -136,6 +342,8 @@ func loadContent() {
 		sets = loadJSON[[]SetDef]("content/sets.json")
 		odds = loadJSON[OddsFile]("content/odds.json")
 		shop = loadJSON[ShopFile]("content/shop.json")
+		story = loadJSON[StoryFile]("content/story.json")
+		storyIdx = storyIndexFrom(story)
 		store.DustValueFn = func(cardDefID string) int {
 			def, ok := cardsByID[cardDefID]
 			if !ok {

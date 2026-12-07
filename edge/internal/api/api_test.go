@@ -469,6 +469,29 @@ func TestRateLimitWrites(t *testing.T) {
 	}
 }
 
+// TestRateLimitStoryWritesExempt：剧情进度写入豁免 20/min 写限流。
+// 阅读位置保存是去抖高频小请求，若不豁免会吃光预算并把开包/步骤完成打成 429、卡住教程。
+func TestRateLimitStoryWritesExempt(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	cookie, csrf := sessionFlow(t, h)
+
+	routes := h.Routes()
+	for i := 0; i < 25; i++ {
+		r := httptest.NewRequest("PUT", "/api/v1/story/progress", strings.NewReader(`{"actId":"act1","beat":0}`))
+		r.Header.Set("Content-Type", "application/json")
+		r.AddCookie(&http.Cookie{Name: "fz_session", Value: cookie})
+		r.Header.Set("X-CSRF-Token", csrf)
+		rr := httptest.NewRecorder()
+		routes.ServeHTTP(rr, r)
+		if rr.Code == http.StatusTooManyRequests {
+			t.Fatalf("story progress must be exempt from write limiter, got 429 at request %d", i)
+		}
+		if rr.Code != http.StatusOK {
+			t.Fatalf("story progress: %d %s", rr.Code, rr.Body.String())
+		}
+	}
+}
+
 func TestSessionCookieSecurityHeaders(t *testing.T) {
 	eng := &fakeEngine{gachaCards: []string{"N"}, checkinOK: true}
 	h := newTestHandler(t, eng)

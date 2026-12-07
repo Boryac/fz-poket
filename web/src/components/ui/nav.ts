@@ -1,5 +1,23 @@
 import { IconCards, IconMapPin, IconPack, IconShield, IconSprout, IconUser } from '@/components/ui/Icons';
 
+/** 隐藏底部/桌面导航的沉浸式路由前缀（App 壳与新手教练共用）。 */
+export const FULLSCREEN_PREFIXES = [
+  '/pack',
+  '/scan',
+  '/play/scan',
+  '/play/open',
+  '/play/poi',
+  '/play/result',
+  '/play/login',
+  '/play/privacy',
+  '/play/settings/preferences',
+  '/play/shop',
+  '/play/share',
+  '/play/growth',
+  '/play/battle',
+  '/play/story',
+];
+
 export const NAV_ITEMS = [
   { key: 'map', to: '/play/map', label: '地图', Icon: IconMapPin },
   { key: 'growth', to: '/play/growth', label: '养成', Icon: IconSprout },
@@ -10,6 +28,16 @@ export const NAV_ITEMS = [
 ] as const;
 
 export type NavKey = (typeof NAV_ITEMS)[number]['key'];
+
+/** 功能解锁键：与剧情进度对应，未解锁的导航项不渲染。 */
+export type NavUnlockKey = 'open' | 'collection' | 'shop' | 'exchange' | 'battle' | 'growth';
+
+export const NAV_UNLOCK: Partial<Record<NavKey, NavUnlockKey>> = {
+  growth: 'growth',
+  open: 'open',
+  collection: 'collection',
+  battle: 'battle',
+};
 
 export function isNavItemActive(pathname: string, key: NavKey): boolean {
   if (key === 'open') return pathname.startsWith('/play/open') || pathname.startsWith('/play/packs');

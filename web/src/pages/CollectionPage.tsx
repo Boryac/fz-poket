@@ -150,8 +150,7 @@ export default function CollectionPage() {
         {CARDS.length === 0 ? (
           <section className="rounded-[26px] border border-dashed border-[var(--line-200)] p-10 text-center">
             <div className="font-display text-[20px] font-black">图鉴还是空的</div>
-            <p className="mt-2 text-[12px]" style={{ color: 'var(--ink-500)' }}>去地图走走，获得第一张福州卡面。</p>
-            <Link to="/play/map" className="mt-5 inline-flex h-11 items-center rounded-full bg-[var(--ink-900)] px-5 text-[13px] font-bold text-white">
+            <Link to="/play/map" className="mt-8 inline-flex h-11 items-center rounded-full bg-[var(--ink-900)] px-5 text-[13px] font-bold text-white">
               去地图看看
             </Link>
           </section>
@@ -391,7 +390,10 @@ export default function CollectionPage() {
                 })}
               </div>
 
-              <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-4 lg:gap-3.5 xl:grid-cols-5 2xl:grid-cols-6">
+              <div
+                className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-4 lg:gap-3.5 xl:grid-cols-5 2xl:grid-cols-6"
+                data-story-anchor="collection.card"
+              >
                 {filtered.map((card) => (
                   <CollectionCellMemo
                     key={card.id}

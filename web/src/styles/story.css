@@ -1,0 +1,417 @@
+/* 故事模式：全屏视觉小说。三区流式布局——顶栏 / 场景区 / 对白区。
+   立绘锚定在场景区底部，对白框是独立的流内区域，结构上不可能重叠，
+   任意屏幕比例无需逐档适配（竖屏立绘居中偏右，横屏立绘右锚）。 */
+.story-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: #1b2430;
+  color: var(--ink-900);
+  font-family: var(--font);
+  user-select: none;
+}
+
+/* 场景区：章节卷轴 / 立绘都相对本区域定位；背景与压暗层在整页层，顶栏与对白区也覆盖 */
+.story-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* 背景铺满整页（含顶栏、对白区与安全区）：cover 裁切填满，绝不拉伸变形 */
+.story-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+}
+
+/* 压暗背景，保证对白可读 */
+.story-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(to bottom, rgba(12, 18, 26, 0.52) 0%, rgba(12, 18, 26, 0.08) 34%, rgba(12, 18, 26, 0.18) 62%, rgba(12, 18, 26, 0.72) 100%),
+    linear-gradient(to right, rgba(12, 18, 26, 0.34) 0%, rgba(12, 18, 26, 0) 42%);
+}
+
+/* 顶栏：流内区域，场景区自然避让 */
+.story-topbar {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
+  background: linear-gradient(to bottom, rgba(10, 14, 20, 0.55), rgba(10, 14, 20, 0));
+}
+
+/* 顶栏按钮落在照片上：浅色玻璃样式保证任何背景都读得清 */
+.story-topbar .story-btn.ghost {
+  color: #f8f3e6;
+  border-color: rgba(248, 243, 230, 0.42);
+  background: rgba(10, 14, 20, 0.34);
+  backdrop-filter: blur(8px);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.story-topbar .story-btn.ghost:hover {
+  background: rgba(10, 14, 20, 0.55);
+}
+
+.story-chapter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 34%;
+  z-index: 3;
+  width: min(76%, 620px);
+  margin: 0 auto;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  container-type: inline-size;
+}
+/* 矮屏（横版手机）按场景区高度收缩卷轴，避免卷轴被舞台裁掉只剩空白 */
+@supports (width: 1cqh) {
+  .story-chapter {
+    width: min(76%, 620px, calc(100cqh * 1.5));
+  }
+}
+.story-chapter.show { opacity: 0.9; }
+.story-chapter img { width: 100%; display: block; }
+
+/* 卷轴纸面上的剧幕标题：对位纸面区域（左/右 16%、上 34%、下 33%），居中书写 */
+.story-chapter-text {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 34%;
+  height: 33%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2%;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(15px, 4.4vw, 24px);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #3d2c18;
+  text-shadow: 0 1px 0 rgba(255, 252, 240, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* 字号跟随卷轴宽度（而非视口）：矮屏收缩后标题仍在纸面内 */
+@supports (width: 1cqw) {
+  .story-chapter-text {
+    font-size: clamp(12px, 6.6cqw, 24px);
+  }
+}
+
+/* 立绘：锚定场景区底部，脚底即对白区顶边，永不会被对白框遮挡 */
+.story-char {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  z-index: 2;
+  max-height: 100%;
+  max-width: 58%;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.32));
+  opacity: 0;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+.story-char.show { opacity: 1; transform: none; }
+
+/* 对白区：独立流内区域，贴底 */
+.story-box {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  margin: 0 14px calc(18px + env(safe-area-inset-bottom));
+  padding: 16px 18px 18px;
+  border-radius: 20px;
+  background: rgba(255, 253, 246, 0.94);
+  box-shadow: 0 12px 30px rgba(8, 12, 18, 0.32);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+.story-name {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c9a227, #a8821a);
+  color: #fff8e7;
+  font-family: var(--font-hand);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 2px 0 rgba(120, 90, 20, 0.35);
+}
+.story-name.narrator {
+  background: rgba(107, 107, 112, 0.16);
+  color: var(--ink-700);
+  box-shadow: none;
+}
+.story-text {
+  min-height: 3.2em;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--ink-900);
+  white-space: pre-wrap;
+}
+.story-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.18em;
+  background: var(--gold);
+  animation: story-blink 0.9s steps(1) infinite;
+}
+@keyframes story-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+.story-hint {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--ink-300);
+  letter-spacing: 0.08em;
+}
+
+/* 交接卡：与对白区同为流内区域，把「该做什么」交给新手模式 */
+.story-handoff {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  margin: 0 14px calc(18px + env(safe-area-inset-bottom));
+  padding: 18px;
+  border-radius: 20px;
+  background: rgba(255, 253, 246, 0.96);
+  box-shadow: 0 12px 30px rgba(8, 12, 18, 0.32);
+}
+.story-handoff-kicker {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+  font-weight: 700;
+}
+.story-handoff-title {
+  margin: 6px 0 4px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+}
+.story-handoff-hint {
+  font-size: 13px;
+  color: var(--ink-500);
+  line-height: 1.6;
+}
+.story-handoff-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.story-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.story-btn:active { transform: translateY(1px); }
+.story-btn.primary {
+  background: var(--ink-900);
+  color: #fff;
+}
+.story-btn.primary:hover { background: var(--ink-700); }
+.story-btn.ghost {
+  background: transparent;
+  border-color: var(--line-200);
+  color: var(--ink-700);
+}
+.story-btn.ghost:hover { background: var(--surface-50); }
+.story-btn.small { height: 36px; padding: 0 14px; font-size: 12.5px; }
+
+.story-skip-confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(8, 12, 18, 0.55);
+}
+.story-skip-panel {
+  width: min(100%, 380px);
+  padding: 22px;
+  border-radius: 20px;
+  background: var(--surface-0);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  text-align: center;
+}
+.story-skip-panel h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.story-skip-panel p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--ink-500);
+  line-height: 1.6;
+}
+.story-skip-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* 横屏：立绘靠右，对白区底部满宽（流内布局下天然不重叠） */
+@media (min-aspect-ratio: 4/3) {
+  .story-char {
+    right: 3%;
+    bottom: 0;
+    max-height: 100%;
+    max-width: 46%;
+  }
+  .story-text { font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-caret { animation: none; }
+  .story-char, .story-chapter { transition: none; }
+}
+
+/* ---------------- 新手教练（弱引导：不遮挡、不锁滚动） ---------------- */
+.story-coach {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 30;
+  pointer-events: none;
+  max-width: 460px;
+  margin: 0 auto;
+}
+.story-coach-inner {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 253, 246, 0.96);
+  border: 2px solid var(--line-200);
+  box-shadow: 0 10px 26px rgba(12, 18, 26, 0.22);
+  backdrop-filter: blur(8px);
+  animation: story-coach-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes story-coach-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.story-coach-main { flex: 1; min-width: 0; }
+.story-coach-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: var(--gold);
+}
+.story-coach-title {
+  margin-top: 3px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink-900);
+}
+.story-coach-hint {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--ink-500);
+  line-height: 1.5;
+}
+.story-coach-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+}
+.story-coach-actions .story-btn { width: 74px; height: 34px; font-size: 12px; padding: 0; }
+
+/* 元素外发光：一次性脉冲，不循环闪烁 */
+.story-glow {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 6px rgba(201, 162, 39, 0.16);
+  animation: story-glow-pulse 1s ease-out;
+}
+@keyframes story-glow-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(201, 162, 39, 0.4); }
+  100% { box-shadow: 0 0 0 8px rgba(201, 162, 39, 0.12); }
+}
+
+/* 未解锁门禁页 */
+.story-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--surface-50);
+}
+.story-gate-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--surface-100);
+  color: var(--ink-500);
+}
+.story-gate-title { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 900; }
+.story-gate-text { margin: 0; max-width: 340px; font-size: 12.5px; line-height: 1.6; color: var(--ink-500); }
+.story-gate-actions { display: flex; gap: 10px; margin-top: 6px; }
+
+@media (min-aspect-ratio: 4/3) {
+  .story-coach {
+    left: auto;
+    right: 20px;
+    bottom: 20px;
+    max-width: 380px;
+    margin: 0;
+  }
+}

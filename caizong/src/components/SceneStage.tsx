@@ -119,8 +119,8 @@ export const SceneStage = memo(function SceneStage({ onHotspot, onPoke, children
         <img className="scene-bg" key={bg} src={bg} alt="" draggable={false} />
         {overlay && <img className="scene-overlay" src={overlay} alt="" draggable={false} />}
 
-        {/* furniture：道具剪影仅当店铺非空时叠加 */}
-        {!empty && (
+        {/* furniture：院子道具剪影，仅院子场景渲染（室内不叠院子素材） */}
+        {!empty && scene === 'yard' && (
           <div className="scene-furniture">
             <img className="scene-prop scene-prop-stone-house" src="assets/caizong-v1/props/prop_stone_house.webp" alt="" draggable={false} />
             <img className="scene-prop scene-prop-round-table" src="assets/caizong-v1/props/prop_round_table.webp" alt="" draggable={false} />
@@ -128,26 +128,32 @@ export const SceneStage = memo(function SceneStage({ onHotspot, onPoke, children
           </div>
         )}
 
-        {/* interactive props / hotspots */}
+        {/* 交互热点：frame 测量完成前不渲染（避免首帧塌缩到左上角）；
+            横屏美术中不存在的元素（landscape 坐标省略）不渲染 */}
         <div className="scene-hotspots">
-          {list.map((h) => (
-            <button
-              key={h.kind}
-              className={`scene-hotspot hotspot-${h.kind}`}
-              style={{
-                left: `${h[orientation].x * 100}%`,
-                top: `${h[orientation].y * 100}%`,
-              }}
-              onClick={() => onHotspot(h.kind, h.label)}
-              aria-label={h.label}
-            >
-              <span className="scene-hotspot-label">{h.label}</span>
-            </button>
-          ))}
+          {frame.width > 0 &&
+            list.map((h) => {
+              const coord = h[orientation];
+              if (!coord) return null;
+              return (
+                <button
+                  key={h.kind}
+                  className={`scene-hotspot hotspot-${h.kind}`}
+                  style={{
+                    left: `${coord.x * 100}%`,
+                    top: `${coord.y * 100}%`,
+                  }}
+                  onClick={() => onHotspot(h.kind, h.label)}
+                  aria-label={h.label}
+                >
+                  <span className="scene-hotspot-label">{h.label}</span>
+                </button>
+              );
+            })}
         </div>
 
-        {/* foreground occlusion */}
-        {!empty && (
+        {/* foreground occlusion：院子前景遮挡，仅院子场景渲染 */}
+        {!empty && scene === 'yard' && (
           <div className="scene-foreground">
             <img className="scene-prop scene-leaf-left" src="assets/caizong-v1/props/prop_banana_leaf_left.webp" alt="" draggable={false} />
             <img className="scene-prop scene-leaf-right" src="assets/caizong-v1/props/prop_banana_leaf_right.webp" alt="" draggable={false} />

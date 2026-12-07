@@ -1,0 +1,2319 @@
+{
+ "version": "2026-12-06.1",
+ "acts": [
+  {
+   "id": "act1",
+   "no": 1,
+   "title": "第一幕·巷口接卷",
+   "summary": "旅人误接《榕城有福卷》残页，在三坊七巷巷口遇见六位卷灵与菜总，开第一包、收进图鉴、认下巷口的门。",
+   "scene": {
+    "bg": "act1-bg-landscape.webp",
+    "tone": "傍晚巷口，灯暖，茉莉花香"
+   },
+   "unlocks": [
+    "open",
+    "collection"
+   ],
+   "entryRewards": [
+    {
+     "id": "act1-entry-pack",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-sanfang-qixiang",
+      "cards": [
+       "card-n-01",
+       "card-n-02",
+       "card-r-04-min-opera",
+       "card-sr-01"
+      ]
+     }
+    }
+   ],
+   "completionRewards": [
+    {
+     "id": "act1-complete-pack-1",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-sanfang",
+      "cards": []
+     }
+    },
+    {
+     "id": "act1-complete-pack-2",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-sanfang",
+      "cards": []
+     }
+    },
+    {
+     "id": "act1-complete-pack-3",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-sanfang",
+      "cards": []
+     }
+    }
+   ],
+   "beats": [
+    {
+     "text": "巷口的石板还留着白天的热气。",
+     "kind": "scene",
+     "id": "act1.b1"
+    },
+    {
+     "text": "我拖着行李箱站在巷口，鞋底沾了一层薄灰，心里还在盘算今晚住哪。",
+     "kind": "narration",
+     "id": "act1.b2"
+    },
+    {
+     "text": "福州的傍晚是湿的，空气里有茉莉花的甜，还有隔壁锅边糊的焦香。",
+     "kind": "narration",
+     "id": "act1.b3"
+    },
+    {
+     "text": "我本来只想找个地方吃碗扁肉，没想到先被一张纸缠上了。",
+     "kind": "narration",
+     "id": "act1.b4"
+    },
+    {
+     "who": "rongrong",
+     "text": "喂，站住，你踩到我的裙角了。",
+     "kind": "say",
+     "id": "act1.b5",
+     "mood": "idle"
+    },
+    {
+     "text": "声音从脚边传来，我低头，看见一片榕叶剪纸正从石缝里爬出来。",
+     "kind": "narration",
+     "id": "act1.b6"
+    },
+    {
+     "who": "you",
+     "text": "纸、纸会说话？我今天是不是中暑了？",
+     "kind": "say",
+     "id": "act1.b7",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "中暑的人不会数数。你刚才一共看了我三眼，少一眼都不行。",
+     "kind": "say",
+     "id": "act1.b8",
+     "mood": "idle"
+    },
+    {
+     "text": "她抖了抖叶脉，绿得发亮，像刚从雨里捞出来的一样。",
+     "kind": "narration",
+     "id": "act1.b9"
+    },
+    {
+     "who": "rongrong",
+     "text": "我叫榕榕，榕叶剪的，巷子里最靠谱的一张纸。",
+     "kind": "say",
+     "id": "act1.b10",
+     "mood": "idle"
+    },
+    {
+     "text": "我蹲下来，跟她平视，这姿势让我觉得自己像个来认亲的远房亲戚。",
+     "kind": "narration",
+     "id": "act1.b11"
+    },
+    {
+     "who": "you",
+     "text": "靠谱的纸，一般不半夜拦路吧？",
+     "kind": "say",
+     "id": "act1.b12",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "拦的就是你。《榕城有福卷》少了个守卷人，残页自己挑了你。",
+     "kind": "say",
+     "id": "act1.b13",
+     "mood": "idle"
+    },
+    {
+     "text": "她说这话的时候，一张残页从我背包侧袋滑出来，烫得我手心一缩。",
+     "kind": "narration",
+     "id": "act1.b14"
+    },
+    {
+     "text": "残页上画着半座塔、半条巷，墨迹还没干透，像刚被人写上去的。",
+     "kind": "narration",
+     "id": "act1.b15"
+    },
+    {
+     "who": "you",
+     "text": "我就是个路过的旅人，十五岁，口袋比脸还干净。",
+     "kind": "say",
+     "id": "act1.b16",
+     "mood": "idle"
+    },
+    {
+     "who": "rongrong",
+     "text": "十五岁正好，腿脚快，记性好，还没学会推三阻四。",
+     "kind": "say",
+     "id": "act1.b17",
+     "mood": "idle"
+    },
+    {
+     "text": "巷口的灯一盏一盏亮起来，卖茉莉花茶的阿婆开始收摊，动作慢悠悠的。",
+     "kind": "narration",
+     "id": "act1.b18"
+    },
+    {
+     "who": "xiaofang",
+     "text": "别吓唬人家，先点个灯，话慢慢说。",
+     "kind": "say",
+     "id": "act1.b19",
+     "mood": "idle"
+    },
+    {
+     "text": "一只纸灯笼晃晃悠悠飘过来，灯芯里一点暖光，照得人心里发软。",
+     "kind": "narration",
+     "id": "act1.b20"
+    },
+    {
+     "who": "xiaofang",
+     "text": "我叫小坊，纸灯笼做的，最会等人，也最会等天黑。",
+     "kind": "say",
+     "id": "act1.b21",
+     "mood": "idle"
+    },
+    {
+     "text": "我闻到灯笼里有一股淡淡的桐油味，还有一点点桂花糖的甜。",
+     "kind": "narration",
+     "id": "act1.b22"
+    },
+    {
+     "who": "you",
+     "text": "你们……一共几位？先报个数，我好有个心理准备。",
+     "kind": "say",
+     "id": "act1.b23",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "六位卷灵，加一个菜总，再加一个你，正好凑一桌。",
+     "kind": "say",
+     "id": "act1.b24",
+     "mood": "idle"
+    },
+    {
+     "text": "话音刚落，巷子深处传来拖鞋踢踏的声音，慢得理直气壮。",
+     "kind": "narration",
+     "id": "act1.b25"
+    },
+    {
+     "who": "caizong",
+     "text": "到齐了再叫我，我先去巷口买包瓜子。",
+     "kind": "say",
+     "id": "act1.b26",
+     "mood": "idle"
+    },
+    {
+     "text": "我抬头，看见一个叶头戴墨镜的小人，个子不大，派头倒是不小。",
+     "kind": "narration",
+     "id": "act1.b27"
+    },
+    {
+     "who": "you",
+     "text": "他就是菜总？墨镜大晚上的不摘吗？",
+     "kind": "say",
+     "id": "act1.b28",
+     "mood": "surprised"
+    },
+    {
+     "who": "caizong",
+     "text": "摘了你就看不见我的眼神了，这叫专业形象，懂不懂。",
+     "kind": "say",
+     "id": "act1.b29",
+     "mood": "idle"
+    },
+    {
+     "text": "我忍住笑，心想这趟福州之行，怕是比我计划的有意思得多。",
+     "kind": "narration",
+     "id": "act1.b30"
+    },
+    {
+     "who": "rongrong",
+     "text": "别光看他，先看你的包。第一包，是卷子给你的见面礼。",
+     "kind": "say",
+     "id": "act1.b31",
+     "mood": "idle"
+    },
+    {
+     "text": "巷口的灯亮了，残页也热了，先把这第一包打开看看。",
+     "step": "s1-1",
+     "kind": "task",
+     "id": "act1.b32"
+    },
+    {
+     "text": "我撕开包口，手指有点抖，怕撕坏，又怕里面什么都没有。",
+     "kind": "narration",
+     "id": "act1.b33"
+    },
+    {
+     "text": "卡片一张一张滑出来，带着新纸的脆响，还有一点点油墨香。",
+     "kind": "narration",
+     "id": "act1.b34"
+    },
+    {
+     "who": "fufu",
+     "text": "哇，第一张就带福气，你这手气，留着过年也够用了。",
+     "kind": "say",
+     "id": "act1.b35",
+     "mood": "idle"
+    },
+    {
+     "text": "福字剪纸福福蹦出来，红彤彤的，笑起来眼睛弯成两道小月牙。",
+     "kind": "narration",
+     "id": "act1.b36"
+    },
+    {
+     "who": "fufu",
+     "text": "我叫福福，福字剪的，专管好运，偶尔也管一点点坏运气。",
+     "kind": "say",
+     "id": "act1.b37",
+     "mood": "idle"
+    },
+    {
+     "text": "我把四张卡排在石阶上，像摆一桌刚出锅的点心，舍不得收。",
+     "kind": "narration",
+     "id": "act1.b38"
+    },
+    {
+     "who": "you",
+     "text": "四张卡，一张比一张好看，我现在有点信你们了。",
+     "kind": "say",
+     "id": "act1.b39",
+     "mood": "idle"
+    },
+    {
+     "who": "rongrong",
+     "text": "信就对了。信了，就把它们收进图鉴，别揣兜里揉皱了。",
+     "kind": "say",
+     "id": "act1.b40",
+     "mood": "idle"
+    },
+    {
+     "text": "卡别揣兜里，收进图鉴才算数，皱了榕榕要找你算账的。",
+     "step": "s1-2",
+     "kind": "task",
+     "id": "act1.b41"
+    },
+    {
+     "text": "图鉴打开的时候，巷子里的风正好吹过来，带着茉莉花的香。",
+     "kind": "narration",
+     "id": "act1.b42"
+    },
+    {
+     "text": "四张卡一格一格亮起来，像有人在巷子里挨家挨户点了灯。",
+     "kind": "narration",
+     "id": "act1.b43"
+    },
+    {
+     "who": "xiaofang",
+     "text": "图鉴亮了，守卷人就算是上了花名册，跑不掉了。",
+     "kind": "say",
+     "id": "act1.b44",
+     "mood": "idle"
+    },
+    {
+     "text": "我看着自己的名字旁边多了一行小字：守卷人，十五岁，路过。",
+     "kind": "narration",
+     "id": "act1.b45"
+    },
+    {
+     "who": "you",
+     "text": "路过两个字能不能去掉？听起来像是我随时要跑。",
+     "kind": "say",
+     "id": "act1.b46",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "不能。留着，提醒你，也提醒我们。",
+     "kind": "say",
+     "id": "act1.b47",
+     "mood": "idle"
+    },
+    {
+     "text": "巷巷从墙根的门洞里探出头来，纸做的门板开合，咯吱咯吱地响。",
+     "kind": "narration",
+     "id": "act1.b48"
+    },
+    {
+     "who": "xiangxiang",
+     "text": "巷口这段我熟，青石板第几块松动，我闭着眼都能数出来。",
+     "kind": "say",
+     "id": "act1.b49",
+     "mood": "idle"
+    },
+    {
+     "text": "我这才发现，整条巷子都在看着我，连墙上的苔藓都像在点头。",
+     "kind": "narration",
+     "id": "act1.b50"
+    },
+    {
+     "who": "xiangxiang",
+     "text": "我是巷巷，纸门巷做的，管这条巷子的门，也管你的去路。",
+     "kind": "say",
+     "id": "act1.b51",
+     "mood": "idle"
+    },
+    {
+     "text": "她数着石板给我认路，语气像极了我家楼下管钥匙的阿姨。",
+     "kind": "narration",
+     "id": "act1.b52"
+    },
+    {
+     "who": "you",
+     "text": "那我今天住哪？总不能睡巷口吧，蚊子会把我抬走的。",
+     "kind": "say",
+     "id": "act1.b53",
+     "mood": "surprised"
+    },
+    {
+     "who": "caizong",
+     "text": "睡我家。地方小，蚊子少，瓜子管够，房租用故事抵。",
+     "kind": "say",
+     "id": "act1.b54",
+     "mood": "idle"
+    },
+    {
+     "text": "我愣了一下，没想到墨镜底下藏着这么一句实在话。",
+     "kind": "narration",
+     "id": "act1.b55"
+    },
+    {
+     "who": "rongrong",
+     "text": "先别急着感动，巷口这一圈，还得你自己走一遍才算认了门。",
+     "kind": "say",
+     "id": "act1.b56",
+     "mood": "idle"
+    },
+    {
+     "text": "卡都翻完了，最后一张也看完了，该让它们落定入册了。",
+     "step": "s1-3",
+     "kind": "task",
+     "id": "act1.b57"
+    },
+    {
+     "text": "我沿着巷子慢慢走，鞋底敲着石板，发出空空的回响。",
+     "kind": "narration",
+     "id": "act1.b58"
+    },
+    {
+     "text": "路过一家卖鱼丸的店，汤气扑出来，我的肚子很不争气地叫了一声。",
+     "kind": "narration",
+     "id": "act1.b59"
+    },
+    {
+     "who": "yuwan",
+     "text": "听见没？你的肚子在喊我的名字，我就是鱼丸变的。",
+     "kind": "say",
+     "id": "act1.b60",
+     "mood": "surprised"
+    },
+    {
+     "text": "纸鱼丸鱼丸从汤气里冒出来，圆滚滚的，闻着就香。",
+     "kind": "narration",
+     "id": "act1.b61"
+    },
+    {
+     "who": "yuwan",
+     "text": "我叫鱼丸，纸鱼丸做的，人生大事只有两件：吃，和再吃一碗。",
+     "kind": "say",
+     "id": "act1.b62",
+     "mood": "idle"
+    },
+    {
+     "text": "我咽了咽口水，决定等会儿一定要去吃一碗真的鱼丸。",
+     "kind": "narration",
+     "id": "act1.b63"
+    },
+    {
+     "who": "you",
+     "text": "你们六个，我今天算认全了，名字一个比一个好记。",
+     "kind": "say",
+     "id": "act1.b64",
+     "mood": "idle"
+    },
+    {
+     "who": "rongrong",
+     "text": "认全了就好。明天开始，残页的事，一件一件来，别想着一口吃完。",
+     "kind": "say",
+     "id": "act1.b65",
+     "mood": "idle"
+    },
+    {
+     "text": "夜色漫上来，巷口的灯笼一盏盏亮了，我的行李箱还立在原地。",
+     "kind": "narration",
+     "id": "act1.b66"
+    },
+    {
+     "text": "我忽然觉得，误接这张残页，也不算太倒霉，至少今晚不愁没故事听了。",
+     "kind": "narration",
+     "id": "act1.b67"
+    },
+    {
+     "who": "caizong",
+     "text": "故事明天再讲，今晚先睡觉，守卷人熬夜，卷子要生气的。",
+     "kind": "say",
+     "id": "act1.b68",
+     "mood": "idle"
+    },
+    {
+     "text": "我点点头，抱着残页往菜总家走，脚步比来时轻快了一点点。",
+     "kind": "narration",
+     "id": "act1.b69"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s1-1",
+     "title": "开第一包",
+     "hint": "巷口灯下，打开见面礼",
+     "anchor": "poi-sanfang-qixiang",
+     "route": "/pack/open",
+     "verify": "pack_opened"
+    },
+    {
+     "id": "s1-2",
+     "title": "收进图鉴",
+     "hint": "卡别揣兜里，收进图鉴",
+     "anchor": "poi-sanfang-qixiang",
+     "route": "/collection",
+     "verify": "cards_owned_min",
+     "verifyParam": {
+      "minCards": 1
+     }
+    },
+    {
+     "id": "s1-3",
+     "title": "让残页落定",
+     "hint": "逐张点开卡背，看完结算入册",
+     "anchor": "poi-sanfang-qixiang",
+     "route": "/checkin",
+     "verify": "pack_settled"
+    }
+   ]
+  },
+  {
+   "id": "act2",
+   "no": 2,
+   "title": "第二幕·残页生隙",
+   "summary": "上下杭的早上开出重复卡，守卷人学会拆卡得尘、用尘换卡，残页的隙一点点被补上。",
+   "scene": {
+    "bg": "act2-bg-landscape.webp",
+    "tone": "上午骑楼，阳光切条，市声忙碌"
+   },
+   "unlocks": [
+    "open",
+    "collection",
+    "shop",
+    "exchange"
+   ],
+   "entryRewards": [
+    {
+     "id": "act2-entry-pack",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-shangxia-hang",
+      "cards": [
+       "card-n-01"
+      ]
+     }
+    },
+    {
+     "id": "act2-entry-dust",
+     "dust": 20
+    }
+   ],
+   "completionRewards": [
+    {
+     "id": "act2-complete-pack-1",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-shangxiahang",
+      "cards": []
+     }
+    },
+    {
+     "id": "act2-complete-pack-2",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-shangxiahang",
+      "cards": []
+     }
+    },
+    {
+     "id": "act2-complete-pack-3",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-shangxiahang",
+      "cards": []
+     }
+    }
+   ],
+   "beats": [
+    {
+     "text": "骑楼下的阳光被切成一条一条，落在石板路上。",
+     "kind": "scene",
+     "id": "act2.b1"
+    },
+    {
+     "text": "我起了个大早，昨晚菜总家的瓜子壳还没扫，我就先跑出来了。",
+     "kind": "narration",
+     "id": "act2.b2"
+    },
+    {
+     "text": "上下杭的早上很忙，搬货的、开店的、买早点的，全挤在一条巷子里。",
+     "kind": "narration",
+     "id": "act2.b3"
+    },
+    {
+     "text": "空气里有米浆的香，有油条的脆，还有一点点河水的腥气。",
+     "kind": "narration",
+     "id": "act2.b4"
+    },
+    {
+     "who": "rongrong",
+     "text": "起这么早，是怕残页跑了，还是怕早点卖完了？",
+     "kind": "say",
+     "id": "act2.b5",
+     "mood": "surprised"
+    },
+    {
+     "text": "榕榕从我的背包里探出头，叶脉上还沾着昨晚的露水。",
+     "kind": "narration",
+     "id": "act2.b6"
+    },
+    {
+     "who": "you",
+     "text": "都怕。主要是怕你们趁我睡觉，又给我派新活。",
+     "kind": "say",
+     "id": "act2.b7",
+     "mood": "idle"
+    },
+    {
+     "who": "rongrong",
+     "text": "新活是一定有的，先把第二包开了，看看今天的手气。",
+     "kind": "say",
+     "id": "act2.b8",
+     "mood": "idle"
+    },
+    {
+     "text": "第二包在上下杭开，骑楼底下手气好，榕榕说的。",
+     "step": "s2-1",
+     "kind": "task",
+     "id": "act2.b9"
+    },
+    {
+     "text": "我找了个骑楼的阴凉处坐下，撕开包口，动作比昨天熟练多了。",
+     "kind": "narration",
+     "id": "act2.b10"
+    },
+    {
+     "text": "卡片滑出来的时候，我一眼就看见一张熟面孔，心里咯噔一下。",
+     "kind": "narration",
+     "id": "act2.b11"
+    },
+    {
+     "who": "you",
+     "text": "这张……我昨天是不是已经有过了？一模一样。",
+     "kind": "say",
+     "id": "act2.b12",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "对，重复卡。别愁眉苦脸的，重复卡才是守卷人的日常。",
+     "kind": "say",
+     "id": "act2.b13",
+     "mood": "idle"
+    },
+    {
+     "text": "我捏着那张重复的卡，纸边有点卷，像被人翻过很多遍的旧书页。",
+     "kind": "narration",
+     "id": "act2.b14"
+    },
+    {
+     "who": "fufu",
+     "text": "重复也不亏，福气是会叠加的，叠多了，好事就来了。",
+     "kind": "say",
+     "id": "act2.b15",
+     "mood": "idle"
+    },
+    {
+     "text": "福福说得轻巧，我却开始算账：重复的卡，总不能一直攒着吧。",
+     "kind": "narration",
+     "id": "act2.b16"
+    },
+    {
+     "who": "qiqi",
+     "text": "攒着也没用，纸是会旧的，不如拆了，换点实在的尘。",
+     "kind": "say",
+     "id": "act2.b17",
+     "mood": "idle"
+    },
+    {
+     "text": "漆纸扇漆漆摇着扇子走过来，扇面上的漆光一闪一闪的。",
+     "kind": "narration",
+     "id": "act2.b18"
+    },
+    {
+     "who": "qiqi",
+     "text": "我叫漆漆，漆纸扇做的，话不多，句句都算数。",
+     "kind": "say",
+     "id": "act2.b19",
+     "mood": "idle"
+    },
+    {
+     "text": "我这才想起来，昨天认人认得急，漆漆的话我还没怎么听过。",
+     "kind": "narration",
+     "id": "act2.b20"
+    },
+    {
+     "who": "you",
+     "text": "拆卡？听起来有点心疼，好好的卡，拆了多可惜。",
+     "kind": "say",
+     "id": "act2.b21",
+     "mood": "surprised"
+    },
+    {
+     "who": "qiqi",
+     "text": "不可惜。纸散了，尘还在，尘能换新的，这叫周转，不叫浪费。",
+     "kind": "say",
+     "id": "act2.b22",
+     "mood": "idle"
+    },
+    {
+     "text": "她说着，扇子轻轻一挥，重复卡的边角就开始发亮，像要化开一样。",
+     "kind": "narration",
+     "id": "act2.b23"
+    },
+    {
+     "who": "xiangxiang",
+     "text": "拆之前先想好，拆了就回不来了，别拆完又来找我哭。",
+     "kind": "say",
+     "id": "act2.b24",
+     "mood": "idle"
+    },
+    {
+     "text": "巷巷在旁边敲了敲门板，提醒我这件事没有后悔药。",
+     "kind": "narration",
+     "id": "act2.b25"
+    },
+    {
+     "who": "you",
+     "text": "我想好了，拆。留着重复的，不如换一张没见过的。",
+     "kind": "say",
+     "id": "act2.b26",
+     "mood": "idle"
+    },
+    {
+     "text": "重复的卡留着也是占地方，拆了它，换点尘回来。",
+     "step": "s2-2",
+     "kind": "task",
+     "id": "act2.b27"
+    },
+    {
+     "text": "卡片化开的时候很轻，没有声音，只有一点点纸灰一样的光落下来。",
+     "kind": "narration",
+     "id": "act2.b28"
+    },
+    {
+     "text": "我捧着那点尘，心里忽然踏实了，像把旧衣服换成了零钱。",
+     "kind": "narration",
+     "id": "act2.b29"
+    },
+    {
+     "who": "xiaofang",
+     "text": "尘攒够了，就能去换卡，也能去店里看看，别急。",
+     "kind": "say",
+     "id": "act2.b30",
+     "mood": "idle"
+    },
+    {
+     "text": "小坊的灯笼亮了亮，暖光落在我的手心，尘粒都看得清清楚楚。",
+     "kind": "narration",
+     "id": "act2.b31"
+    },
+    {
+     "who": "you",
+     "text": "那我现在能换卡了吗？换一张我昨天没抽到的。",
+     "kind": "say",
+     "id": "act2.b32",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "能。去换卡的地方，规矩我都跟你讲过，别换错了。",
+     "kind": "say",
+     "id": "act2.b33",
+     "mood": "idle"
+    },
+    {
+     "text": "换卡的摊子在巷子拐角，招牌是张旧纸，字写得歪歪扭扭却很精神。",
+     "kind": "narration",
+     "id": "act2.b34"
+    },
+    {
+     "who": "caizong",
+     "text": "换卡别贪心，换你缺的，不换你馋的，馋的下次再说。",
+     "kind": "say",
+     "id": "act2.b35",
+     "mood": "idle"
+    },
+    {
+     "text": "菜总不知道什么时候跟来的，墨镜反着光，看不清他在看哪张卡。",
+     "kind": "narration",
+     "id": "act2.b36"
+    },
+    {
+     "who": "you",
+     "text": "我缺的那张，你怎么知道？别告诉我是卷子告诉你的。",
+     "kind": "say",
+     "id": "act2.b37",
+     "mood": "surprised"
+    },
+    {
+     "who": "caizong",
+     "text": "卷子不说，我也知道，你脸上写着呢，藏不住。",
+     "kind": "say",
+     "id": "act2.b38",
+     "mood": "idle"
+    },
+    {
+     "text": "我摸了摸自己的脸，心想这墨镜底下，眼睛倒是挺毒的。",
+     "kind": "narration",
+     "id": "act2.b39"
+    },
+    {
+     "text": "尘攒够了就别攥着，去换一张你图鉴里还缺的卡。",
+     "step": "s2-3",
+     "kind": "task",
+     "id": "act2.b40"
+    },
+    {
+     "text": "换卡的过程比我想的快，旧尘交出去，新卡递过来，还带着热乎气。",
+     "kind": "narration",
+     "id": "act2.b41"
+    },
+    {
+     "text": "我把新卡举起来对着光看，图案里的巷子，和我脚下的这条一模一样。",
+     "kind": "narration",
+     "id": "act2.b42"
+    },
+    {
+     "who": "yuwan",
+     "text": "换到好卡，第一件事该干嘛？当然是吃碗鱼丸庆祝一下。",
+     "kind": "say",
+     "id": "act2.b43",
+     "mood": "surprised"
+    },
+    {
+     "text": "鱼丸说得理直气壮，我竟找不出半句反驳的话。",
+     "kind": "narration",
+     "id": "act2.b44"
+    },
+    {
+     "who": "you",
+     "text": "吃就吃，不过这顿你请，你刚才可没少看我的热闹。",
+     "kind": "say",
+     "id": "act2.b45",
+     "mood": "idle"
+    },
+    {
+     "who": "yuwan",
+     "text": "我请就我请，纸鱼丸请客，汤照样是热的，味道一点不差。",
+     "kind": "say",
+     "id": "act2.b46",
+     "mood": "idle"
+    },
+    {
+     "text": "我们坐在骑楼下吃鱼丸，汤很烫，我吹了半天才敢喝第一口。",
+     "kind": "narration",
+     "id": "act2.b47"
+    },
+    {
+     "text": "汤的鲜味顺着喉咙往下走，我忽然觉得，重复卡这件事也没那么糟。",
+     "kind": "narration",
+     "id": "act2.b48"
+    },
+    {
+     "who": "rongrong",
+     "text": "上下杭这一课，你学完了。残页生隙，隙就是这么补上的。",
+     "kind": "say",
+     "id": "act2.b49",
+     "mood": "idle"
+    },
+    {
+     "text": "我点点头，把新卡收进图鉴，动作比昨天更稳，也更轻。",
+     "kind": "narration",
+     "id": "act2.b50"
+    },
+    {
+     "who": "qiqi",
+     "text": "明天还有明天的课，别想着一次学完，纸会累，人也会累。",
+     "kind": "say",
+     "id": "act2.b51",
+     "mood": "idle"
+    },
+    {
+     "text": "漆漆收起扇子，巷子里的风也跟着小了，像是怕吵到谁。",
+     "kind": "narration",
+     "id": "act2.b52"
+    },
+    {
+     "who": "xiangxiang",
+     "text": "走吧，回去的路我带你，省得你又走到卖糖葱饼那条岔路。",
+     "kind": "say",
+     "id": "act2.b53",
+     "mood": "idle"
+    },
+    {
+     "text": "我跟在巷巷后面，脚步踩着她的影子，心里盘算着明天的事。",
+     "kind": "narration",
+     "id": "act2.b54"
+    },
+    {
+     "who": "fufu",
+     "text": "今天的手气不错，明天说不定更好，福气这东西是会攒的。",
+     "kind": "say",
+     "id": "act2.b55",
+     "mood": "idle"
+    },
+    {
+     "text": "福福蹦蹦跳跳走在最前面，红影子一闪一闪的，像个小灯笼。",
+     "kind": "narration",
+     "id": "act2.b56"
+    },
+    {
+     "who": "xiaofang",
+     "text": "天快黑了，灯该点了，守卷人也该回去了。",
+     "kind": "say",
+     "id": "act2.b57",
+     "mood": "idle"
+    },
+    {
+     "text": "小坊点起灯，暖光把整条巷子照得软软的，我忽然有点舍不得走。",
+     "kind": "narration",
+     "id": "act2.b58"
+    },
+    {
+     "who": "caizong",
+     "text": "舍不得也得走，明天还得早起，瓜子壳我已经扫干净了。",
+     "kind": "say",
+     "id": "act2.b59",
+     "mood": "idle"
+    },
+    {
+     "text": "我笑出声来，抱着图鉴往回走，背包里的残页比早上轻了一点点。",
+     "kind": "narration",
+     "id": "act2.b60"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s2-1",
+     "title": "再开一包",
+     "hint": "骑楼底下开包，手气好",
+     "anchor": "poi-shangxia-hang",
+     "route": "/pack/open",
+     "verify": "duplicate_min",
+     "verifyParam": {
+      "cardId": "card-n-01",
+      "minDuplicates": 1
+     }
+    },
+    {
+     "id": "s2-2",
+     "title": "分解重复卡",
+     "hint": "重复卡拆了，换点尘",
+     "anchor": "poi-shangxia-hang",
+     "route": "/collection/decompose",
+     "verify": "decompose_any"
+    },
+    {
+     "id": "s2-3",
+     "title": "换一张卡",
+     "hint": "用尘换一张缺的卡",
+     "anchor": "poi-shangxia-hang",
+     "route": "/exchange",
+     "verify": "exchange_any"
+    }
+   ]
+  },
+  {
+   "id": "act3",
+   "no": 3,
+   "title": "第三幕·守候时刻",
+   "summary": "烟台山午后无新解锁。陪菜总出门、巷口自愿签到、晚上听卷灵讲古，学会守候本身就是一课。",
+   "scene": {
+    "bg": "act3-bg-landscape.webp",
+    "tone": "午后老洋楼，慢，花香，江声远"
+   },
+   "unlocks": [
+    "open",
+    "collection",
+    "shop",
+    "exchange"
+   ],
+   "entryRewards": [],
+   "completionRewards": [
+    {
+     "id": "act3-complete-pack-1",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-yantai",
+      "cards": []
+     }
+    },
+    {
+     "id": "act3-complete-pack-2",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-yantai",
+      "cards": []
+     }
+    },
+    {
+     "id": "act3-complete-pack-3",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-yantai",
+      "cards": []
+     }
+    }
+   ],
+   "beats": [
+    {
+     "text": "老洋楼的影子斜斜地铺在石阶上，风里有花的味道。",
+     "kind": "scene",
+     "id": "act3.b1"
+    },
+    {
+     "text": "今天没有新东西要解锁，榕榕说，这叫守候时刻，光等着就行。",
+     "kind": "narration",
+     "id": "act3.b2"
+    },
+    {
+     "text": "我有点不习惯，昨天还忙着开包换卡，今天忽然闲下来，手都不知道放哪。",
+     "kind": "narration",
+     "id": "act3.b3"
+    },
+    {
+     "text": "烟台山的午后很慢，云走得慢，卖花的人走得也慢。",
+     "kind": "narration",
+     "id": "act3.b4"
+    },
+    {
+     "who": "rongrong",
+     "text": "闲不住就去浇花，守卷人闲着也是闲着，巷子里的花可等不得。",
+     "kind": "say",
+     "id": "act3.b5",
+     "mood": "idle"
+    },
+    {
+     "text": "我接过水壶，水有点沉，浇下去的时候，土里冒出细细的气泡。",
+     "kind": "narration",
+     "id": "act3.b6"
+    },
+    {
+     "who": "you",
+     "text": "守候就是浇花吗？那我以前天天浇我家的绿萝，算不算守卷人？",
+     "kind": "say",
+     "id": "act3.b7",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "算一半。你家绿萝不会说话，巷子里的花会，你听听。",
+     "kind": "say",
+     "id": "act3.b8",
+     "mood": "idle"
+    },
+    {
+     "text": "我蹲下来听了半天，只听见风声，还有一只蜜蜂路过时的嗡嗡声。",
+     "kind": "narration",
+     "id": "act3.b9"
+    },
+    {
+     "who": "xiaofang",
+     "text": "听不见也正常，花说话很轻，要等天黑了，灯点了，才听得见。",
+     "kind": "say",
+     "id": "act3.b10",
+     "mood": "idle"
+    },
+    {
+     "text": "小坊的灯笼在白天不怎么亮，像个打盹的灯，懒洋洋的。",
+     "kind": "narration",
+     "id": "act3.b11"
+    },
+    {
+     "who": "caizong",
+     "text": "别浇了，跟我出去一趟，巷子里有事，比浇花重要。",
+     "kind": "say",
+     "id": "act3.b12",
+     "mood": "idle"
+    },
+    {
+     "text": "菜总走过来，墨镜上沾了一点花粉，他抬手擦了擦，动作很慢。",
+     "kind": "narration",
+     "id": "act3.b13"
+    },
+    {
+     "who": "you",
+     "text": "去哪？先说好，太远我不去，我的鞋昨天才刷干净。",
+     "kind": "say",
+     "id": "act3.b14",
+     "mood": "surprised"
+    },
+    {
+     "who": "caizong",
+     "text": "不远，就在山下，陪我走一圈，回来给你带梅花糕。",
+     "kind": "say",
+     "id": "act3.b15",
+     "mood": "idle"
+    },
+    {
+     "text": "我一听有梅花糕，鞋脏不脏的事，立刻就不重要了。",
+     "kind": "narration",
+     "id": "act3.b16"
+    },
+    {
+     "text": "菜总要出门了，陪他走一圈，梅花糕在山下等着呢。",
+     "step": "s3-1",
+     "kind": "task",
+     "id": "act3.b17"
+    },
+    {
+     "text": "我们沿着石阶往下走，菜总的步子很小，拖鞋踢踏踢踏地响。",
+     "kind": "narration",
+     "id": "act3.b18"
+    },
+    {
+     "text": "路过一家老洋楼，门口的三角梅开得正旺，红得像泼出去的颜料。",
+     "kind": "narration",
+     "id": "act3.b19"
+    },
+    {
+     "who": "caizong",
+     "text": "以前这里住着领事，早上喝咖啡，晚上拉小提琴，日子过得很响。",
+     "kind": "say",
+     "id": "act3.b20",
+     "mood": "idle"
+    },
+    {
+     "text": "我想象了一下那个画面，小提琴声混着三角梅的香气，还挺像回事的。",
+     "kind": "narration",
+     "id": "act3.b21"
+    },
+    {
+     "who": "you",
+     "text": "那你呢？你以前住哪？也住洋楼吗？",
+     "kind": "say",
+     "id": "act3.b22",
+     "mood": "surprised"
+    },
+    {
+     "who": "caizong",
+     "text": "我住巷口，地方小，胜在热闹，早上有人喊我起床吃锅边糊。",
+     "kind": "say",
+     "id": "act3.b23",
+     "mood": "idle"
+    },
+    {
+     "text": "他说这话的时候，语气里有一点点得意，像在炫耀自己的老街坊。",
+     "kind": "narration",
+     "id": "act3.b24"
+    },
+    {
+     "who": "xiangxiang",
+     "text": "山下的路我熟，哪块石板滑，哪家店的梅花糕最烫，我都知道。",
+     "kind": "say",
+     "id": "act3.b25",
+     "mood": "idle"
+    },
+    {
+     "text": "巷巷跟在后面，一边走一边数石板，数到第七块就停下来等我们。",
+     "kind": "narration",
+     "id": "act3.b26"
+    },
+    {
+     "text": "山下的梅花糕摊子冒着热气，老板娘的手很快，翻一个，装一个。",
+     "kind": "narration",
+     "id": "act3.b27"
+    },
+    {
+     "who": "yuwan",
+     "text": "梅花糕要趁热吃，凉了就不好吃了，跟鱼丸一个道理。",
+     "kind": "say",
+     "id": "act3.b28",
+     "mood": "idle"
+    },
+    {
+     "text": "鱼丸不知道从哪冒出来的，盯着梅花糕，眼睛都快掉进去了。",
+     "kind": "narration",
+     "id": "act3.b29"
+    },
+    {
+     "who": "you",
+     "text": "你不是只爱鱼丸吗？怎么梅花糕你也惦记？",
+     "kind": "say",
+     "id": "act3.b30",
+     "mood": "surprised"
+    },
+    {
+     "who": "yuwan",
+     "text": "爱吃的都惦记，这叫博爱，不叫花心，你不懂。",
+     "kind": "say",
+     "id": "act3.b31",
+     "mood": "idle"
+    },
+    {
+     "text": "我咬了一口梅花糕，外皮脆，里面甜，烫得我直吸气，又舍不得放下。",
+     "kind": "narration",
+     "id": "act3.b32"
+    },
+    {
+     "who": "caizong",
+     "text": "慢点吃，没人跟你抢，守卷人吃东西呛到，传出去不好听。",
+     "kind": "say",
+     "id": "act3.b33",
+     "mood": "idle"
+    },
+    {
+     "text": "我点点头，放慢了速度，忽然觉得这样的午后，也挺好的。",
+     "kind": "narration",
+     "id": "act3.b34"
+    },
+    {
+     "who": "fufu",
+     "text": "今天没新东西，也挺好，福气有时候就是没事发生。",
+     "kind": "say",
+     "id": "act3.b35",
+     "mood": "idle"
+    },
+    {
+     "text": "福福坐在石阶上晃着腿，红影子在阳光下一闪一闪的。",
+     "kind": "narration",
+     "id": "act3.b36"
+    },
+    {
+     "who": "you",
+     "text": "那我今天就这么闲着？总觉得有点对不住残页。",
+     "kind": "say",
+     "id": "act3.b37",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "闲着不是对不住，硬找事才是。残页也要歇一歇。",
+     "kind": "say",
+     "id": "act3.b38",
+     "mood": "idle"
+    },
+    {
+     "text": "她说得有道理，我便心安理得地闲着，顺便把梅花糕吃完了。",
+     "kind": "narration",
+     "id": "act3.b39"
+    },
+    {
+     "who": "qiqi",
+     "text": "巷口今天有人签到，你要不要也去签一个？自愿，不强求。",
+     "kind": "say",
+     "id": "act3.b40",
+     "mood": "surprised"
+    },
+    {
+     "text": "漆漆摇着扇子，扇面上的漆光在阳光下很安静，一点也不晃眼。",
+     "kind": "narration",
+     "id": "act3.b41"
+    },
+    {
+     "who": "you",
+     "text": "签到有什么用？签了能多一张卡吗？",
+     "kind": "say",
+     "id": "act3.b42",
+     "mood": "surprised"
+    },
+    {
+     "who": "qiqi",
+     "text": "不能多卡，能多点尘，尘攒多了，以后换卡用得上。",
+     "kind": "say",
+     "id": "act3.b43",
+     "mood": "idle"
+    },
+    {
+     "text": "我想了想，尘这东西，多一点总没坏处，便跟着去了巷口。",
+     "kind": "narration",
+     "id": "act3.b44"
+    },
+    {
+     "text": "巷口签到是自愿的，签成了补点尘，不签也没人怪你。",
+     "step": "s3-2",
+     "kind": "task",
+     "id": "act3.b45"
+    },
+    {
+     "text": "签到的时候，我的手在纸上按了一下，纸面温温的，像刚晒过太阳。",
+     "kind": "narration",
+     "id": "act3.b46"
+    },
+    {
+     "text": "三十点尘落下来，轻飘飘的，我数了两遍，确认没少。",
+     "kind": "narration",
+     "id": "act3.b47"
+    },
+    {
+     "who": "xiaofang",
+     "text": "签到了，就算是今天来过，巷子记得你，卷子也记得你。",
+     "kind": "say",
+     "id": "act3.b48",
+     "mood": "idle"
+    },
+    {
+     "text": "我看着巷口的人来人往，忽然明白守候是什么意思了。",
+     "kind": "narration",
+     "id": "act3.b49"
+    },
+    {
+     "text": "守候不是干等，是人在这里，心也在这里，巷子才认你。",
+     "kind": "narration",
+     "id": "act3.b50"
+    },
+    {
+     "who": "rongrong",
+     "text": "晚上回来了，听我们讲讲古，烟台山的故事，比梅花糕还多。",
+     "kind": "say",
+     "id": "act3.b51",
+     "mood": "idle"
+    },
+    {
+     "text": "我回到老洋楼底下，找了个石阶坐下，等着听故事。",
+     "kind": "narration",
+     "id": "act3.b52"
+    },
+    {
+     "text": "天黑了就该听故事，烟台山的老事，够讲一整晚。",
+     "step": "s3-3",
+     "kind": "task",
+     "id": "act3.b53"
+    },
+    {
+     "text": "榕榕清了清嗓子，讲起以前的船，讲起江边的人，讲起那些老房子。",
+     "kind": "narration",
+     "id": "act3.b54"
+    },
+    {
+     "text": "她的声音很慢，慢得像在数叶子，一片一片数过去。",
+     "kind": "narration",
+     "id": "act3.b55"
+    },
+    {
+     "who": "rongrong",
+     "text": "以前的船比现在的楼还高，船一靠岸，整条巷子都跟着晃。",
+     "kind": "say",
+     "id": "act3.b56",
+     "mood": "idle"
+    },
+    {
+     "text": "我听得入神，连手里的梅花糕纸都忘了扔，捏在手里出了汗。",
+     "kind": "narration",
+     "id": "act3.b57"
+    },
+    {
+     "who": "you",
+     "text": "那后来呢？船呢？都去哪了？",
+     "kind": "say",
+     "id": "act3.b58",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "船走了，巷子留下了，留下来的，才是真正的东西。",
+     "kind": "say",
+     "id": "act3.b59",
+     "mood": "idle"
+    },
+    {
+     "text": "这句话我记住了，回去写在图鉴的边角上，字写得歪歪扭扭的。",
+     "kind": "narration",
+     "id": "act3.b60"
+    },
+    {
+     "who": "caizong",
+     "text": "故事听完了就睡觉，明天还有明天的事，别熬夜。",
+     "kind": "say",
+     "id": "act3.b61",
+     "mood": "idle"
+    },
+    {
+     "text": "菜总打了个哈欠，墨镜都快滑下来了，看着有点好笑。",
+     "kind": "narration",
+     "id": "act3.b62"
+    },
+    {
+     "who": "you",
+     "text": "今天没解锁新东西，我却觉得，好像比昨天多了一点什么。",
+     "kind": "say",
+     "id": "act3.b63",
+     "mood": "idle"
+    },
+    {
+     "who": "xiaofang",
+     "text": "多了一点耐心，耐心这东西，看不见，关键时刻最管用。",
+     "kind": "say",
+     "id": "act3.b64",
+     "mood": "idle"
+    },
+    {
+     "text": "我点点头，抱着残页往回走，夜里的烟台山很安静。",
+     "kind": "narration",
+     "id": "act3.b65"
+    },
+    {
+     "text": "安静里有花香，有远处的江声，还有我自己的脚步声。",
+     "kind": "narration",
+     "id": "act3.b66"
+    },
+    {
+     "text": "我忽然觉得，守卷人这活儿，也许就是这样，一天一天地守下去。",
+     "kind": "narration",
+     "id": "act3.b67"
+    },
+    {
+     "who": "fufu",
+     "text": "晚安，守卷人，明天见，福气明天见。",
+     "kind": "say",
+     "id": "act3.b68",
+     "mood": "idle"
+    },
+    {
+     "text": "福福挥挥手，红影子消失在巷口，我也加快了脚步。",
+     "kind": "narration",
+     "id": "act3.b69"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s3-1",
+     "title": "陪菜总出门",
+     "hint": "陪菜总走一圈，带糕回",
+     "anchor": "poi-yantai",
+     "route": "/home",
+     "verify": "attested"
+    },
+    {
+     "id": "s3-2",
+     "title": "巷口签到",
+     "hint": "自愿签到，成功补30尘",
+     "anchor": "poi-yantai",
+     "route": "/checkin",
+     "verify": "checkin_success",
+     "optional": true,
+     "reward": {
+      "id": "s3-2-reward-dust",
+      "dust": 30
+     }
+    },
+    {
+     "id": "s3-3",
+     "title": "听卷灵讲古",
+     "hint": "听烟台山老事，听到睡",
+     "anchor": "poi-yantai",
+     "route": "/story",
+     "verify": "attested"
+    }
+   ]
+  },
+  {
+   "id": "act4",
+   "no": 4,
+   "title": "第四幕·砚上论剑",
+   "summary": "乌塔清晨，备齐五张同款 R 与一张压箱底 SR，在石桌砚台前与巷巷对弈，打完一场，赢得稳，也输得起。",
+   "scene": {
+    "bg": "act4-bg-landscape.webp",
+    "tone": "清晨乌塔，晨雾，墨香，塔影正"
+   },
+   "unlocks": [
+    "open",
+    "collection",
+    "shop",
+    "exchange",
+    "battle"
+   ],
+   "entryRewards": [
+    {
+     "id": "act4-entry-cards",
+     "cards": [
+      "card-r-01",
+      "card-r-01",
+      "card-r-01",
+      "card-r-01",
+      "card-r-01",
+      "card-sr-05-black-pagoda"
+     ]
+    }
+   ],
+   "completionRewards": [
+    {
+     "id": "act4-complete-pack-1",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-wuta",
+      "cards": []
+     }
+    },
+    {
+     "id": "act4-complete-pack-2",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-wuta",
+      "cards": []
+     }
+    },
+    {
+     "id": "act4-complete-pack-3",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-wuta",
+      "cards": []
+     }
+    }
+   ],
+   "beats": [
+    {
+     "text": "塔影落在石板上，晨雾还没散，空气凉凉的。",
+     "kind": "scene",
+     "id": "act4.b1"
+    },
+    {
+     "text": "我今天起得比鸡还早，榕榕说，今天要论剑，迟到的人要罚站。",
+     "kind": "narration",
+     "id": "act4.b2"
+    },
+    {
+     "text": "乌塔底下已经有人了，石桌上摆着砚台，墨香混着晨雾，很提神。",
+     "kind": "narration",
+     "id": "act4.b3"
+    },
+    {
+     "text": "我深吸一口气，觉得自己像个要去赶考的书生，可惜手里没带笔。",
+     "kind": "narration",
+     "id": "act4.b4"
+    },
+    {
+     "who": "rongrong",
+     "text": "论剑不是真打，是比谁的卡更齐，比谁的心更稳。",
+     "kind": "say",
+     "id": "act4.b5",
+     "mood": "idle"
+    },
+    {
+     "text": "榕榕把五张同款卡排在石桌上，一模一样的图案，看着就很有气势。",
+     "kind": "narration",
+     "id": "act4.b6"
+    },
+    {
+     "who": "you",
+     "text": "五张一样的卡？我什么时候攒了这么多？自己都吓了一跳。",
+     "kind": "say",
+     "id": "act4.b7",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "你攒的，加上卷子给你的，一共五张，刚好够上一场。",
+     "kind": "say",
+     "id": "act4.b8",
+     "mood": "idle"
+    },
+    {
+     "text": "我数了三遍，确认是五张，心里踏实了一点点。",
+     "kind": "narration",
+     "id": "act4.b9"
+    },
+    {
+     "who": "qiqi",
+     "text": "五张是底气，一张是胆子，胆子这张，卷子也给你准备好了。",
+     "kind": "say",
+     "id": "act4.b10",
+     "mood": "idle"
+    },
+    {
+     "text": "漆漆把一张卡轻轻放在石桌上，卡面上的图案在晨光里闪了一下。",
+     "kind": "narration",
+     "id": "act4.b11"
+    },
+    {
+     "who": "you",
+     "text": "这张看着就不一样，是不是传说中的那种好卡？",
+     "kind": "say",
+     "id": "act4.b12",
+     "mood": "surprised"
+    },
+    {
+     "who": "qiqi",
+     "text": "是，也不是。好卡也要看谁用，用不好，照样输。",
+     "kind": "say",
+     "id": "act4.b13",
+     "mood": "idle"
+    },
+    {
+     "text": "我点点头，把六张卡收好，手指有点抖，怕弄皱了。",
+     "kind": "narration",
+     "id": "act4.b14"
+    },
+    {
+     "text": "论剑之前先点清家底，五张一样的，一张压箱底的。",
+     "step": "s4-1",
+     "kind": "task",
+     "id": "act4.b15"
+    },
+    {
+     "text": "石桌对面坐着的是巷巷，她今天格外认真，门板都收起来了。",
+     "kind": "narration",
+     "id": "act4.b16"
+    },
+    {
+     "who": "xiangxiang",
+     "text": "我当你的对手，别想着我会让着你，让了就不叫论剑了。",
+     "kind": "say",
+     "id": "act4.b17",
+     "mood": "idle"
+    },
+    {
+     "text": "我咽了咽口水，心想这对手选得好，熟人下手才最狠。",
+     "kind": "narration",
+     "id": "act4.b18"
+    },
+    {
+     "who": "you",
+     "text": "那我先说好，输了不许笑我，笑了我明天就不来了。",
+     "kind": "say",
+     "id": "act4.b19",
+     "mood": "idle"
+    },
+    {
+     "who": "xiangxiang",
+     "text": "输了不笑，赢了才笑，笑也只笑一声，不多笑。",
+     "kind": "say",
+     "id": "act4.b20",
+     "mood": "idle"
+    },
+    {
+     "text": "砚台里的墨被磨得很匀，墨香一阵一阵地飘过来。",
+     "kind": "narration",
+     "id": "act4.b21"
+    },
+    {
+     "who": "caizong",
+     "text": "开始吧，别磨蹭，墨干了，字就写不上了。",
+     "kind": "say",
+     "id": "act4.b22",
+     "mood": "idle"
+    },
+    {
+     "text": "菜总坐在旁边当裁判，墨镜戴得端端正正，像个老先生。",
+     "kind": "narration",
+     "id": "act4.b23"
+    },
+    {
+     "text": "砚都磨好了，对手也坐好了，这一场，该你上了。",
+     "step": "s4-2",
+     "kind": "task",
+     "id": "act4.b24"
+    },
+    {
+     "text": "第一回合，我出的卡平平无奇，对面的巷巷却出了张好卡。",
+     "kind": "narration",
+     "id": "act4.b25"
+    },
+    {
+     "text": "我心里一紧，手心出了汗，差点把卡捏皱了。",
+     "kind": "narration",
+     "id": "act4.b26"
+    },
+    {
+     "who": "rongrong",
+     "text": "别慌，论剑比的不是一回合，是整场，稳住。",
+     "kind": "say",
+     "id": "act4.b27",
+     "mood": "idle"
+    },
+    {
+     "text": "榕榕的声音从旁边传来，轻声细语的，像在哄一只受惊的猫。",
+     "kind": "narration",
+     "id": "act4.b28"
+    },
+    {
+     "who": "you",
+     "text": "我稳住了，就是手有点抖，抖不影响出牌吧？",
+     "kind": "say",
+     "id": "act4.b29",
+     "mood": "surprised"
+    },
+    {
+     "who": "rongrong",
+     "text": "不影响，抖说明你在乎，在乎的人，运气不会太差。",
+     "kind": "say",
+     "id": "act4.b30",
+     "mood": "idle"
+    },
+    {
+     "text": "第二回合，我换了打法，把五张同款卡的劲儿攒在一起。",
+     "kind": "narration",
+     "id": "act4.b31"
+    },
+    {
+     "text": "卡面亮起来的时候，石桌上的砚台都跟着晃了一下。",
+     "kind": "narration",
+     "id": "act4.b32"
+    },
+    {
+     "who": "xiangxiang",
+     "text": "哟，有点意思，我还以为你只会出那一张呢。",
+     "kind": "say",
+     "id": "act4.b33",
+     "mood": "idle"
+    },
+    {
+     "text": "巷巷挑了挑眉，语气里有一点点意外，还有一点点赞许。",
+     "kind": "narration",
+     "id": "act4.b34"
+    },
+    {
+     "who": "you",
+     "text": "我会的多了，只是平时不显摆，显摆多了招人烦。",
+     "kind": "say",
+     "id": "act4.b35",
+     "mood": "idle"
+    },
+    {
+     "who": "qiqi",
+     "text": "打得不错，扇子我都快摇不起来了，风都被你打乱了。",
+     "kind": "say",
+     "id": "act4.b36",
+     "mood": "idle"
+    },
+    {
+     "text": "漆漆的扇子停在半空，扇面上的漆光一闪，像在点头。",
+     "kind": "narration",
+     "id": "act4.b37"
+    },
+    {
+     "text": "最后一回合，我把那张压箱底的卡推了出去，心都提到了嗓子眼。",
+     "kind": "narration",
+     "id": "act4.b38"
+    },
+    {
+     "text": "卡面亮起来的那一刻，乌塔的影子正好落在石桌上，不偏不倚。",
+     "kind": "narration",
+     "id": "act4.b39"
+    },
+    {
+     "who": "fufu",
+     "text": "赢了赢了，我就说福气在你这边，刚才我都替你捏了把汗。",
+     "kind": "say",
+     "id": "act4.b40",
+     "mood": "idle"
+    },
+    {
+     "text": "福福跳起来，红影子在晨雾里一闪一闪的，像个小太阳。",
+     "kind": "narration",
+     "id": "act4.b41"
+    },
+    {
+     "who": "you",
+     "text": "赢了？我真的赢了？不是你们合起伙来让我的吧？",
+     "kind": "say",
+     "id": "act4.b42",
+     "mood": "surprised"
+    },
+    {
+     "who": "xiangxiang",
+     "text": "让什么让，我出的都是真本事，输了就是输了，认。",
+     "kind": "say",
+     "id": "act4.b43",
+     "mood": "idle"
+    },
+    {
+     "text": "巷巷说得干脆，我心里一块石头落了地，整个人都轻了。",
+     "kind": "narration",
+     "id": "act4.b44"
+    },
+    {
+     "who": "caizong",
+     "text": "赢了就好，赢了也别飘，飘了下次就输，输了别哭。",
+     "kind": "say",
+     "id": "act4.b45",
+     "mood": "idle"
+    },
+    {
+     "text": "菜总站起来，拍了拍我的肩膀，手劲不大，意思到了。",
+     "kind": "narration",
+     "id": "act4.b46"
+    },
+    {
+     "who": "you",
+     "text": "不飘不哭，记住了，裁判大人，下次还找你当裁判。",
+     "kind": "say",
+     "id": "act4.b47",
+     "mood": "idle"
+    },
+    {
+     "who": "caizong",
+     "text": "下次再说，下次的瓜子你请，我今天嗓子都喊干了。",
+     "kind": "say",
+     "id": "act4.b48",
+     "mood": "idle"
+    },
+    {
+     "text": "我笑出声来，晨雾散了，阳光落在乌塔上，塔身暖暖的。",
+     "kind": "narration",
+     "id": "act4.b49"
+    },
+    {
+     "who": "xiaofang",
+     "text": "论剑完了，卡也该收了，收好了，咱们去吃点热乎的。",
+     "kind": "say",
+     "id": "act4.b50",
+     "mood": "idle"
+    },
+    {
+     "text": "小坊点起灯笼，虽然是白天，灯光还是暖暖的，照着人心。",
+     "kind": "narration",
+     "id": "act4.b51"
+    },
+    {
+     "text": "打完了别急着走，赢的卡要收好，输的教训也要收好。",
+     "step": "s4-3",
+     "kind": "task",
+     "id": "act4.b52"
+    },
+    {
+     "text": "我把六张卡一张一张收进图鉴，动作很慢，像在收拾一桌好菜。",
+     "kind": "narration",
+     "id": "act4.b53"
+    },
+    {
+     "text": "图鉴合上的时候，发出轻轻的一声响，像有人说了句好。",
+     "kind": "narration",
+     "id": "act4.b54"
+    },
+    {
+     "who": "yuwan",
+     "text": "吃鱼丸去，我请客，今天高兴，鱼丸多加一碗汤。",
+     "kind": "say",
+     "id": "act4.b55",
+     "mood": "idle"
+    },
+    {
+     "text": "鱼丸说得豪气，我立刻就答应了，肚子早就开始抗议了。",
+     "kind": "narration",
+     "id": "act4.b56"
+    },
+    {
+     "who": "you",
+     "text": "今天这顿我记下了，下次我请，请你吃两碗。",
+     "kind": "say",
+     "id": "act4.b57",
+     "mood": "idle"
+    },
+    {
+     "who": "yuwan",
+     "text": "两碗就两碗，说话算数，纸鱼丸记性好着呢。",
+     "kind": "say",
+     "id": "act4.b58",
+     "mood": "idle"
+    },
+    {
+     "text": "我们沿着塔下的路往回走，脚步都比来时轻快。",
+     "kind": "narration",
+     "id": "act4.b59"
+    },
+    {
+     "text": "我回头看了一眼乌塔，塔尖在阳光下很安静，像在目送我们。",
+     "kind": "narration",
+     "id": "act4.b60"
+    },
+    {
+     "who": "rongrong",
+     "text": "第四幕完了，守卷人，你现在有点样子了。",
+     "kind": "say",
+     "id": "act4.b61",
+     "mood": "idle"
+    },
+    {
+     "text": "我摸了摸自己的脸，心想有点样子是什么意思，大概就是不慌了吧。",
+     "kind": "narration",
+     "id": "act4.b62"
+    },
+    {
+     "who": "you",
+     "text": "不慌是真的，刚才最后一张牌，我手都不抖了。",
+     "kind": "say",
+     "id": "act4.b63",
+     "mood": "idle"
+    },
+    {
+     "who": "rongrong",
+     "text": "不抖就好，不抖的人，走路都稳，守卷就更稳。",
+     "kind": "say",
+     "id": "act4.b64",
+     "mood": "idle"
+    },
+    {
+     "text": "我点点头，抱着图鉴往前走，晨雾已经散得干干净净了。",
+     "kind": "narration",
+     "id": "act4.b65"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s4-1",
+     "title": "清点六张卡",
+     "hint": "五张同款加一张压箱底",
+     "anchor": "poi-wuta",
+     "route": "/collection",
+     "verify": "cards_owned_min",
+     "verifyParam": {
+      "minCards": 6
+     }
+    },
+    {
+     "id": "s4-2",
+     "title": "砚上对弈",
+     "hint": "坐上石桌，入局一战",
+     "anchor": "poi-wuta",
+     "route": "/battle",
+     "verify": "battle_queued"
+    },
+    {
+     "id": "s4-3",
+     "title": "收好胜负",
+     "hint": "赢的卡收好，教训也收",
+     "anchor": "poi-wuta",
+     "route": "/collection",
+     "verify": "pack_settled"
+    }
+   ]
+  },
+  {
+   "id": "act5",
+   "no": 5,
+   "title": "第五幕·小店有客",
+   "summary": "中洲岛黄昏，小店开张。烧好茶，等来第一位客人，收下二十碎片，守卷人的名分就此落定。",
+   "scene": {
+    "bg": "act5-bg-landscape.webp",
+    "tone": "黄昏江岛，江风，灯暖，茶香"
+   },
+   "unlocks": [
+    "open",
+    "collection",
+    "shop",
+    "exchange",
+    "battle",
+    "growth"
+   ],
+   "entryRewards": [
+    {
+     "id": "act5-entry-fragments",
+     "fragments": 20
+    }
+   ],
+   "completionRewards": [
+    {
+     "id": "act5-complete-pack-1",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-zhongzhou",
+      "cards": []
+     }
+    },
+    {
+     "id": "act5-complete-pack-2",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-zhongzhou",
+      "cards": []
+     }
+    },
+    {
+     "id": "act5-complete-pack-3",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-zhongzhou",
+      "cards": []
+     }
+    }
+   ],
+   "beats": [
+    {
+     "text": "江风从四面吹过来，小店的招牌在风里轻轻晃。",
+     "kind": "scene",
+     "id": "act5.b1"
+    },
+    {
+     "text": "今天是小店开张的日子，我站在门口，手心全是汗。",
+     "kind": "narration",
+     "id": "act5.b2"
+    },
+    {
+     "text": "店很小，只有一张桌子、一个柜台，还有一盏小坊亲手点的灯。",
+     "kind": "narration",
+     "id": "act5.b3"
+    },
+    {
+     "text": "可就是这么个小店，我却紧张得像要去参加什么大考。",
+     "kind": "narration",
+     "id": "act5.b4"
+    },
+    {
+     "who": "rongrong",
+     "text": "紧张什么，店是你的，客是路过的，东西是真的，就够了。",
+     "kind": "say",
+     "id": "act5.b5",
+     "mood": "idle"
+    },
+    {
+     "text": "榕榕帮我把招牌扶正，叶脉上的露水还没干，亮亮的。",
+     "kind": "narration",
+     "id": "act5.b6"
+    },
+    {
+     "who": "you",
+     "text": "我怕没人来，也怕来了人，我不知道该说什么。",
+     "kind": "say",
+     "id": "act5.b7",
+     "mood": "idle"
+    },
+    {
+     "who": "rongrong",
+     "text": "不知道说什么，就说实话，实话最不怕人问。",
+     "kind": "say",
+     "id": "act5.b8",
+     "mood": "idle"
+    },
+    {
+     "text": "第一个客人是巷巷带来的，她推开门，门板咯吱一声。",
+     "kind": "narration",
+     "id": "act5.b9"
+    },
+    {
+     "who": "xiangxiang",
+     "text": "我带了个老主顾来，别板着脸，笑一笑，生意就来了。",
+     "kind": "say",
+     "id": "act5.b10",
+     "mood": "idle"
+    },
+    {
+     "text": "我赶紧挤出一个笑，笑得有点僵，自己都觉得假。",
+     "kind": "narration",
+     "id": "act5.b11"
+    },
+    {
+     "who": "you",
+     "text": "欢迎光临，随便看看，卡都在这儿，尘也能换东西。",
+     "kind": "say",
+     "id": "act5.b12",
+     "mood": "idle"
+    },
+    {
+     "text": "客人看了看柜台，拿起一张卡，对着光看了半天。",
+     "kind": "narration",
+     "id": "act5.b13"
+    },
+    {
+     "who": "caizong",
+     "text": "别盯着人家看，盯得人家都不好意思买了。",
+     "kind": "say",
+     "id": "act5.b14",
+     "mood": "idle"
+    },
+    {
+     "text": "菜总在旁边小声提醒我，我这才发现自己盯得太紧了。",
+     "kind": "narration",
+     "id": "act5.b15"
+    },
+    {
+     "who": "you",
+     "text": "我不盯了，我去后头烧水，喝茶总可以吧？",
+     "kind": "say",
+     "id": "act5.b16",
+     "mood": "surprised"
+    },
+    {
+     "text": "小店开张第一单，别盯着客人看，先把茶烧上。",
+     "step": "s5-1",
+     "kind": "task",
+     "id": "act5.b17"
+    },
+    {
+     "text": "水烧开的时候，茶香飘出来，客人的肩膀明显松下来了。",
+     "kind": "narration",
+     "id": "act5.b18"
+    },
+    {
+     "text": "他挑了一张卡，又换了一点碎片，动作很慢，像在挑一件大事。",
+     "kind": "narration",
+     "id": "act5.b19"
+    },
+    {
+     "who": "fufu",
+     "text": "第一单成了，福气开张了，后面的都会顺的。",
+     "kind": "say",
+     "id": "act5.b20",
+     "mood": "idle"
+    },
+    {
+     "text": "福福蹦到柜台上，红影子映在茶杯里，像朵小花。",
+     "kind": "narration",
+     "id": "act5.b21"
+    },
+    {
+     "who": "you",
+     "text": "成了？这么快？我还以为要等到天黑呢。",
+     "kind": "say",
+     "id": "act5.b22",
+     "mood": "surprised"
+    },
+    {
+     "who": "fufu",
+     "text": "福气来了就是这么快，快得你都来不及紧张。",
+     "kind": "say",
+     "id": "act5.b23",
+     "mood": "idle"
+    },
+    {
+     "text": "我收下碎片，数了两遍，二十个，一个不少，沉甸甸的。",
+     "kind": "narration",
+     "id": "act5.b24"
+    },
+    {
+     "text": "碎片在手心里凉凉的，像刚从江里捞出来的小石子。",
+     "kind": "narration",
+     "id": "act5.b25"
+    },
+    {
+     "who": "xiaofang",
+     "text": "碎片收好了，店也算立住了，今晚的灯可以点得亮一点。",
+     "kind": "say",
+     "id": "act5.b26",
+     "mood": "idle"
+    },
+    {
+     "text": "小坊把灯点亮，暖光落在柜台上，卡片都像镀了一层金。",
+     "kind": "narration",
+     "id": "act5.b27"
+    },
+    {
+     "who": "yuwan",
+     "text": "开张要吃点好的，鱼丸我包了，汤多加，肉多加。",
+     "kind": "say",
+     "id": "act5.b28",
+     "mood": "idle"
+    },
+    {
+     "text": "鱼丸端来一碗鱼丸，汤气腾腾的，我闻着就觉得饿。",
+     "kind": "narration",
+     "id": "act5.b29"
+    },
+    {
+     "who": "you",
+     "text": "今天这碗鱼丸，我吃得心安理得，店开了，单成了。",
+     "kind": "say",
+     "id": "act5.b30",
+     "mood": "idle"
+    },
+    {
+     "who": "yuwan",
+     "text": "心安理得就好，吃饱了，明天还有明天的客。",
+     "kind": "say",
+     "id": "act5.b31",
+     "mood": "idle"
+    },
+    {
+     "text": "天黑下来，江风凉了，小店的灯却越来越亮。",
+     "kind": "narration",
+     "id": "act5.b32"
+    },
+    {
+     "text": "我坐在柜台后面，看着图鉴，看着残页，看着窗外的江。",
+     "kind": "narration",
+     "id": "act5.b33"
+    },
+    {
+     "who": "qiqi",
+     "text": "店开了，卷子也稳了，守卷人，你今天可以给自己打个分。",
+     "kind": "say",
+     "id": "act5.b34",
+     "mood": "idle"
+    },
+    {
+     "text": "漆漆摇着扇子，扇面上的漆光在灯下很安静。",
+     "kind": "narration",
+     "id": "act5.b35"
+    },
+    {
+     "who": "you",
+     "text": "打分？我给自己打个及格吧，剩下的分，明天再挣。",
+     "kind": "say",
+     "id": "act5.b36",
+     "mood": "surprised"
+    },
+    {
+     "who": "qiqi",
+     "text": "及格就好，满分的人最容易飘，及格的人走得最远。",
+     "kind": "say",
+     "id": "act5.b37",
+     "mood": "idle"
+    },
+    {
+     "text": "我点点头，把今天的账记在图鉴边角上，字写得比以前工整了。",
+     "kind": "narration",
+     "id": "act5.b38"
+    },
+    {
+     "who": "rongrong",
+     "text": "五幕完了，巷子认你了，卷子认你了，你自己呢？",
+     "kind": "say",
+     "id": "act5.b39",
+     "mood": "surprised"
+    },
+    {
+     "text": "榕榕问得认真，我想了想，认真地回答了她。",
+     "kind": "narration",
+     "id": "act5.b40"
+    },
+    {
+     "who": "you",
+     "text": "我也认了。认这个店，认这条巷子，也认你们六个。",
+     "kind": "say",
+     "id": "act5.b41",
+     "mood": "idle"
+    },
+    {
+     "text": "话说出口，我自己都愣了一下，原来我早就认了。",
+     "kind": "narration",
+     "id": "act5.b42"
+    },
+    {
+     "who": "caizong",
+     "text": "认了就好，认了就别走了，走了瓜子就没人买了。",
+     "kind": "say",
+     "id": "act5.b43",
+     "mood": "idle"
+    },
+    {
+     "text": "菜总说得轻巧，我却听出了一点点舍不得。",
+     "kind": "narration",
+     "id": "act5.b44"
+    },
+    {
+     "who": "you",
+     "text": "不走，我就住这儿了，守着店，守着卷子，也守着你们。",
+     "kind": "say",
+     "id": "act5.b45",
+     "mood": "idle"
+    },
+    {
+     "text": "店开了，单成了，守卷人的名分，今天算是落定了。",
+     "step": "s5-2",
+     "kind": "task",
+     "id": "act5.b46"
+    },
+    {
+     "text": "夜深了，客人走了，巷子安静下来，只剩下江声。",
+     "kind": "narration",
+     "id": "act5.b47"
+    },
+    {
+     "text": "我关了店门，灯还留着一盏，照着柜台上的卡。",
+     "kind": "narration",
+     "id": "act5.b48"
+    },
+    {
+     "text": "残页躺在图鉴旁边，墨迹已经干透了，像一句写完的话。",
+     "kind": "narration",
+     "id": "act5.b49"
+    },
+    {
+     "who": "xiaofang",
+     "text": "晚安，守卷人，明天早上，灯还为你点着。",
+     "kind": "say",
+     "id": "act5.b50",
+     "mood": "idle"
+    },
+    {
+     "text": "小坊吹熄了多余的灯，只留一盏，暖暖的，不刺眼。",
+     "kind": "narration",
+     "id": "act5.b51"
+    },
+    {
+     "who": "fufu",
+     "text": "晚安，明天见，福气明天见，鱼丸明天见。",
+     "kind": "say",
+     "id": "act5.b52",
+     "mood": "idle"
+    },
+    {
+     "text": "福福的声音越来越小，最后只剩下一句轻轻的晚安。",
+     "kind": "narration",
+     "id": "act5.b53"
+    },
+    {
+     "text": "我躺下来，听着江声，闻着茶香，很快就睡着了。",
+     "kind": "narration",
+     "id": "act5.b54"
+    },
+    {
+     "text": "梦里我还在巷口走，石板很稳，灯很亮，前面有人在等我。",
+     "kind": "narration",
+     "id": "act5.b55"
+    },
+    {
+     "text": "那人是谁我没看清，但我知道，明天醒来，他还在。",
+     "kind": "narration",
+     "id": "act5.b56"
+    },
+    {
+     "who": "rongrong",
+     "text": "晚安，守卷人。榕城有福，巷子有你，就够了。",
+     "kind": "say",
+     "id": "act5.b57",
+     "mood": "idle"
+    },
+    {
+     "text": "这是我听到的最后一句话，然后，我就沉沉地睡着了。",
+     "kind": "narration",
+     "id": "act5.b58"
+    }
+   ],
+   "steps": [
+    {
+     "id": "s5-1",
+     "title": "小店开张",
+     "hint": "烧好茶，等第一位客人",
+     "anchor": "poi-zhongzhou-island",
+     "route": "/growth",
+     "verify": "attested"
+    },
+    {
+     "id": "s5-2",
+     "title": "守卷落定",
+     "hint": "店开了单成了，名分定",
+     "anchor": "poi-zhongzhou-island",
+     "route": "/story",
+     "verify": "attested"
+    }
+   ]
+  }
+ ]
+}

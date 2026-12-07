@@ -1,6 +1,7 @@
 // ui-audio.mjs — 开包 BGM 生命周期与音效状态回归（需 edge :8080）。
 import { chromium } from '@playwright/test';
 import { seedPack, tearPack } from './lib/seed-pack.mjs';
+import { acceptPrivacy, registerTestAccount, skipStoryViaApi } from './lib/session.mjs';
 
 const BASE = process.env.UI_BASE ?? 'http://127.0.0.1:8080';
 const browser = await chromium.launch();
@@ -11,6 +12,9 @@ const ctx = await browser.newContext({
   locale: 'zh-CN',
 });
 const page = await ctx.newPage();
+await acceptPrivacy(ctx);
+await registerTestAccount(page.context().request, BASE);
+await skipStoryViaApi(page.context().request, BASE);
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));

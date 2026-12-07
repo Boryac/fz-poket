@@ -3,12 +3,15 @@ import { Link, useSearchParams } from 'react-router-dom';
 import L from 'leaflet';
 import { POIS } from '@/data/pois';
 import { useGameStore } from '@/store/useGameStore';
+import { useStoryStore } from '@/store/useStoryStore';
 import { MapCanvas } from '@/components/map/MapCanvas';
 import { MapSheet, sheetHeightFor, type SheetSnap } from '@/components/map/MapSheet';
 import { FenceAmbience } from '@/components/map/FenceAmbience';
 import { PackRewardFX } from '@/components/map/PackRewardFX';
 import { PlaceCard } from '@/components/map/PlaceCard';
 import { RoutePicker, type RouteCandidate } from '@/components/map/RoutePicker';
+import { StoryMapBanner, StoryMapButton } from '@/components/story/StoryMapEntry';
+import { useStoryUnlocks } from '@/components/story/useStoryUnlocks';
 import { IconLocate, IconChevronUp } from '@/components/ui/Icons';
 import { useGeolocation, type GeoPoint } from '@/hooks/useGeolocation';
 import { useMediaQuery, useViewportHeight } from '@/hooks/useMediaQuery';
@@ -295,6 +298,8 @@ export default function MapPage() {
       setReward({ poiName: current.poiName, packType: current.packType });
       setRewardFxKey((value) => value + 1);
       await reloadData();
+      // 停留校验通过并拿到卡包：通知剧情系统（服务端核验 checkin_success）。
+      void useStoryStore.getState().completeCurrentStep();
     } else {
       setToast('停留校验未通过，请保持在景点范围内');
     }
@@ -414,15 +419,18 @@ export default function MapPage() {
   };
 
   const fenceActive = Boolean(insidePoi);
+  const shopOpen = useStoryUnlocks().includes('shop');
   const actionButtons = (
     <>
-      <Link
-        to="/play/shop"
-        className="flex h-12 flex-1 items-center justify-center rounded-full border text-[15px] font-bold transition-colors hover:bg-[var(--surface-50)]"
-        style={{ borderColor: 'var(--ink-900)', color: 'var(--ink-900)' }}
-      >
-        商店
-      </Link>
+      {shopOpen && (
+        <Link
+          to="/play/shop"
+          className="flex h-12 flex-1 items-center justify-center rounded-full border text-[15px] font-bold transition-colors hover:bg-[var(--surface-50)]"
+          style={{ borderColor: 'var(--ink-900)', color: 'var(--ink-900)' }}
+        >
+          商店
+        </Link>
+      )}
       <a
         href={navHref}
         target="_blank"
@@ -468,6 +476,7 @@ export default function MapPage() {
           已进入 {insidePoi.name} 范围，正在准备驻留计时…
         </div>
       ) : null}
+      <StoryMapBanner />
       <div className="order-2 mt-7 lg:order-1 lg:mt-0">
         <PlaceCard poi={destination} distanceText={distanceM ? formatDistance(distanceM) : undefined} walkText={distanceM ? `${walkMinutes(distanceM)} 分钟` : undefined} />
       </div>
@@ -568,7 +577,9 @@ export default function MapPage() {
         <FenceAmbience active={Boolean(insidePoi)} poiName={insidePoi?.name} remainingSec={dwell?.remaining} />
 
         {desktop && (
-          <div className="absolute left-4 top-4 z-30 flex flex-col overflow-hidden rounded-[16px] border border-white/70 bg-white/95 shadow-[0_8px_22px_rgba(0,0,0,0.14)] backdrop-blur">
+          <div className="absolute left-4 top-4 z-30 flex flex-col items-center gap-2">
+            <StoryMapButton />
+            <div className="flex flex-col overflow-hidden rounded-[16px] border border-white/70 bg-white/95 shadow-[0_8px_22px_rgba(0,0,0,0.14)] backdrop-blur">
             <button type="button" aria-label="放大地图" onClick={() => mapRef.current?.zoomIn()} className="flex h-10 w-10 items-center justify-center text-[18px] font-medium text-[var(--ink-900)] transition-colors hover:bg-[var(--surface-50)]">
               +
             </button>
@@ -581,6 +592,7 @@ export default function MapPage() {
               <IconLocate size={18} />
             </button>
           </div>
+        </div>
         )}
 
         {!desktop && (
@@ -588,6 +600,7 @@ export default function MapPage() {
             className="absolute left-4 z-30 flex flex-col gap-2 transition-[bottom] duration-300 ease-out"
             style={{ bottom: controlsBottom }}
           >
+            <StoryMapButton />
             <button
               type="button"
               aria-label="定位到我的位置"

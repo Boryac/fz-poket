@@ -186,6 +186,13 @@ export const api = {
   cancelBattleQueue: () => request<unknown>('/battle/queue', { method: 'DELETE' }),
   submitBattleAnswer: (body: unknown) => request<unknown>('/battle/answer', { method: 'POST', body }),
   forfeitBattle: (body: unknown) => request<unknown>('/battle/forfeit', { method: 'POST', body }),
+  // 故事模式 + 新手模式
+  getStory: () => request<unknown>('/story'),
+  putStoryProgress: (actId: string, beat: number) =>
+    request<unknown>('/story/progress', { method: 'PUT', body: { actId, beat } }),
+  completeStoryStep: (stepId: string) =>
+    request<unknown>(`/story/steps/${encodeURIComponent(stepId)}/complete`, { method: 'POST' }),
+  skipStory: () => request<unknown>('/story/skip', { method: 'POST' }),
 };
 
 export function clearCsrfToken(): void {

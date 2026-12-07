@@ -2,6 +2,7 @@
 @import './tokens.css';
 @import './fonts.css';
 @import 'leaflet/dist/leaflet.css';
+@import './story.css';
 
 @theme {
   /* 切片字体栈：主家族在前，Cards/Quiz/CZ 子切片在后。

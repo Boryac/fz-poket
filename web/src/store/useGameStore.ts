@@ -7,10 +7,13 @@ import type {
   OddsTable,
   PackInstance,
   PityState,
+  StoryProgress,
   UserCard,
 } from '@/types';
 import { POIS } from '@/data/pois';
 import { getCard } from '@/data/cards';
+// 剧情系统只在这个 store 的动作成功后被通知；两库互相只在动作内部取状态，无模块级依赖。
+import { useStoryStore } from './useStoryStore';
 import {
   changePassword as changePasswordApi,
   completeCheckin,
@@ -94,6 +97,8 @@ interface GameState {
   pity: PityState[];
   checkins: CheckinLog[];
   daily: Record<string, number>;
+  /** 故事模式进度（bootstrap.story），供剧情系统读取。 */
+  story: StoryProgress | null;
   odds: OddsTable[];
   account: AccountProfile | null;
   soundEnabled: boolean;
@@ -239,7 +244,7 @@ function demoSnapshotFrom(state: Pick<GameState, 'packs' | 'cards' | 'dust' | 'f
   };
 }
 
-function normalizeBootstrap(bootstrap: Bootstrap): Pick<GameState, 'playerId' | 'configVersion' | 'packs' | 'cards' | 'dust' | 'fragments' | 'caizong' | 'pity' | 'checkins' | 'daily'> {
+function normalizeBootstrap(bootstrap: Bootstrap): Pick<GameState, 'playerId' | 'configVersion' | 'packs' | 'cards' | 'dust' | 'fragments' | 'caizong' | 'pity' | 'checkins' | 'daily' | 'story'> {
   return {
     playerId: bootstrap.playerId,
     configVersion: bootstrap.configVersion,
@@ -251,6 +256,7 @@ function normalizeBootstrap(bootstrap: Bootstrap): Pick<GameState, 'playerId' | 
     pity: Array.isArray(bootstrap.pity) ? bootstrap.pity : [],
     checkins: Array.isArray(bootstrap.checkins) ? bootstrap.checkins : [],
     daily: bootstrap.daily ?? {},
+    story: bootstrap.story ?? null,
   };
 }
 
@@ -268,6 +274,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   pity: [],
   checkins: [],
   daily: {},
+  story: null,
   odds: [],
   account: null,
   soundEnabled: readSound(),
@@ -289,6 +296,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           set({
             ...base,
             account: null,
+            story: null,
             packs: snapshot.packs,
             cards: snapshot.cards,
             dust: snapshot.dust,
@@ -301,14 +309,17 @@ export const useGameStore = create<GameState>((set, get) => ({
             loading: false,
           });
         } else {
-          set({ ...base, account: null, ready: true, loading: false });
+          set({ ...base, account: null, story: null, ready: true, loading: false });
         }
+        // 演示模式不进剧情：剧情系统整体旁路。
+        useStoryStore.getState().hydrate(null);
         return;
       }
 
       // Bootstrap first: on a fresh browser it creates the anonymous session,
       // so the parallel public reads below do not race into 401s.
       const bootstrap = await fetchBootstrap();
+      const normalized = normalizeBootstrap(bootstrap);
       // bootstrap 已带回 checkins；不再额外拉 /records（它重复返回同一批记录和全部卡包）。
       const [pois, odds, config] = await Promise.all([
         fetchPois().catch(() => POIS),
@@ -316,7 +327,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         fetchConfig().catch(() => ({ tileCrs: 'wgs84' as const, tileAttribution: 'OpenStreetMap contributors' })),
       ]);
       set({
-        ...normalizeBootstrap(bootstrap),
+        ...normalized,
         account: bootstrap.account ?? (await fetchAccount().catch(() => null)),
         pois: pois.length > 0 ? pois : POIS,
         odds,
@@ -326,6 +337,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         ready: true,
         loading: false,
       });
+      // 剧情进度随 bootstrap 一起落库，剧情系统直接取用，避免读取时序竞态。
+      useStoryStore.getState().hydrate(normalized.story ?? null);
     } catch (err) {
       set({
         ready: true,
@@ -429,6 +442,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       const opened = await openPack(packId);
       set((state) => ({ packs: state.packs.map((item) => (item.id === packId ? opened : item)) }));
+      // 真实开包成功：通知剧情系统（服务端核验 pack_opened）。
+      void useStoryStore.getState().completeCurrentStep();
       return opened;
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '开包失败。' });
@@ -459,6 +474,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       const result = await settlePack(packId, {});
       set({ lastSettle: result });
       await get().reloadCollection();
+      // 结算成功：通知剧情系统（服务端核验 pack_settled）。
+      void useStoryStore.getState().completeCurrentStep();
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '结算失败。' });
     }
@@ -525,6 +542,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         set((state) => ({ fragments: state.fragments + result.fragments_earned }));
       }
       await get().reloadCollection();
+      // 分解成功：通知剧情系统（服务端核验 decompose_any）。
+      void useStoryStore.getState().completeCurrentStep();
       return result;
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '分解失败。' });
@@ -554,6 +573,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       };
       set((state) => ({ packs: [...state.packs, pack] }));
       await get().refreshDust();
+      // 兑换成功：通知剧情系统（服务端核验 exchange_any）。
+      void useStoryStore.getState().completeCurrentStep();
       return pack;
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '兑换失败。' });

@@ -31,6 +31,7 @@ export function MapSheet({ snap, viewportHeight, desktop, fenceActive = false, h
     return (
       <aside
         data-fence-active={fenceActive ? 'true' : 'false'}
+        data-story-anchor="map.sheet"
         className="relative z-20 flex h-full min-h-0 w-full flex-col border-l bg-[var(--surface-0)]"
         style={{
           borderLeftColor: fenceActive ? 'rgba(214,104,24,0.55)' : 'var(--line-200)',
@@ -55,6 +56,7 @@ export function MapSheet({ snap, viewportHeight, desktop, fenceActive = false, h
   return (
     <motion.section
       data-fence-active={fenceActive ? 'true' : 'false'}
+      data-story-anchor="map.sheet"
       className="absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-[26px] bg-[var(--surface-0)] shadow-[0_-8px_24px_rgba(0,0,0,0.08)]"
       style={{
         height: targetHeight,

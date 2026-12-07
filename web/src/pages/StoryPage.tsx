@@ -1,0 +1,370 @@
+// 故事模式：全屏视觉小说。负责动机与世界感，走到 task 句时把「该做什么」交接给新手模式。
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import * as sfx from '@/vendor/openpack/sfx';
+import { useStoryStore } from '@/store/useStoryStore';
+import { actBackground, actById, describeGranted, firstOpenStep, nextBeatIndex, completedSet, storyRoute, stepById } from '@/data/story';
+import type { StoryAct, StoryMood, StoryWho } from '@/types';
+import { IconArrowLeft } from '@/components/ui/Icons';
+
+const CHAR_BASE = '/assets/story/char';
+const CHAPTER_BANNER = '/assets/story/props/chapter-banner.webp';
+
+const SPEAKER_NAME: Record<StoryWho, string> = {
+  rongrong: '榕榕',
+  xiaofang: '小坊',
+  xiangxiang: '巷巷',
+  qiqi: '漆漆',
+  yuwan: '鱼丸',
+  fufu: '福福',
+  caizong: '菜总',
+  you: '你',
+};
+
+type Mood = StoryMood;
+
+/** 剧本 say beat 应显式带 mood；旧内容缺失时按文案特征兜底。 */
+function moodFor(text: string): Mood {
+  if (text.includes('？') || text.includes('?')) return 'surprised';
+  if (/[哈呵嘻哼]/.test(text)) return 'smug';
+  return 'idle';
+}
+
+function charArt(who: StoryWho, mood: Mood): string {
+  if (who === 'you') return `${CHAR_BASE}/you-front-${mood === 'idle' ? 'neutral' : mood}.webp`;
+  return `${CHAR_BASE}/${who}-${mood}.webp`;
+}
+
+const TYPE_SPEED_MS = 14;
+const prefersReduced = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export default function StoryPage() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const file = useStoryStore((s) => s.file);
+  const progress = useStoryStore((s) => s.progress);
+  const granted = useStoryStore((s) => s.granted);
+  const clearGranted = useStoryStore((s) => s.clearGranted);
+  const putPointer = useStoryStore((s) => s.putPointer);
+  const loadError = useStoryStore((s) => s.loadError);
+
+  const requestedAct = searchParams.get('act');
+  const act = useMemo<StoryAct | null>(() => {
+    if (!file) return null;
+    const id = requestedAct && file.acts.some((item) => item.id === requestedAct) ? requestedAct : progress?.actId || file.acts[0]?.id;
+    return id ? actById(file, id) ?? null : null;
+  }, [file, requestedAct, progress?.actId]);
+
+  const [beat, setBeat] = useState(0);
+  const [revealed, setRevealed] = useState(0);
+  const [handoff, setHandoff] = useState(false);
+  const [chapterShown, setChapterShown] = useState(false);
+  const [skipOpen, setSkipOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // 门禁回访带 resume=1：从上次读到的句子继续，不把整幕对白重播一遍。
+  const resume = searchParams.get('resume') === '1';
+  const progressRef = useRef(progress);
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+
+  const enteredActRef = useRef<string>('');
+  const saveTimer = useRef<number | null>(null);
+  const reducedRef = useRef(prefersReduced());
+
+  const currentBeat = act?.beats[beat] ?? null;
+
+  // 进入一幕：归位句号、播该幕 BGM、发入场奖励、亮章节条。
+  useEffect(() => {
+    if (!act) return;
+    if (enteredActRef.current === act.id) return;
+    enteredActRef.current = act.id;
+    const saved = progressRef.current;
+    const sameAct = saved?.actId === act.id;
+    const start =
+      resume && sameAct
+        ? Math.min(Math.max(0, saved?.beat ?? 0), Math.max(0, act.beats.length - 1))
+        : 0;
+    setBeat(start);
+    setRevealed(0);
+    setHandoff(false);
+    setChapterShown(true);
+    // 只有真正进入新幕才改写阅读位置；回看同一幕或 resume 时不覆盖。
+    if (!sameAct) void putPointer(act.id, 0);
+    void sfx.kickAudio().then(() => sfx.playStoryMusic(act.no));
+    const timer = window.setTimeout(() => setChapterShown(false), 1700);
+    return () => window.clearTimeout(timer);
+  }, [act, resume, putPointer]);
+
+  // 离场停 BGM。
+  useEffect(() => {
+    return () => sfx.silenceMusic(0.2);
+  }, []);
+
+  // 打字机。
+  useEffect(() => {
+    if (!currentBeat) return;
+    const full = currentBeat.text.length;
+    if (reducedRef.current || full === 0) {
+      setRevealed(full);
+      return;
+    }
+    setRevealed(0);
+    let i = 0;
+    const timer = window.setInterval(() => {
+      i += 1;
+      setRevealed(i);
+      if (i >= full) window.clearInterval(timer);
+    }, TYPE_SPEED_MS);
+    return () => window.clearInterval(timer);
+  }, [currentBeat?.id, currentBeat?.text]);
+
+  // 奖励提示。
+  useEffect(() => {
+    if (granted.length === 0) return;
+    setToast(describeGranted(granted));
+    const timer = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [granted]);
+
+  useEffect(() => {
+    if (granted.length === 0) return;
+    const timer = window.setTimeout(() => clearGranted(), 2800);
+    return () => window.clearTimeout(timer);
+  }, [granted, clearGranted]);
+
+  // 保存阅读位置（去抖）。
+  const scheduleSave = useCallback(
+    (nextBeat: number) => {
+      if (!act || saveTimer.current != null) return;
+      saveTimer.current = window.setTimeout(() => {
+        saveTimer.current = null;
+        void putPointer(act.id, nextBeat);
+      }, 500);
+    },
+    [act, putPointer],
+  );
+
+  useEffect(() => () => {
+    if (saveTimer.current != null) window.clearTimeout(saveTimer.current);
+  }, []);
+
+  const advance = useCallback(() => {
+    if (!act || !currentBeat) return;
+    if (currentBeat.kind === 'task') {
+      setHandoff(true);
+      sfx.playStorySfx('seal');
+      return;
+    }
+    if (revealed < currentBeat.text.length) {
+      setRevealed(currentBeat.text.length);
+      return;
+    }
+    const next = nextBeatIndex(act, beat);
+    if (next < 0) {
+      // 本幕对白结束：交给本幕首个未完成任务。
+      const open = firstOpenStep(act, completedSet(progress));
+      if (open) {
+        setHandoff(true);
+        sfx.playStorySfx('seal');
+      }
+      return;
+    }
+    setBeat(next);
+    sfx.playStorySfx('page');
+    scheduleSave(next);
+  }, [act, beat, currentBeat, revealed, progress, scheduleSave]);
+
+  const goBack = useCallback(() => {
+    if (!act || !currentBeat) return;
+    if (revealed < currentBeat.text.length) {
+      setRevealed(currentBeat.text.length);
+      return;
+    }
+    if (beat === 0) return;
+    setBeat(beat - 1);
+    sfx.playStorySfx('page');
+  }, [act, beat, currentBeat, revealed]);
+
+  // 键盘：→/空格/回车推进，← 回退。
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (skipOpen) {
+        if (event.key === 'Escape') setSkipOpen(false);
+        return;
+      }
+      if (handoff) {
+        if (event.key === 'Escape') navigate('/play/map');
+        return;
+      }
+      if (event.key === 'ArrowRight' || event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        advance();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goBack();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [advance, goBack, handoff, skipOpen, navigate]);
+
+  const handoffStep = useMemo(() => {
+    if (!act || !currentBeat?.step) return null;
+    return stepById(file ?? { version: '', acts: [] }, currentBeat.step) ?? null;
+  }, [act, currentBeat?.step, file]);
+
+  const doSkip = useCallback(async () => {
+    setSkipOpen(false);
+    if (!act) return;
+    const open = firstOpenStep(act, completedSet(progress));
+    if (open) {
+      navigate(storyRoute(open.route));
+      return;
+    }
+    // 本幕必做已完成：进下一幕，没有下一幕就回地图。
+    const index = (file?.acts ?? []).findIndex((item) => item.id === act.id);
+    const next = file?.acts[index + 1];
+    if (next) {
+      setSearchParams({ act: next.id }, { replace: true });
+    } else {
+      navigate('/play/map');
+    }
+  }, [act, file, progress, navigate, setSearchParams]);
+
+  if (!file) {
+    return (
+      <div className="story-page flex items-center justify-center text-[13px]" style={{ color: 'var(--ink-300)' }}>
+        剧情载入中…
+      </div>
+    );
+  }
+
+  if (!act) {
+    return (
+      <div className="story-page flex items-center justify-center text-[13px]" style={{ color: 'var(--ink-300)' }}>
+        这一幕还没有准备好
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="story-page flex items-center justify-center px-6 text-center text-[13px]" style={{ color: 'var(--ink-300)' }}>
+        {loadError}
+        <button type="button" className="story-btn ghost small mt-4" onClick={() => navigate('/play/map')}>
+          回地图
+        </button>
+      </div>
+    );
+  }
+
+  const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+  const showChar = currentBeat?.kind === 'say' && currentBeat.who;
+  const text = currentBeat?.text ?? '';
+  const mood = currentBeat?.mood ?? moodFor(text);
+  const charSrc = showChar ? charArt(currentBeat.who as StoryWho, mood) : null;
+
+  return (
+    <div className="story-page" onClick={handoff ? undefined : advance}>
+      {/* 背景铺满整页（含顶栏与对白区），cover 裁剪不拉伸；压暗层同域，保证任何比例都不露底色 */}
+      <img className="story-bg" src={actBackground(act, portrait)} alt="" draggable={false} />
+      <div className="story-veil" />
+
+      <div className="story-topbar" onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="story-btn ghost small" onClick={() => navigate('/play/map')}>
+          <IconArrowLeft size={15} /> 回地图
+        </button>
+        <button type="button" className="story-btn ghost small" onClick={() => setSkipOpen(true)}>
+          跳过本幕
+        </button>
+      </div>
+
+      {/* 场景区：章节卷轴 / 立绘；立绘锚定区底不会被对白区遮挡 */}
+      <div className="story-stage">
+        {chapterShown && (
+          <div className="story-chapter show">
+            <img src={CHAPTER_BANNER} alt="" draggable={false} />
+            <div className="story-chapter-text">{act.title}</div>
+          </div>
+        )}
+
+        {charSrc && (
+          <img
+            className={`story-char ${showChar ? 'show' : ''}`}
+            src={charSrc}
+            alt={currentBeat?.who ?? ''}
+            draggable={false}
+          />
+        )}
+      </div>
+
+      {handoff && handoffStep ? (
+        <div className="story-handoff" onClick={(event) => event.stopPropagation()}>
+          <div className="story-handoff-kicker">{act.title} · 该做什么</div>
+          <div className="story-handoff-title">{handoffStep.title}</div>
+          <div className="story-handoff-hint">{handoffStep.hint}</div>
+          <div className="story-handoff-actions">
+            <button
+              type="button"
+              className="story-btn primary"
+              onClick={() => navigate(storyRoute(handoffStep.route))}
+            >
+              去完成
+            </button>
+            <button type="button" className="story-btn ghost" onClick={() => navigate('/play/map')}>
+              回地图
+            </button>
+          </div>
+        </div>
+      ) : currentBeat ? (
+        <div className="story-box">
+          {currentBeat.kind === 'say' ? (
+            <span className="story-name">{SPEAKER_NAME[currentBeat.who as StoryWho]}</span>
+          ) : (
+            <span className="story-name narrator">旁白</span>
+          )}
+          <div className="story-text">
+            {text.slice(0, revealed)}
+            {revealed < text.length && <span className="story-caret" />}
+          </div>
+          <div className="story-hint">{revealed < text.length ? '轻点补完' : '轻点继续'}</div>
+        </div>
+      ) : null}
+
+      {toast && (
+        <div className="absolute inset-x-0 top-[calc(64px+env(safe-area-inset-top))] z-10 flex justify-center px-6">
+          <div className="rounded-full bg-[var(--ink-900)] px-4 py-2 text-[12px] font-semibold text-white shadow-[var(--shadow-float)]">
+            {toast}
+          </div>
+        </div>
+      )}
+
+      {skipOpen && (
+        <div className="story-skip-confirm" onClick={() => setSkipOpen(false)}>
+          <div className="story-skip-panel" onClick={(event) => event.stopPropagation()}>
+            <h3>跳过本幕？</h3>
+            <p>
+              将直接交给本幕的第一个任务，本幕的入场奖励不会重复发放。
+            </p>
+            <div className="story-skip-actions">
+              <button type="button" className="story-btn ghost" onClick={() => setSkipOpen(false)}>
+                继续看
+              </button>
+              <button type="button" className="story-btn primary" onClick={() => void doSkip()}>
+                跳过
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 剧情全局跳过（设置页用）：标记跳过并回到地图。 */
+export async function skipStoryAndLeave(): Promise<void> {
+  await useStoryStore.getState().skip();
+}

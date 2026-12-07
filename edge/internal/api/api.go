@@ -116,6 +116,11 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/battle/queue", h.withCSRF(h.withAuth(h.battleQueueDelete)))
 	mux.HandleFunc("POST /api/v1/battle/answer", h.withCSRF(h.withAuth(h.battleAnswer)))
 	mux.HandleFunc("POST /api/v1/battle/forfeit", h.withCSRF(h.withAuth(h.battleForfeit)))
+	// 故事模式 + 新手模式：剧本公开读取，进度/完成/跳过走鉴权写接口。
+	mux.HandleFunc("GET /api/v1/story", h.storyIndex)
+	mux.HandleFunc("PUT /api/v1/story/progress", h.withCSRF(h.withAuth(h.storyPutProgress)))
+	mux.HandleFunc("POST /api/v1/story/steps/{id}/complete", h.withCSRF(h.withAuth(h.storyCompleteStep)))
+	mux.HandleFunc("POST /api/v1/story/skip", h.withCSRF(h.withAuth(h.storySkip)))
 	// 主程序「养成」与菜总出门联动：配置 / 只读状态 / 入账同步 / 同源反向代理。
 	mux.HandleFunc("GET /api/v1/growth/config", h.growthConfig)
 	mux.HandleFunc("GET /api/v1/growth/status", h.withAuth(h.growthStatus))
