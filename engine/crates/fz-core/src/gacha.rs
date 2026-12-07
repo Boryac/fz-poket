@@ -12,107 +12,207 @@ pub enum GachaError {
     EmptyPool,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PityState {
+    pub r_count: u32,
+    pub sr_count: u32,
+    pub ssr_count: u32,
+    pub ur_count: u32,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DrawOutcome {
     pub pack_type: PackType,
     pub seed: String,
     pub cards: Vec<Rarity>,
+    pub pity_after: PityState,
+    pub triggered_pity: Option<Rarity>,
 }
 
-/// Draw a pack deterministically from a 32-byte seed.
-/// Rarity distribution is fixed at grant time; card IDs are assigned by
-/// the caller using the same seed and the configured pool order.
+/// Draw a pack deterministically from a 32-byte seed without prior pity.
 pub fn draw_pack(
     seed: &[u8; 32],
     pack_type: PackType,
-    ur_unlocked: bool,
+    _ur_unlocked: bool,
 ) -> Result<DrawOutcome, GachaError> {
-    draw_pack_with_luck(seed, pack_type, ur_unlocked, false)
+    draw_pack_with_pity(seed, pack_type, PityState::default(), false, 0.0)
 }
 
-/// Draw a pack with the shop lucky-charm modifier. The base path stays
-/// unchanged when `luck_boost` is false, preserving deterministic results.
+/// Draw a pack with the shop lucky-charm modifier without prior pity.
 pub fn draw_pack_with_luck(
     seed: &[u8; 32],
     pack_type: PackType,
-    ur_unlocked: bool,
+    _ur_unlocked: bool,
     luck_boost: bool,
+) -> Result<DrawOutcome, GachaError> {
+    draw_pack_with_pity(seed, pack_type, PityState::default(), luck_boost, 0.0)
+}
+
+/// Draw a pack with full 4-dimensional independent pity, shop luck boost,
+/// and optional SR+ blessing (+0.10 from daily 圣杯).
+pub fn draw_pack_with_pity(
+    seed: &[u8; 32],
+    pack_type: PackType,
+    pity_before: PityState,
+    luck_boost: bool,
+    sr_plus_bonus: f64,
 ) -> Result<DrawOutcome, GachaError> {
     let mut rng = ChaCha20Rng::from_seed(*seed);
     let (count_min, count_max) = pack_type.count_range();
-    let count = rng.random_range(count_min..=count_max);
+    let count = rng.random_range(count_min..=count_max) as usize;
 
-    let mut cards = Vec::with_capacity(count as usize);
-    for _ in 0..count {
-        let rarity = draw_rarity(&mut rng, pack_type, ur_unlocked, luck_boost);
+    // 1. Pre-draw pity trigger: forcedMin = max(all triggered rarity floors).
+    let thresholds = pack_type.pity_thresholds();
+    let mut forced_min: Option<Rarity> = None;
+    let mut bump = |r: Rarity| {
+        forced_min = Some(match forced_min {
+            Some(cur) if cur >= r => cur,
+            _ => r,
+        });
+    };
+    if let Some(t) = thresholds.r
+        && pity_before.r_count >= t
+    {
+        bump(Rarity::R);
+    }
+    if let Some(t) = thresholds.sr
+        && pity_before.sr_count >= t
+    {
+        bump(Rarity::Sr);
+    }
+    if let Some(t) = thresholds.ssr
+        && pity_before.ssr_count >= t
+    {
+        bump(Rarity::Ssr);
+    }
+    if let Some(t) = thresholds.ur
+        && pity_before.ur_count >= t
+    {
+        bump(Rarity::Ur);
+    }
+
+    let table = build_pack_weights(pack_type, luck_boost, sr_plus_bonus);
+    let mut cards = Vec::with_capacity(count);
+    for idx in 0..count {
+        let min_r = if idx == 0 { forced_min } else { None };
+        let rarity = roll_from_table(&mut rng, &table, min_r);
         cards.push(rarity);
     }
 
-    // S/A packs guarantee at least one SR+.
-    if pack_type.guaranteed_r_plus()
-        && let Some(pos) = cards.iter().position(|r| (*r as u8) == (Rarity::N as u8))
-    {
-        cards[pos] = Rarity::Sr;
-    }
+    // 2. Post-draw counter update based on highest rarity obtained in this pack.
+    let top = highest_rarity(&cards);
+    let pity_after = PityState {
+        r_count: if top >= Rarity::R { 0 } else { pity_before.r_count + 1 },
+        sr_count: if top >= Rarity::Sr { 0 } else { pity_before.sr_count + 1 },
+        ssr_count: if top >= Rarity::Ssr { 0 } else { pity_before.ssr_count + 1 },
+        ur_count: if top >= Rarity::Ur { 0 } else { pity_before.ur_count + 1 },
+    };
 
-    // S pity: if 10 packs without SSR, the 10th pack has at least one SSR.
-    // The counter is supplied by the caller; this only enforces the guarantee
-    // when the caller reports a pity trigger.
     Ok(DrawOutcome {
         pack_type,
         seed: hex(seed),
         cards,
+        pity_after,
+        triggered_pity: forced_min,
     })
 }
 
-fn draw_rarity(
-    rng: &mut ChaCha20Rng,
+pub fn build_pack_weights(
     pack_type: PackType,
-    ur_unlocked: bool,
     luck_boost: bool,
-) -> Rarity {
-    // Build a normalized table. When UR is locked its weight folds into SSR,
-    // matching the probability disclosure page. Lucky charm multiplies only
-    // the rare buckets, so N is the only rarity that becomes less likely.
-    let mut weighted: Vec<(Rarity, f64)> = Vec::new();
-    for (rarity, weight) in pack_type.weights() {
-        let target = if *rarity == Rarity::Ur && !ur_unlocked {
-            Rarity::Ssr
-        } else {
-            *rarity
-        };
-        let mut w = *weight;
-        if luck_boost && matches!(target, Rarity::Sr | Rarity::Ssr | Rarity::Ur) {
-            w *= 1.3;
-        }
-        if let Some((_, existing)) = weighted.iter_mut().find(|(r, _)| *r == target) {
-            *existing += w;
-        } else {
-            weighted.push((target, w));
-        }
-    }
-    let total: f64 = weighted.iter().map(|(_, w)| *w).sum();
-    let mut x = rng.random::<f64>() * total;
+    sr_plus_bonus: f64,
+) -> Vec<(Rarity, f64)> {
+    let max_r = pack_type.max_rarity();
+    let mut weighted: Vec<(Rarity, f64)> = pack_type
+        .weights()
+        .iter()
+        .copied()
+        .filter(|(r, w)| *r <= max_r && *w > 0.0)
+        .collect();
 
-    for (rarity, weight) in weighted {
-        if x < weight {
-            return rarity;
+    if luck_boost {
+        for (r, w) in &mut weighted {
+            if *r >= Rarity::Sr {
+                *w *= 1.3;
+            }
         }
-        x -= weight;
+        let sum: f64 = weighted.iter().map(|(_, w)| *w).sum();
+        if sum > 0.0 {
+            for (_, w) in &mut weighted {
+                *w /= sum;
+            }
+        }
     }
-    // Fallback: highest rarity in the table (SSR for S/A, SR for B).
-    if pack_type == PackType::S || pack_type == PackType::A {
-        Rarity::Ssr
-    } else {
-        Rarity::Sr
+
+    if sr_plus_bonus > 0.0 {
+        apply_sr_plus_bonus(&mut weighted, sr_plus_bonus);
     }
+
+    weighted
+}
+
+/// Shift combined non-zero SR+ probability upward by `bonus` (e.g. +0.10),
+/// distributing proportionally across existing non-zero SR/SSR/UR tiers and
+/// scaling N/R down proportionally. Never promotes 0% tiers.
+pub fn apply_sr_plus_bonus(weighted: &mut [(Rarity, f64)], bonus: f64) {
+    if bonus <= 0.0 {
+        return;
+    }
+    let sr_sum: f64 = weighted
+        .iter()
+        .filter(|(r, w)| *r >= Rarity::Sr && *w > 0.0)
+        .map(|(_, w)| *w)
+        .sum();
+    let low_sum: f64 = weighted
+        .iter()
+        .filter(|(r, w)| *r < Rarity::Sr && *w > 0.0)
+        .map(|(_, w)| *w)
+        .sum();
+    if sr_sum <= 0.0 || low_sum <= 0.0 {
+        return;
+    }
+    let target_sr = (sr_sum + bonus).min(1.0);
+    let sr_scale = target_sr / sr_sum;
+    let low_scale = (1.0 - target_sr) / low_sum;
+    for (r, w) in weighted.iter_mut() {
+        if *r >= Rarity::Sr {
+            *w *= sr_scale;
+        } else {
+            *w *= low_scale;
+        }
+    }
+}
+
+fn roll_from_table(
+    rng: &mut ChaCha20Rng,
+    table: &[(Rarity, f64)],
+    forced_min: Option<Rarity>,
+) -> Rarity {
+    let min_r = forced_min.unwrap_or(Rarity::N);
+    let eligible: Vec<(Rarity, f64)> = table
+        .iter()
+        .copied()
+        .filter(|(r, w)| *r >= min_r && *w > 0.0)
+        .collect();
+    if eligible.is_empty() {
+        return table.last().map(|(r, _)| *r).unwrap_or(Rarity::N);
+    }
+    let total: f64 = eligible.iter().map(|(_, w)| *w).sum();
+    let mut x = rng.random::<f64>() * total;
+    for (rarity, weight) in &eligible {
+        if x < *weight {
+            return *rarity;
+        }
+        x -= *weight;
+    }
+    eligible.last().map(|(r, _)| *r).unwrap_or(Rarity::N)
 }
 
 fn hex(bytes: &[u8; 32]) -> String {
     bytes.iter().map(|b| format!("{:02x}", b)).collect()
 }
 
-/// Highest rarity in a pack, used for the pre-reveal seal light color.
+/// Highest rarity in a pack.
 pub fn highest_rarity(cards: &[Rarity]) -> Rarity {
     cards
         .iter()
@@ -127,92 +227,126 @@ mod tests {
 
     fn seed_from_str(s: &str) -> [u8; 32] {
         let mut out = [0u8; 32];
-        let bytes = s.as_bytes();
-        for (i, b) in bytes.iter().enumerate() {
+        for (i, b) in s.as_bytes().iter().enumerate() {
             out[i % 32] ^= *b;
         }
         out
     }
 
     #[test]
+    fn all_pack_weights_sum_to_one() {
+        for pt in [PackType::B, PackType::A, PackType::S] {
+            let sum: f64 = pt.weights().iter().map(|(_, w)| *w).sum();
+            assert!((sum - 1.0).abs() < 1e-9, "{pt:?} sum = {sum}");
+        }
+    }
+
+    #[test]
     fn draw_is_deterministic() {
         let seed = seed_from_str("fz-poket-demo");
-        let a = draw_pack(&seed, PackType::S, false).unwrap();
-        let b = draw_pack(&seed, PackType::S, false).unwrap();
+        let a = draw_pack(&seed, PackType::S, true).unwrap();
+        let b = draw_pack(&seed, PackType::S, true).unwrap();
         assert_eq!(a.cards, b.cards);
         assert!(a.cards.len() >= 3 && a.cards.len() <= 5);
     }
 
     #[test]
-    fn luck_boost_increases_rare_draws() {
-        fn rare_count(cards: &[Rarity]) -> usize {
-            cards
-                .iter()
-                .filter(|r| **r as u8 >= Rarity::Sr as u8)
-                .count()
-        }
-        let mut base = 0usize;
-        let mut boosted = 0usize;
-        for i in 0..400 {
-            let seed = seed_from_str(&format!("luck-{}", i));
-            base += rare_count(&draw_pack(&seed, PackType::S, false).unwrap().cards);
-            boosted += rare_count(
-                &draw_pack_with_luck(&seed, PackType::S, false, true)
-                    .unwrap()
-                    .cards,
-            );
-        }
-        assert!(boosted > base);
-    }
+    fn b_and_a_packs_respect_rarity_caps_strictly() {
+        for i in 0..3000 {
+            let seed = seed_from_str(&format!("cap-b-{i}"));
+            let out_b = draw_pack_with_pity(&seed, PackType::B, PityState::default(), false, 0.10).unwrap();
+            assert!(out_b.cards.iter().all(|r| *r <= Rarity::Sr));
 
-    #[test]
-    fn s_pack_guarantees_sr_plus() {
-        for i in 0..200 {
-            let seed = seed_from_str(&format!("seed-{}", i));
-            let out = draw_pack(&seed, PackType::S, false).unwrap();
-            assert!(out.cards.iter().any(|r| *r as u8 >= Rarity::Sr as u8));
+            let out_a = draw_pack_with_pity(&seed, PackType::A, PityState::default(), false, 0.10).unwrap();
+            assert!(out_a.cards.iter().all(|r| *r <= Rarity::Ssr));
         }
     }
 
     #[test]
-    fn b_pack_has_no_ssr_or_ur() {
-        for i in 0..50 {
-            let seed = seed_from_str(&format!("b-{}", i));
-            let out = draw_pack(&seed, PackType::B, true).unwrap();
-            assert!(out.cards.iter().all(|r| (*r as u8) < (Rarity::Ssr as u8)));
-        }
-    }
-
-    #[test]
-    fn ur_is_only_drawn_when_unlocked() {
-        let mut seen_ur = false;
-        for i in 0..500 {
-            let seed = seed_from_str(&format!("ur-{}", i));
-            let out = draw_pack(&seed, PackType::S, false).unwrap();
-            assert!(!out.cards.contains(&Rarity::Ur));
-            let unlocked = draw_pack(&seed, PackType::S, true).unwrap();
-            if unlocked.cards.contains(&Rarity::Ur) {
-                seen_ur = true;
+    fn r_pity_triggers_at_10_for_all_packs() {
+        for pt in [PackType::B, PackType::A, PackType::S] {
+            for i in 0..50 {
+                let seed = seed_from_str(&format!("r-pity-{pt:?}-{i}"));
+                let out = draw_pack_with_pity(
+                    &seed,
+                    pt,
+                    PityState { r_count: 10, sr_count: 10, ssr_count: 10, ur_count: 10 },
+                    false,
+                    0.0,
+                ).unwrap();
+                assert!(highest_rarity(&out.cards) >= Rarity::R);
+                assert_eq!(out.triggered_pity, Some(Rarity::R));
+                assert_eq!(out.pity_after.r_count, 0);
             }
         }
-        assert!(seen_ur);
     }
 
-    /// 2026-12-05 口径：UR 可开卡包直接抽出，S 包实测出现率贴合公示 1%。
     #[test]
-    fn s_pack_ur_rate_matches_disclosed_one_percent() {
-        let mut draws = 0usize;
-        let mut ur = 0usize;
-        for i in 0..2000 {
-            let seed = seed_from_str(&format!("ur-rate-{}", i));
-            let out = draw_pack(&seed, PackType::S, true).unwrap();
-            draws += out.cards.len();
-            ur += out.cards.iter().filter(|r| **r == Rarity::Ur).count();
-        }
-        let rate = ur as f64 / draws as f64;
-        assert!(
-            rate > 0.005 && rate < 0.02,
-            "S 包 UR 出现率 {rate} 偏离公示 1%（{ur}/{draws}）"
-        );
+    fn b_pack_sr_pity_at_50_guarantees_sr_and_no_ssr_ur() {
+        let seed = seed_from_str("b-50");
+        let out = draw_pack_with_pity(
+            &seed,
+            PackType::B,
+            PityState { r_count: 2, sr_count: 50, ssr_count: 50, ur_count: 50 },
+            false,
+            0.0,
+        ).unwrap();
+        assert_eq!(out.triggered_pity, Some(Rarity::Sr));
+        assert!(out.cards.iter().any(|r| *r == Rarity::Sr));
+        assert!(out.cards.iter().all(|r| *r <= Rarity::Sr));
+        assert_eq!(out.pity_after.r_count, 0);
+        assert_eq!(out.pity_after.sr_count, 0);
+    }
+
+    #[test]
+    fn a_pack_ssr_pity_at_200_guarantees_ssr_and_no_ur() {
+        let seed = seed_from_str("a-200");
+        let out = draw_pack_with_pity(
+            &seed,
+            PackType::A,
+            PityState { r_count: 0, sr_count: 200, ssr_count: 200, ur_count: 200 },
+            false,
+            0.0,
+        ).unwrap();
+        assert_eq!(out.triggered_pity, Some(Rarity::Ssr));
+        assert!(out.cards.iter().any(|r| *r == Rarity::Ssr));
+        assert!(out.cards.iter().all(|r| *r <= Rarity::Ssr));
+        assert_eq!(out.pity_after.ssr_count, 0);
+    }
+
+    #[test]
+    fn s_pack_100_sr_plus_and_500_ur_pity() {
+        let seed = seed_from_str("s-100");
+        let out100 = draw_pack_with_pity(
+            &seed,
+            PackType::S,
+            PityState { r_count: 3, sr_count: 100, ssr_count: 100, ur_count: 100 },
+            false,
+            0.0,
+        ).unwrap();
+        assert_eq!(out100.triggered_pity, Some(Rarity::Sr));
+        assert!(highest_rarity(&out100.cards) >= Rarity::Sr);
+
+        let out500 = draw_pack_with_pity(
+            &seed,
+            PackType::S,
+            PityState { r_count: 10, sr_count: 100, ssr_count: 300, ur_count: 500 },
+            false,
+            0.0,
+        ).unwrap();
+        assert_eq!(out500.triggered_pity, Some(Rarity::Ur));
+        assert!(out500.cards.contains(&Rarity::Ur));
+        assert_eq!(out500.pity_after, PityState { r_count: 0, sr_count: 0, ssr_count: 0, ur_count: 0 });
+    }
+
+    #[test]
+    fn sr_plus_bonus_adds_10_percent_and_keeps_sum_one() {
+        let base = build_pack_weights(PackType::S, false, 0.0);
+        let boosted = build_pack_weights(PackType::S, false, 0.10);
+        let base_sr_plus: f64 = base.iter().filter(|(r, _)| *r >= Rarity::Sr).map(|(_, w)| *w).sum();
+        let boost_sr_plus: f64 = boosted.iter().filter(|(r, _)| *r >= Rarity::Sr).map(|(_, w)| *w).sum();
+        let total: f64 = boosted.iter().map(|(_, w)| *w).sum();
+        assert!((total - 1.0).abs() < 1e-9);
+        assert!(((boost_sr_plus - base_sr_plus) - 0.10).abs() < 1e-9);
     }
 }

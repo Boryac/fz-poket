@@ -32,7 +32,7 @@ func (s *Store) CreatePackTx(ctx context.Context, tx *sql.Tx, p *Pack) (*Pack, e
 func (s *Store) GetPityTx(ctx context.Context, tx *sql.Tx, playerID, packType string) (int, error) {
 	var n int
 	err := tx.QueryRowContext(ctx,
-		`SELECT packs_since_ssr FROM pity WHERE player_id = ? AND pack_type = ?`,
+		`SELECT ssr_count FROM pity WHERE player_id = ? AND pack_type = ?`,
 		playerID, packType).Scan(&n)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -46,9 +46,9 @@ func (s *Store) GetPityTx(ctx context.Context, tx *sql.Tx, playerID, packType st
 // UpsertPityTx inserts or updates pity state inside a transaction.
 func (s *Store) UpsertPityTx(ctx context.Context, tx *sql.Tx, playerID, packType string, packsSinceSsr int) error {
 	_, err := tx.ExecContext(ctx,
-		`INSERT INTO pity (player_id, pack_type, packs_since_ssr) VALUES (?, ?, ?)
-		 ON CONFLICT(player_id, pack_type) DO UPDATE SET packs_since_ssr = ?`,
-		playerID, packType, packsSinceSsr, packsSinceSsr)
+		`INSERT INTO pity (player_id, pack_type, packs_since_ssr, ssr_count) VALUES (?, ?, ?, ?)
+		 ON CONFLICT(player_id, pack_type) DO UPDATE SET packs_since_ssr = ?, ssr_count = ?`,
+		playerID, packType, packsSinceSsr, packsSinceSsr, packsSinceSsr, packsSinceSsr)
 	return err
 }
 

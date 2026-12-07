@@ -66,11 +66,22 @@ type OddsFile struct {
 	Limits           map[string]OddsLimits `json:"limits"`
 }
 
+type OddsPity struct {
+	R            *int   `json:"r"`
+	SR           *int   `json:"sr"`
+	SSR          *int   `json:"ssr"`
+	UR           *int   `json:"ur"`
+	SSRMinRarity string `json:"ssrMinRarity,omitempty"`
+}
+
 type OddsPack struct {
 	Name            string             `json:"name"`
+	Grade           string             `json:"grade,omitempty"`
 	CountMin        int                `json:"countMin"`
 	CountMax        int                `json:"countMax"`
+	MaxRarity       string             `json:"maxRarity,omitempty"`
 	Weights         map[string]float64 `json:"weights"`
+	Pity            *OddsPity          `json:"pity,omitempty"`
 	GuaranteedRPlus bool               `json:"guaranteedRPlus"`
 	Pity10Ssr       bool               `json:"pity10Ssr"`
 	Note            string             `json:"note"`

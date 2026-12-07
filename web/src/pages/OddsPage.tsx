@@ -32,24 +32,26 @@ export default function OddsPage() {
     {
       packType: 'S',
       name: '坊巷珍匣',
-      counts: { N: 72, R: 10, SR: 12, SSR: 5, UR: 1 },
-      guaranteedRPlus: true,
-      pity10Ssr: true,
-      note: 'UR 仅船政任务完成后 1%',
+      counts: { N: 84.2, R: 10, SR: 5.5, SSR: 0.2, UR: 0.1 },
+      guaranteedRPlus: false,
+      pity10Ssr: false,
+      note: 'R 10抽保底(R+) · 100抽SR+保底 · 500抽UR保底',
     },
     {
       packType: 'A',
       name: '闽都匣',
-      counts: { N: 78, R: 10, SR: 9, SSR: 3, UR: 0 },
-      guaranteedRPlus: true,
+      counts: { N: 89.1, R: 8, SR: 2.7, SSR: 0.2, UR: 0 },
+      guaranteedRPlus: false,
       pity10Ssr: false,
+      note: '最高SSR（不出UR）· R 10抽保底(R+) · 200抽SSR保底',
     },
     {
       packType: 'B',
       name: '榕城囊',
-      counts: { N: 90, R: 6, SR: 4, SSR: 0, UR: 0 },
+      counts: { N: 91.8, R: 6, SR: 2.2, SSR: 0, UR: 0 },
       guaranteedRPlus: false,
       pity10Ssr: false,
+      note: '最高SR（不出SSR/UR）· R 10抽保底(R+) · 50抽SR保底',
     },
   ];
 
@@ -108,8 +110,28 @@ export default function OddsPage() {
           ))}
         </div>
 
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <div className="rounded-[var(--radius-16)] border border-[var(--line-200)] bg-[var(--surface-0)] p-4 text-[11px] space-y-1.5" style={{ color: 'var(--ink-500)' }}>
+            <div className="text-[12px] font-bold text-[var(--ink-900)]">四维独立保底规则</div>
+            <p>各卡包独立累计与重置计数，互不影响。获得稀有度 X 后，X 及以下保底计数清零，更高稀有度计数继续 +1。</p>
+            <p>· 榕城囊(B)：10抽必得R+，50抽必得SR（不出SSR/UR）</p>
+            <p>· 闽都匣(A)：10抽必得R+，200抽必得SSR（不出UR）</p>
+            <p>· 坊巷珍匣(S)：10抽必得R+，100抽必得SR+（按5.5:0.2:0.1），500抽必得UR</p>
+            <p>· 每日掷圣杯获「圣杯」可享开包 SR+ 综合概率 +10%（次日重置）</p>
+          </div>
+
+          <div className="rounded-[var(--radius-16)] border border-[var(--line-200)] bg-[var(--surface-0)] p-4 text-[11px] space-y-1.5" style={{ color: 'var(--ink-500)' }}>
+            <div className="text-[12px] font-bold text-[var(--ink-900)]">对战胜利抽卡概率表</div>
+            <p>按胜方与败方最终分差随机抽取奖励卡（连续3日圣杯彩蛋额外提升 SR+ 综合概率 10%）：</p>
+            <p>· 分差 1–3 分：N 50% / R 35% / SR 13% / SSR 1.5% / UR 0.5%</p>
+            <p>· 分差 4–6 分：N 35% / R 38% / SR 22% / SSR 4% / UR 1%</p>
+            <p>· 分差 7–8 分：N 20% / R 35% / SR 33% / SSR 9% / UR 3%</p>
+            <p>· 分差 9–10 分：N 10% / R 25% / SR 42% / SSR 17% / UR 6%</p>
+          </div>
+        </div>
+
         <div className="mt-4 rounded-[var(--radius-16)] border border-dashed border-[var(--line-200)] p-4 text-[11px]" style={{ color: 'var(--ink-500)' }}>
-          保尘：N=2 / R=6 / SR=20 / SSR·UR 归入套装 · 每日分解上限 300
+          保尘：N=2 / R=6 / SR=20 / SSR=60 / UR=120 · 每日分解上限 300
         </div>
       </main>
     </div>

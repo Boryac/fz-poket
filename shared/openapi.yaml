@@ -424,6 +424,15 @@ components:
                     SR: { type: number }
                     SSR: { type: number }
                     UR: { type: number }
+                maxRarity: { type: string }
+                pity:
+                  type: object
+                  properties:
+                    r: { type: integer, nullable: true }
+                    sr: { type: integer, nullable: true }
+                    ssr: { type: integer, nullable: true }
+                    ur: { type: integer, nullable: true }
+                    ssrMinRarity: { type: string }
                 guaranteedRPlus: { type: boolean }
                 pity10Ssr: { type: boolean }
     Error:
