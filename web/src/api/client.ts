@@ -93,7 +93,7 @@ async function ensureCsrf(): Promise<void> {
   await bootstrapPromise;
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET';
   const write = method !== 'GET';
 

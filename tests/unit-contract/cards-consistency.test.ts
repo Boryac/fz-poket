@@ -23,6 +23,7 @@ const edgeCards = JSON.parse(
   rarity: string;
   desc: string;
   story?: string;
+  tags?: string[];
 }[];
 
 const webCardsSrc = readFileSync(`${repoRoot}web/src/data/cards.ts`, 'utf8');
@@ -86,5 +87,8 @@ test('every edge card matches the web card (id/name/rarity/story)', () => {
         `card ${edge.id}: story mismatch (edge "${head}…")`,
       );
     }
+    assert.ok(Array.isArray(edge.tags) && edge.tags.length >= 2 && edge.tags.length <= 3, `card ${edge.id}: expected 2-3 tags`);
+    const tagLiteral = `tags: [${edge.tags.map((t) => `'${t}'`).join(', ')}]`;
+    assert.ok(webCardsSrc.includes(tagLiteral), `card ${edge.id}: tags mismatch (${tagLiteral})`);
   }
 });

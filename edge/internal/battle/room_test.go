@@ -81,8 +81,8 @@ func TestRoomAlternatesTurnsAndScoresCorrectAnswers(t *testing.T) {
 	if room.Phase != PhaseRoundEnd {
 		t.Fatalf("expected round end, got %s", room.Phase)
 	}
-	if room.Players[0].Score != 2 || room.Players[1].Score != 2 {
-		t.Fatalf("scores = %d:%d, want 2:2", room.Players[0].Score, room.Players[1].Score)
+	if room.Players[0].Score != 20 || room.Players[1].Score != 20 {
+		t.Fatalf("scores = %d:%d, want 20:20", room.Players[0].Score, room.Players[1].Score)
 	}
 	if room.Winner != nil {
 		t.Fatal("tie round must not have a winner")
@@ -101,7 +101,7 @@ func TestRoomDecidesRoundByScoreGap(t *testing.T) {
 	if room.Phase != PhaseRoundEnd || room.Winner == nil || *room.Winner != 0 {
 		t.Fatalf("expected player 0 winner, phase=%s winner=%v", room.Phase, room.Winner)
 	}
-	if room.RoundScores[0].Scores != [2]int{2, 0} {
+	if room.RoundScores[0].Scores != [2]int{20, 0} {
 		t.Fatalf("round scores = %v", room.RoundScores[0].Scores)
 	}
 }

@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, request } from './client';
 
 export type BattleStakeRarity = 'N' | 'R' | 'SR' | 'SSR';
 
@@ -47,6 +47,40 @@ export interface BattleStake {
   draws: number;
 }
 
+export interface ActiveSynergy {
+  id: string;
+  name: string;
+  count: number;
+  level: number;
+  desc: string;
+}
+
+export interface AugmentDef {
+  id: string;
+  name: string;
+  tier: 'silver' | 'gold';
+  desc: string;
+}
+
+export interface AugmentView {
+  stage: 'open' | 'mid';
+  tier: 'silver' | 'gold';
+  choices: AugmentDef[];
+  rerolled: boolean;
+  selectedId?: string;
+  opponentSelected: boolean;
+}
+
+export interface QuestionEvent {
+  type: 'option_vanish' | 'double_score' | 'rush_clock' | 'fifty_fifty' | 'blur_options' | 'steal_point';
+  name: string;
+  desc: string;
+  polarity: 'positive' | 'negative' | 'neutral';
+  hiddenOption?: number;
+  eliminatedOptions?: number[];
+  negatedBySynergy?: boolean;
+}
+
 export interface BattlePlayerView {
   playerId: string;
   name: string;
@@ -57,6 +91,12 @@ export interface BattlePlayerView {
   score: number;
   answered: number;
   stake: BattleStake;
+  activeSynergies?: ActiveSynergy[];
+  augments?: AugmentDef[];
+  streak?: number;
+  breakCharges?: number;
+  swapCharges?: number;
+  negativeShields?: number;
 }
 
 export interface BattleQuestionView {
@@ -70,9 +110,14 @@ export interface BattleQuestionView {
   selected?: number;
   correct?: boolean;
   correctIndex?: number;
+  event?: QuestionEvent;
+  eliminated?: number[];
+  scoreBreakdown?: string[];
+  pointsDelta?: number;
+  durationSec?: number;
 }
 
-export type BattlePhase = 'roundStart' | 'question' | 'reveal' | 'roundEnd' | 'matchEnd';
+export type BattlePhase = 'augment' | 'roundStart' | 'question' | 'reveal' | 'roundEnd' | 'matchEnd';
 
 export interface BattleRoomSnapshot {
   matchId: string;
@@ -83,6 +128,7 @@ export interface BattleRoomSnapshot {
   players: [BattlePlayerView, BattlePlayerView];
   you: number;
   current?: BattleQuestionView;
+  augment?: AugmentView;
   deadline?: number;
   nextAt?: number;
   roundScores: Array<{ round: number; scores: [number, number] }>;
@@ -132,8 +178,64 @@ export async function fetchBattleConfig(): Promise<BattleConfig> {
   return (await api.getBattleConfig()) as BattleConfig;
 }
 
-export async function joinBattleQueue(characterId: string, stake: BattleStakeCard[]): Promise<void> {
-  await api.joinBattleQueue({ characterId, stake });
+export async function joinBattleQueue(characterId: string, stake: BattleStakeCard[], loadoutCardIds: string[] = []): Promise<void> {
+  await request('/api/v1/battle/queue', { method: 'POST', body: { characterId, stake, loadoutCardIds } });
+}
+
+export interface MonthlyPackReward {
+  packType: 'S' | 'A' | 'B';
+  count: number;
+}
+
+export interface BattleLeaderboardEntry {
+  rank: number;
+  playerId: string;
+  displayName: string;
+  totalScore: number;
+  wins: number;
+  matches: number;
+  bestMatchScore: number;
+  rewards?: MonthlyPackReward[];
+}
+
+export interface BattleLeaderboardView {
+  monthKey: string;
+  settled: boolean;
+  entries: BattleLeaderboardEntry[];
+  myRank: number;
+  myScore: number;
+  myWins: number;
+  myMatches: number;
+  gapToTop10: number;
+  rewardTiers: Array<{ rankLabel: string; rewards: MonthlyPackReward[] }>;
+}
+
+export async function fetchBattleLoadout(): Promise<string[]> {
+  const res = await request<{ cardIds?: string[] }>('/api/v1/battle/loadout');
+  return res.cardIds ?? [];
+}
+
+export async function saveBattleLoadout(cardIds: string[]): Promise<string[]> {
+  const res = await request<{ cardIds?: string[] }>('/api/v1/battle/loadout', { method: 'PUT', body: { cardIds } });
+  return res.cardIds ?? [];
+}
+
+export async function selectBattleAugment(augmentId: string): Promise<void> {
+  await request('/api/v1/battle/augment/select', { method: 'POST', body: { augmentId } });
+}
+
+export async function rerollBattleAugment(): Promise<AugmentDef[]> {
+  const res = await request<{ choices?: AugmentDef[] }>('/api/v1/battle/augment/reroll', { method: 'POST' });
+  return res.choices ?? [];
+}
+
+export async function useBattleSkill(skill: 'break' | 'swap'): Promise<void> {
+  await request('/api/v1/battle/skill', { method: 'POST', body: { skill } });
+}
+
+export async function fetchBattleLeaderboard(month?: string): Promise<BattleLeaderboardView> {
+  const q = month ? `?month=${encodeURIComponent(month)}` : '';
+  return await request<BattleLeaderboardView>(`/api/v1/battle/leaderboard${q}`);
 }
 
 export async function cancelBattleQueue(): Promise<void> {

@@ -34,6 +34,7 @@ export interface CardDef {
   story?: string;
   culture?: string;
   knowledge?: string[];
+  tags: string[];
   unlocked: boolean;
 }
 

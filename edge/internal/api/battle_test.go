@@ -113,6 +113,8 @@ func TestBattleQueueMatchesTwoPlayers(t *testing.T) {
 	for _, room := range h.battleHub.rooms {
 		ar = room
 	}
+	ar.room.Tick(time.Now().Add(12 * time.Second))
+	ar.room.Tick(time.Now().Add(15 * time.Second))
 	h.battleHub.mu.Unlock()
 	if ar == nil {
 		t.Fatal("expected a room after two queued players")
@@ -122,7 +124,8 @@ func TestBattleQueueMatchesTwoPlayers(t *testing.T) {
 	}
 
 	h.battleHub.mu.Lock()
-	ar.room.Tick(time.Now().Add(time.Second))
+	ar.room.Tick(time.Now().Add(12 * time.Second))
+	ar.room.Tick(time.Now().Add(15 * time.Second))
 	h.battleHub.mu.Unlock()
 	if ar.room.Phase != battle.PhaseQuestion || ar.room.Current == nil {
 		t.Fatalf("expected question, got %s", ar.room.Phase)
@@ -134,8 +137,8 @@ func TestBattleQueueMatchesTwoPlayers(t *testing.T) {
 	if err := h.battleHub.Answer(playerID, ar.room.ID, questionID, ar.room.Round, answer); err != nil {
 		t.Fatalf("answer: %v", err)
 	}
-	if ar.room.Players[active].Score != 1 {
-		t.Fatalf("score after correct answer = %d", ar.room.Players[active].Score)
+	if ar.room.Players[active].Score < 10 {
+		t.Fatalf("score after correct answer = %d, want >= 10", ar.room.Players[active].Score)
 	}
 
 	loser := 1 - active
@@ -174,6 +177,8 @@ func TestBattleSettleFailureForcesAbandon(t *testing.T) {
 	for _, room := range h.battleHub.rooms {
 		ar = room
 	}
+	ar.room.Tick(time.Now().Add(12 * time.Second))
+	ar.room.Tick(time.Now().Add(15 * time.Second))
 	matchID := ar.room.ID
 	h.battleHub.mu.Unlock()
 
@@ -186,7 +191,8 @@ func TestBattleSettleFailureForcesAbandon(t *testing.T) {
 
 	// 先答一题再认输：确保结算为胜/负（会执行败者卡删除，从而触发故障）。
 	h.battleHub.mu.Lock()
-	ar.room.Tick(time.Now().Add(time.Second))
+	ar.room.Tick(time.Now().Add(12 * time.Second))
+	ar.room.Tick(time.Now().Add(15 * time.Second))
 	h.battleHub.mu.Unlock()
 	active := ar.room.Current.Turn
 	if err := h.battleHub.Answer(ar.players[active], ar.room.ID, ar.room.Current.Question.ID, ar.room.Round, ar.room.Current.Question.Answer); err != nil {
@@ -304,12 +310,15 @@ func TestBattleDisconnectForfeitsAfterGrace(t *testing.T) {
 	for _, room := range h.battleHub.rooms {
 		ar = room
 	}
+	ar.room.Tick(time.Now().Add(12 * time.Second))
+	ar.room.Tick(time.Now().Add(15 * time.Second))
 	matchID := ar.room.ID
 	h.battleHub.mu.Unlock()
 
 	// 让对局进入进行中，再断开 P2 的连接。
 	h.battleHub.mu.Lock()
-	ar.room.Tick(time.Now().Add(time.Second))
+	ar.room.Tick(time.Now().Add(12 * time.Second))
+	ar.room.Tick(time.Now().Add(15 * time.Second))
 	h.battleHub.mu.Unlock()
 	d2() // P2 掉线，标记 disconnectedAt
 
@@ -392,10 +401,13 @@ func TestSettleEngineCallDoesNotBlockOtherRequests(t *testing.T) {
 	for _, room := range h.battleHub.rooms {
 		ar = room
 	}
+	ar.room.Tick(time.Now().Add(12 * time.Second))
+	ar.room.Tick(time.Now().Add(15 * time.Second))
 	h.battleHub.mu.Unlock()
 
 	h.battleHub.mu.Lock()
-	ar.room.Tick(time.Now().Add(time.Second))
+	ar.room.Tick(time.Now().Add(12 * time.Second))
+	ar.room.Tick(time.Now().Add(15 * time.Second))
 	h.battleHub.mu.Unlock()
 	active := ar.room.Current.Turn
 	if err := h.battleHub.Answer(ar.players[active], ar.room.ID, ar.room.Current.Question.ID, ar.room.Round, ar.room.Current.Question.Answer); err != nil {

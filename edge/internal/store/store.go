@@ -127,6 +127,36 @@ func (s *Store) migrate() error {
 			PRIMARY KEY (match_id, user_card_id)
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_battle_stakes_user_card ON battle_stakes(user_card_id)`,
+		`CREATE TABLE IF NOT EXISTS player_battle_loadouts (
+			player_id TEXT PRIMARY KEY REFERENCES players(id),
+			card_ids_json TEXT NOT NULL DEFAULT '[]',
+			updated_at INTEGER NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS battle_monthly_scores (
+			month_key TEXT NOT NULL,
+			player_id TEXT NOT NULL,
+			total_score INTEGER NOT NULL DEFAULT 0,
+			wins INTEGER NOT NULL DEFAULT 0,
+			matches INTEGER NOT NULL DEFAULT 0,
+			best_match_score INTEGER NOT NULL DEFAULT 0,
+			updated_at INTEGER NOT NULL,
+			PRIMARY KEY (month_key, player_id)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_battle_monthly_rank ON battle_monthly_scores(month_key, total_score DESC, wins DESC, updated_at ASC)`,
+		`CREATE TABLE IF NOT EXISTS battle_monthly_settlements (
+			month_key TEXT PRIMARY KEY,
+			settled_at INTEGER NOT NULL,
+			rewarded_count INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE TABLE IF NOT EXISTS battle_monthly_rewards (
+			month_key TEXT NOT NULL,
+			rank INTEGER NOT NULL,
+			player_id TEXT NOT NULL REFERENCES players(id),
+			total_score INTEGER NOT NULL,
+			rewards_json TEXT NOT NULL,
+			granted_at INTEGER NOT NULL,
+			PRIMARY KEY (month_key, player_id)
+		)`,
 		`CREATE TABLE IF NOT EXISTS dust (
 			player_id TEXT NOT NULL REFERENCES players(id),
 			poi_id TEXT NOT NULL,

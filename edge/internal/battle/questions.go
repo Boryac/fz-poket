@@ -80,6 +80,8 @@ func (b *QuestionBank) Draw(preferred string, preferredPercent int, used map[str
 	if len(b.all) == 0 {
 		return nil, fmt.Errorf("battle question bank is empty")
 	}
+	// try 返回该分类中的未用题；分类内题目已全部用过则返回 nil，交由调用方
+	// 继续尝试其他分类——仅整个题库耗尽后才允许复用已用题。
 	try := func(list []Question) *Question {
 		start := rng.IntN(len(list))
 		for i := 0; i < len(list); i++ {
@@ -88,8 +90,7 @@ func (b *QuestionBank) Draw(preferred string, preferredPercent int, used map[str
 				return &candidate
 			}
 		}
-		// 该分类题已全部用过：跨局优先抽未用题，题库耗尽后才允许重复。
-		return &list[rng.IntN(len(list))]
+		return nil
 	}
 
 	usePreferred := preferredPercent > 0 && rng.IntN(100) < preferredPercent
@@ -113,6 +114,12 @@ func (b *QuestionBank) Draw(preferred string, preferredPercent int, used map[str
 	for _, category := range categories {
 		if q := try(b.byCategory[category]); q != nil {
 			return q, nil
+		}
+	}
+	// 所有分类的题均已用过：题库耗尽后允许复用，不报错。
+	for _, category := range categories {
+		if list := b.byCategory[category]; len(list) > 0 {
+			return &list[rng.IntN(len(list))], nil
 		}
 	}
 	return nil, fmt.Errorf("battle question bank exhausted")

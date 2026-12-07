@@ -47,11 +47,21 @@ type BotController struct {
 	AnswerAt   time.Time
 }
 
-// Schedule updates or returns whether the bot should answer now.
-// When it is the bot's turn in PhaseQuestion and Current is unanswered, it schedules
-// a 2.2s-8.5s think delay (capped before the question deadline) and fires once AnswerAt arrives.
+// Step updates or returns whether the bot should answer now.
+// It also handles PhaseAugment by picking a random augment after 1.5s.
 func (bc *BotController) Step(room *Room, now time.Time, rng *rand.Rand) (shouldAnswer bool, option int) {
-	if room == nil || room.Finished || room.Phase != PhaseQuestion || room.Current == nil {
+	if room == nil || room.Finished {
+		bc.QuestionID = ""
+		return false, 0
+	}
+	if room.Phase == PhaseAugment && room.Augment != nil {
+		if room.Augment.Selected[bc.BotIndex] == "" && len(room.Augment.Choices[bc.BotIndex]) > 0 {
+			choices := room.Augment.Choices[bc.BotIndex]
+			_ = room.SelectAugment(bc.BotIndex, choices[rng.IntN(len(choices))].ID, now)
+		}
+		return false, 0
+	}
+	if room.Phase != PhaseQuestion || room.Current == nil {
 		bc.QuestionID = ""
 		return false, 0
 	}

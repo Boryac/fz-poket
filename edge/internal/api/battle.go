@@ -42,11 +42,13 @@ func (c *battleClient) close() {
 }
 
 type queueEntry struct {
-	playerID    string
-	name        string
-	characterID string
-	stake       battle.Stake
-	joinedAt    time.Time
+	playerID       string
+	name           string
+	characterID    string
+	stake          battle.Stake
+	loadoutCardIDs []string
+	loadoutTags    [][]string
+	joinedAt       time.Time
 }
 
 type activeRoom struct {
@@ -306,7 +308,7 @@ func (h *battleHub) removeQueueEntryLocked(playerID string) bool {
 
 // JoinQueue validates the player's wager and either pairs with a waiting player
 // in the same stake-rarity bucket or joins the bucket queue.
-func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string, input []battleStakeInput) error {
+func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string, input []battleStakeInput, loadoutCardIDs []string, loadoutTags [][]string) error {
 	cfg, err := h.Config(ctx)
 	if err != nil {
 		return err
@@ -355,7 +357,7 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 		return newBattleError(http.StatusConflict, "battle_already_in_queue", "你已在匹配队列中")
 	}
 
-	entry := &queueEntry{playerID: playerID, name: name, characterID: character.ID, stake: stake, joinedAt: time.Now()}
+	entry := &queueEntry{playerID: playerID, name: name, characterID: character.ID, stake: stake, loadoutCardIDs: loadoutCardIDs, loadoutTags: loadoutTags, joinedAt: time.Now()}
 	bucket := h.queue[stake.Rarity]
 	var opponent *queueEntry
 	if len(bucket) > 0 {
@@ -546,10 +548,12 @@ func (h *battleHub) startBotMatch(ctx context.Context, human *queueEntry) {
 func battlePlayer(cfg *engineclient.BattleConfig, entry *queueEntry) *battle.Player {
 	character := characterByID(cfg, entry.characterID)
 	p := &battle.Player{
-		ID:          entry.playerID,
-		Name:        entry.name,
-		CharacterID: entry.characterID,
-		Stake:       entry.stake,
+		ID:             entry.playerID,
+		Name:           entry.name,
+		CharacterID:    entry.characterID,
+		Stake:          entry.stake,
+		LoadoutCardIDs: entry.loadoutCardIDs,
+		LoadoutTags:    entry.loadoutTags,
 	}
 	if character != nil {
 		p.CharacterName = character.Name
@@ -576,6 +580,7 @@ func ruleSetFromConfig(cfg *engineclient.BattleConfig) battle.RuleSet {
 		Reveal:             time.Duration(cfg.RevealMS) * time.Millisecond,
 		RoundBreak:         time.Duration(cfg.RoundBreakMS) * time.Millisecond,
 		MatchStart:         time.Duration(cfg.MatchStartMS) * time.Millisecond,
+		AugmentSeconds:     10,
 	}
 }
 
@@ -732,11 +737,21 @@ func (h *battleHub) settleRoomAsync(ar *activeRoom) {
 			srPlusBonus = 0.10
 			rewardBoosted = true
 		}
+		if ar.room.Players[winnerIndex].DoubleStakeAugment && gap >= 20 {
+			srPlusBonus += 0.05
+		}
+		normGap := (gap + 9) / 10
+		if normGap < 1 {
+			normGap = 1
+		}
+		if normGap > 10 {
+			normGap = 10
+		}
 		seedHex, _ := newSeedHex()
 		var err error
-		rule, err = h.engine.BattleReward(stakeRarity, gap, seedHex, srPlusBonus)
+		rule, err = h.engine.BattleReward(stakeRarity, normGap, seedHex, srPlusBonus)
 		if err != nil {
-			rule = fallbackReward(h.config, stakeRarity, gap, srPlusBonus)
+			rule = fallbackReward(h.config, stakeRarity, normGap, srPlusBonus)
 		}
 	}
 
@@ -1121,14 +1136,23 @@ func (h *Handler) battleQueue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		CharacterID string             `json:"characterId"`
-		Stake       []battleStakeInput `json:"stake"`
+		CharacterID    string             `json:"characterId"`
+		Stake          []battleStakeInput `json:"stake"`
+		LoadoutCardIDs []string           `json:"loadoutCardIds"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "bad_request", "请求格式不正确")
 		return
 	}
-	if err := h.battleHub.JoinQueue(r.Context(), p.ID, req.CharacterID, req.Stake); err != nil {
+	cleanIDs, tags, err := h.resolveLoadoutTags(r.Context(), p.ID, req.LoadoutCardIDs)
+	if err != nil {
+		writeBattleError(w, err)
+		return
+	}
+	if len(cleanIDs) > 0 {
+		_ = h.store.SaveBattleLoadout(r.Context(), p.ID, cleanIDs)
+	}
+	if err := h.battleHub.JoinQueue(r.Context(), p.ID, req.CharacterID, req.Stake, cleanIDs, tags); err != nil {
 		writeBattleError(w, err)
 		return
 	}

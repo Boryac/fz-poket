@@ -22,6 +22,7 @@ type CardDef struct {
 	Story     string   `json:"story,omitempty"`
 	Culture   string   `json:"culture,omitempty"`
 	Knowledge []string `json:"knowledge,omitempty"`
+	Tags      []string `json:"tags"`
 	Unlocked  bool     `json:"unlocked"`
 }
 

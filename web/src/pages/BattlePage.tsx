@@ -6,6 +6,9 @@ import { useGameStore } from '@/store/useGameStore';
 import { useBattleStore } from '@/store/useBattleStore';
 import { RarityBadge } from '@/components/ui/RarityBadge';
 import { IconArrowLeft, IconShield } from '@/components/ui/Icons';
+import { BattleLeaderboardDrawer } from '@/components/battle/BattleLeaderboardDrawer';
+import { BattleLoadoutBuilder } from '@/components/battle/BattleLoadoutBuilder';
+import { AugmentPickerModal } from '@/components/battle/AugmentPickerModal';
 import type { CardDef, Rarity, UserCard } from '@/types';
 import type { BattleCharacter, BattleConfig, BattleRoomSnapshot, BattleResultView, BattleStakeRarity } from '@/api/battle';
 import '../styles/battle.css';
@@ -96,6 +99,7 @@ export default function BattlePage() {
   const orientation = useBattleOrientation();
   const clock = useBattleClock();
   const [leaveConfirm, setLeaveConfirm] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
 
   const config = useBattleStore((s) => s.config);
   const configError = useBattleStore((s) => s.configError);
@@ -106,6 +110,7 @@ export default function BattlePage() {
   const connected = useBattleStore((s) => s.connected);
   const serverOffset = useBattleStore((s) => s.serverOffset);
   const loadConfig = useBattleStore((s) => s.loadConfig);
+  const loadLoadout = useBattleStore((s) => s.loadLoadout);
   const connect = useBattleStore((s) => s.connect);
   const disconnect = useBattleStore((s) => s.disconnect);
   const cancelQueue = useBattleStore((s) => s.cancelQueue);
@@ -115,9 +120,10 @@ export default function BattlePage() {
   useEffect(() => {
     if (!account?.authenticated) return;
     void loadConfig();
+    void loadLoadout();
     connect();
     return () => disconnect();
-  }, [account?.authenticated, connect, disconnect, loadConfig]);
+  }, [account?.authenticated, connect, disconnect, loadConfig, loadLoadout]);
 
   useEffect(() => {
     if (!result) return;
@@ -187,12 +193,12 @@ export default function BattlePage() {
   return (
     <div className={`battle-page orientation-${orientation}`}>
       <div className="battle-stage">
-        <BattleTopbar phase={phase} connected={connected} onBack={handleBack} />
+        <BattleTopbar phase={phase} connected={connected} onBack={handleBack} onOpenLeaderboard={() => setLeaderboardOpen(true)} />
         {phase === 'prep' && (
           <PrepScreen config={config} characters={characters} counts={counts} onJoin={() => void useBattleStore.getState().joinQueue()} />
         )}
         {phase === 'queue' && <QueueScreen config={config} serverNow={serverNow} onCancel={() => void cancelQueue()} />}
-        {(phase === 'matched' || phase === 'playing' || phase === 'roundEnd') && room && (
+        {(phase === 'augment' || phase === 'matched' || phase === 'playing' || phase === 'roundEnd') && room && (
           <BattleScreen room={room} config={config} serverNow={serverNow} />
         )}
         {phase === 'result' && result && (
@@ -215,19 +221,25 @@ export default function BattlePage() {
           void forfeitAndReturn();
         }}
       />
+      <BattleLeaderboardDrawer open={leaderboardOpen} onClose={() => setLeaderboardOpen(false)} />
     </div>
   );
 }
 
-function BattleTopbar({ phase, connected, onBack }: { phase: string; connected: boolean; onBack: () => void }) {
-  const title = phase === 'prep' ? '赛前准备' : phase === 'queue' ? '寻找对手' : phase === 'result' ? '对局结算' : '答题对战';
+function BattleTopbar({ phase, connected, onBack, onOpenLeaderboard }: { phase: string; connected: boolean; onBack: () => void; onOpenLeaderboard: () => void }) {
+  const title = phase === 'prep' ? '赛前准备' : phase === 'queue' ? '寻找对手' : phase === 'augment' ? '锦囊妙计' : phase === 'result' ? '对局结算' : '答题对战';
   return (
     <header className="battle-topbar">
       <button type="button" className="battle-icon-btn" aria-label="返回" onClick={onBack}>
         <IconArrowLeft size={18} />
       </button>
       <div className="battle-title"><span className="battle-spark">✦</span>{title}<span className="battle-spark">✦</span></div>
-      <span className={`battle-live ${connected ? 'online' : ''}`} aria-label={connected ? '已连接' : '连接中'}><span /></span>
+      <div className="battle-topbar-right">
+        {phase === 'prep' && (
+          <button type="button" className="battle-lb-btn" onClick={onOpenLeaderboard}>排行榜</button>
+        )}
+        <span className={`battle-live ${connected ? 'online' : ''}`} aria-label={connected ? '已连接' : '连接中'}><span /></span>
+      </div>
     </header>
   );
 }
@@ -250,6 +262,9 @@ function PrepScreen({
   const setStakeRarity = useBattleStore((s) => s.setStakeRarity);
   const toggleStakeCard = useBattleStore((s) => s.toggleStakeCard);
   const clearStake = useBattleStore((s) => s.clearStake);
+  const loadoutCardIds = useBattleStore((s) => s.loadoutCardIds);
+  const toggleLoadoutCard = useBattleStore((s) => s.toggleLoadoutCard);
+  const clearLoadout = useBattleStore((s) => s.clearLoadout);
 
   const required = stakeRequired(config, stakeRarity);
   const total = Object.values(stake).reduce((sum, value) => sum + value, 0);
@@ -289,9 +304,16 @@ function PrepScreen({
         <p className="battle-char-info">伙伴决定题库偏向：{characters.find((c) => c.id === characterId)?.categoryLabel ?? '历史'}类题目权重提高</p>
       </section>
 
+      <BattleLoadoutBuilder
+        ownedCounts={counts}
+        loadoutCardIds={loadoutCardIds}
+        onToggleCard={toggleLoadoutCard}
+        onClear={clearLoadout}
+      />
+
       <section className="battle-prep-section">
         <div className="battle-section-title">
-          <span className="battle-step">2</span>
+          <span className="battle-step">3</span>
           <h2>选择对战赌注</h2>
           <span className="battle-section-en">SELECT STAKE</span>
         </div>
@@ -404,6 +426,15 @@ function BattleScreen({ room, config, serverNow }: { room: BattleRoomSnapshot; c
         <ProgressBar label={opponent.name} answered={opponent.answered} total={totalQuestions} />
       </div>
 
+      {room.phase === 'augment' && room.augment && (
+        <AugmentPickerModal
+          augment={room.augment}
+          remainingSec={room.deadline ? Math.max(0, (room.deadline - serverNow) / 1000) : 10}
+          onSelect={(id) => void useBattleStore.getState().selectAugment(id)}
+          onReroll={() => void useBattleStore.getState().rerollAugment()}
+        />
+      )}
+
       {room.phase === 'roundStart' && (
         <section className="battle-round-card">
           <span className="battle-round-kicker">对局开始</span>
@@ -415,28 +446,66 @@ function BattleScreen({ room, config, serverNow }: { room: BattleRoomSnapshot; c
 
       {(room.phase === 'question' || room.phase === 'reveal') && current && (
         <>
+          {(me.activeSynergies?.length || me.augments?.length) ? (
+            <div className="battle-hud-pills">
+              {me.activeSynergies?.map((s) => (
+                <span key={s.id} className="battle-hud-pill synergy" title={s.desc}>{s.name}·{s.level}</span>
+              ))}
+              {me.augments?.map((a) => (
+                <span key={a.id} className={`battle-hud-pill augment ${a.tier}`} title={a.desc}>{a.name}</span>
+              ))}
+            </div>
+          ) : null}
+          {current.event && (
+            <div className={`battle-event-banner ${current.event.polarity} ${current.event.negatedBySynergy ? 'negated' : ''}`}>
+              <strong>{current.event.name}</strong>
+              <span>{current.event.negatedBySynergy ? '已被「禅韵古刹/逢凶化吉」免疫！' : current.event.desc}</span>
+            </div>
+          )}
           <section className="battle-question-card">
             <div className="battle-question-meta"><span className="battle-category">{current.categoryLabel}</span><span>第 {current.index + 1} 题</span></div>
             <h2>{current.stem}</h2>
             <div className="battle-options">
               {current.options.map((option, index) => {
+                const eliminated = current.eliminated?.includes(index) || current.event?.eliminatedOptions?.includes(index);
+                const vanished = !revealed && current.event?.type === 'option_vanish' && !current.event.negatedBySynergy && current.event.hiddenOption === index;
+                const blurred = !revealed && current.event?.type === 'blur_options' && !current.event.negatedBySynergy && remaining > (current.durationSec ?? 15) - 3.5;
                 const classes = ['battle-opt'];
                 if (selectedOption === index) classes.push('selected');
+                if (eliminated) classes.push('eliminated');
+                if (vanished) classes.push('vanished');
+                if (blurred) classes.push('blurred');
                 if (revealed && current.correctIndex === index) classes.push('correct');
                 if (revealed && current.selected === index && current.correct === false && current.correctIndex !== index) classes.push('wrong');
                 return (
-                  <button key={`${current.id}-${index}`} type="button" className={classes.join(' ')} disabled={!isMyTurn || revealed || selectedOption !== null} onClick={() => void answer(index)}>
+                  <button key={`${current.id}-${index}`} type="button" className={classes.join(' ')} disabled={!isMyTurn || revealed || selectedOption !== null || !!eliminated} onClick={() => void answer(index)}>
                     <span className="battle-opt-letter">{String.fromCharCode(65 + index)}</span>
-                    <span className="battle-opt-text">{option}</span>
+                    <span className="battle-opt-text">{vanished ? '???（迷雾遮蔽，可盲选）' : option}</span>
                   </button>
                 );
               })}
             </div>
+            {isMyTurn && !revealed && ((me.breakCharges ?? 0) > 0 || (me.swapCharges ?? 0) > 0) && (
+              <div className="battle-skill-bar">
+                {(me.breakCharges ?? 0) > 0 && (
+                  <button type="button" className="battle-skill-btn" onClick={() => void useBattleStore.getState().useSkill('break')}>
+                    破局排错 ×{me.breakCharges}
+                  </button>
+                )}
+                {(me.swapCharges ?? 0) > 0 && (
+                  <button type="button" className="battle-skill-btn" onClick={() => void useBattleStore.getState().useSkill('swap')}>
+                    移花换题 ×{me.swapCharges}
+                  </button>
+                )}
+              </div>
+            )}
           </section>
           <div className={`battle-turn-banner ${isMyTurn ? 'mine' : ''}`}>
-            {revealed ? (current.correct ? '回答正确 · +1' : current.selected === undefined ? '时间到 · 未作答' : '回答错误') : isMyTurn ? '当前轮到你答题 · 请尽快作答' : '等待对手作答…'}
+            {revealed
+              ? (current.scoreBreakdown?.length ? current.scoreBreakdown.join(' · ') : current.correct ? '回答正确 · +10' : current.selected === undefined ? '时间到 · 未作答' : '回答错误')
+              : isMyTurn ? '当前轮到你答题 · 请尽快作答' : '等待对手作答…'}
           </div>
-          <TimerRing remaining={remaining} total={config?.questionSeconds ?? 15} />
+          <TimerRing remaining={remaining} total={current.durationSec ?? config?.questionSeconds ?? 15} />
         </>
       )}
 

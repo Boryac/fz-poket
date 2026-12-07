@@ -14,7 +14,11 @@
       "鱼丸内馅为猪肉，入口先鱼香后肉汁。",
       "鱼丸汤配虾油与胡椒粉，是福州早餐的日常。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "sanfang"
+    ]
   },
   {
     "id": "card-n-02",
@@ -31,7 +35,11 @@
       "肉燕与鸭蛋同煮称“太平燕”，寓意平安。",
       "福州人常说“无燕不成宴”。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "sanfang"
+    ]
   },
   {
     "id": "card-sr-01",
@@ -48,7 +56,11 @@
       "旧时士绅在此宴客听戏，闽剧评话回荡水面。",
       "戏台浓缩了福州人的园林与雅集生活。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "elegance",
+      "sanfang"
+    ]
   },
   {
     "id": "card-sr-03",
@@ -65,7 +77,11 @@
       "纪念馆由林文忠公祠扩建而成。",
       "林则徐是福州“开眼看世界”精神的代表。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "heroes",
+      "sanfang"
+    ]
   },
   {
     "id": "card-ssr-02",
@@ -82,7 +98,12 @@
       "福州漆艺近代屡获国际博览会奖项。",
       "脱胎漆器与寿山石、软木画并称福州三宝。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "elegance",
+      "minriver",
+      "folk"
+    ]
   },
   {
     "id": "card-ur-02-chuanzheng",
@@ -99,7 +120,12 @@
       "船政学堂培养出严复、邓世昌、萨镇冰等人物。",
       "船政文化景区保留轮机厂、船坞与学堂旧址。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "heroes",
+      "minriver",
+      "temple"
+    ]
   },
   {
     "id": "card-n-03-taro-paste",
@@ -116,7 +142,11 @@
       "芋泥是福州婚宴、寿宴的常见压轴甜点。",
       "传统芋泥用猪油提香，讲究“油而不腻”。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "sanfang"
+    ]
   },
   {
     "id": "card-n-04-guangbing",
@@ -133,7 +163,11 @@
       "光饼是贴炉烤制的面饼，表面撒有芝麻。",
       "“福清光饼”的非遗归属说法需核验后方可用于宣传。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "sanfang"
+    ]
   },
   {
     "id": "card-n-05-oyster-cake",
@@ -150,7 +184,11 @@
       "台江是福州传统小吃的集中地之一。",
       "海蛎饼讲究现炸现吃，放凉了口感会变软。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "minriver"
+    ]
   },
   {
     "id": "card-n-06-sugar-scallion-cake",
@@ -167,7 +205,11 @@
       "糖葱饼是福州老街的传统手工小吃。",
       "糖葱讲究现拉现卷，放久了会发黏。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "sanfang"
+    ]
   },
   {
     "id": "card-n-07-minqing-rice-noodles",
@@ -184,7 +226,11 @@
       "粉干制作需经过蒸制和晾晒，靠天吃饭。",
       "“闽清三宝”的说法需核验后方可用于宣传。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "minriver"
+    ]
   },
   {
     "id": "card-n-08-aojiu-porridge",
@@ -201,7 +247,12 @@
       "拗九粥的寓意是孝顺，讲究送给长辈吃。",
       "“目连救母”是拗九节的民间传说来源，非史实。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "folk",
+      "sanfang"
+    ]
   },
   {
     "id": "card-n-09-banyan-tree",
@@ -218,7 +269,11 @@
       "北宋张伯玉在福州倡导种榕，是榕城得名的关键人物。",
       "榕树气生根落地成干，一棵树可成一片林。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "sanfang"
+    ]
   },
   {
     "id": "card-n-10-wushan",
@@ -235,7 +290,11 @@
       "乌山上有道山亭和多处摩崖石刻。",
       "乌塔就坐落在乌山上，与于山的白塔相望。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "sanfang"
+    ]
   },
   {
     "id": "card-n-11-yushan",
@@ -252,7 +311,11 @@
       "白塔原名定光塔，是于山的标志。",
       "于山与乌山合称福州城区的双山。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "temple"
+    ]
   },
   {
     "id": "card-n-12-gushan",
@@ -269,7 +332,11 @@
       "鼓山因山顶巨石形似鼓而得名。",
       "鼓山有“十八景”和大量摩崖石刻。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "temple"
+    ]
   },
   {
     "id": "card-n-13-min-river",
@@ -286,7 +353,11 @@
       "闽江在马尾注入东海，江口是船政的发源地。",
       "闽江两岸是福州文旅的核心区域。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "minriver"
+    ]
   },
   {
     "id": "card-n-14-west-lake-willow",
@@ -303,7 +374,11 @@
       "西湖与左海水系相连，同属福州西湖公园片区。",
       "西湖柳是福州春季的代表性景观。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "elegance"
+    ]
   },
   {
     "id": "card-n-15-zuohai",
@@ -320,7 +395,11 @@
       "左海公园是福州城区重要的休闲景区。",
       "西湖、左海合称福州“西湖左海”风景区。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "elegance"
+    ]
   },
   {
     "id": "card-n-16-fuzhou-goldfish",
@@ -337,7 +416,11 @@
       "“世界金鱼看中国，中国金鱼看福州”是民间说法。",
       "金鱼在福州民俗中寓意吉祥、年年有余。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "folk"
+    ]
   },
   {
     "id": "card-r-01-shoushan-stone",
@@ -354,7 +437,11 @@
       "田黄、芙蓉、荔枝冻是寿山石的知名品种。",
       "寿山石雕讲究“因材施艺”，依石造型。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "elegance",
+      "scenery"
+    ]
   },
   {
     "id": "card-r-02-lacquer-thread-carving",
@@ -371,7 +458,11 @@
       "漆线雕与脱胎漆器同属福州漆艺体系。",
       "漆线雕制作全凭手工，耗时长、难度大。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "elegance",
+      "minriver"
+    ]
   },
   {
     "id": "card-r-03-jasmine-tea",
@@ -388,7 +479,12 @@
       "茉莉花茶以绿茶为茶坯、茉莉花窨制而成。",
       "窨制是茉莉花茶的关键工艺，讲究花与茶的层层交叠。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "elegance",
+      "sanfang"
+    ]
   },
   {
     "id": "card-r-04-min-opera",
@@ -405,7 +501,11 @@
       "闽剧唱腔有“江湖调”“逗腔”等代表性曲调。",
       "闽剧剧目多取材于民间传说和历史故事。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "elegance",
+      "folk"
+    ]
   },
   {
     "id": "card-r-05-youshen-festival",
@@ -422,7 +522,11 @@
       "游神讲究抬神巡游、祈求平安丰收。",
       "游神是闽东乡村年味的代表性活动。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "folk",
+      "minriver"
+    ]
   },
   {
     "id": "card-r-06-yantai-mountain",
@@ -439,7 +543,11 @@
       "烟台山建筑融合中西风格，近代领事馆、教堂集中于此。",
       "烟台山如今是福州文旅、休闲的热门片区。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "heroes",
+      "minriver"
+    ]
   },
   {
     "id": "card-r-07-liangcuo-village",
@@ -456,7 +564,11 @@
       "梁厝古民居以马鞍墙、风火墙为特色。",
       "古村落格局保留了传统福州乡村风貌。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "folk",
+      "sanfang"
+    ]
   },
   {
     "id": "card-r-08-xichan-temple",
@@ -473,7 +585,11 @@
       "福州五大禅林：鼓山涌泉寺、西禅寺、林阳寺、地藏寺、万福寺。",
       "西禅寺内的荔枝古树是寺内著名景观（树龄说法不一，需以实地标识为准）。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "temple",
+      "scenery"
+    ]
   },
   {
     "id": "card-r-09-gushan-yongquan-temple",
@@ -490,7 +606,11 @@
       "涌泉寺位于鼓山山顶，是登山礼佛的去处。",
       "寺内藏有大量经书、法器和历代书画。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "temple",
+      "scenery"
+    ]
   },
   {
     "id": "card-r-10-min-river-night-cruise",
@@ -507,7 +627,11 @@
       "闽江之心是夜游的重要节点。",
       "夜游是体验福州夜景的主要方式之一。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "minriver"
+    ]
   },
   {
     "id": "card-r-11-xuefeng-temple",
@@ -524,7 +648,11 @@
       "唐代义存禅师曾住持雪峰寺，弘扬禅法。",
       "雪峰寺在禅宗发展史上具有重要地位。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "temple",
+      "scenery"
+    ]
   },
   {
     "id": "card-r-12-she-costume",
@@ -541,7 +669,11 @@
       "凤凰图案是畲族服饰的核心纹样，源于凤凰崇拜。",
       "畲族服饰以黑底彩绣为特色，节日盛装尤为华丽。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "folk",
+      "minriver"
+    ]
   },
   {
     "id": "card-sr-04-white-pagoda",
@@ -558,7 +690,11 @@
       "白塔与乌塔合称福州“双塔”，是城区地标。",
       "白塔位于于山之巅，是福州佛教文化的重要象征。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "temple",
+      "sanfang"
+    ]
   },
   {
     "id": "card-sr-05-black-pagoda",
@@ -575,7 +711,11 @@
       "乌塔以花岗石砌成，塔身青黑，与白塔一黑一白相望。",
       "乌塔与白塔合称福州“双塔”。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "temple",
+      "sanfang"
+    ]
   },
   {
     "id": "card-sr-06-hualin-temple",
@@ -592,7 +732,11 @@
       "华林寺大殿是江南现存最早的木构建筑之一。",
       "大殿为单檐歇山顶，梁架工艺是宋代木构的代表。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "temple",
+      "sanfang"
+    ]
   },
   {
     "id": "card-sr-07-luoxing-pagoda",
@@ -609,7 +753,12 @@
       "罗星塔是中外船只进出闽江的标志，与船政关系密切。",
       "罗星塔是马尾船政文化景区的重要景点。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "temple",
+      "heroes",
+      "minriver"
+    ]
   },
   {
     "id": "card-sr-08-min-river-heart",
@@ -626,7 +775,11 @@
       "闽江之心串联青年广场、夜游码头、滨江步道。",
       "闽江之心是福州“闽江夜游”的重要节点。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "minriver",
+      "elegance"
+    ]
   },
   {
     "id": "card-sr-09-yan-fu-residence",
@@ -643,7 +796,11 @@
       "严复提出翻译标准“信、达、雅”。",
       "严复故居位于郎官巷。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "heroes",
+      "sanfang"
+    ]
   },
   {
     "id": "card-sr-10-qi-jiguang-temple",
@@ -660,7 +817,11 @@
       "戚公祠位于于山，是福州纪念戚继光的主要场所。",
       "光饼与戚继光的关联是民间传说，非史实。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "heroes",
+      "temple"
+    ]
   },
   {
     "id": "card-sr-11-tanshishan-site",
@@ -677,7 +838,11 @@
       "昙石山文化是福建新石器时代文化的代表之一。",
       "“中华第一灯”的说法需核验后方可用于宣传。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "heroes",
+      "folk"
+    ]
   },
   {
     "id": "card-sr-12-huangbo-temple",
@@ -694,7 +859,11 @@
       "隐元禅师从黄檗寺东渡日本，创立日本黄檗宗。",
       "黄檗寺是中日文化交流的重要见证。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "temple",
+      "folk"
+    ]
   },
   {
     "id": "card-ssr-01-sanfang-qixiang",
@@ -711,7 +880,12 @@
       "三坊七巷走出了林则徐、严复、冰心等名人。",
       "三坊七巷保存了大量明清古建筑。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "sanfang",
+      "elegance",
+      "heroes"
+    ]
   },
   {
     "id": "card-ssr-03-shipbuilding-garden",
@@ -728,7 +902,12 @@
       "船政学堂培养了中国第一批海军人才。",
       "格致园是船政学堂旧址，建筑融合中西风格。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "heroes",
+      "minriver",
+      "scenery"
+    ]
   },
   {
     "id": "card-ssr-04-tianhuang-carving",
@@ -745,7 +924,12 @@
       "“一两田黄三两金”是民间说法，非官方定价。",
       "田黄石雕讲究因材施艺，是寿山石雕的最高代表。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "elegance",
+      "scenery",
+      "sanfang"
+    ]
   },
   {
     "id": "card-ssr-05-fuzhou-old-house",
@@ -762,7 +946,12 @@
       "三坊七巷、上下杭是福州古厝最集中的片区。",
       "古厝是福州传统民居的统称，近年得到大力保护。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "sanfang",
+      "minriver",
+      "folk"
+    ]
   },
   {
     "id": "card-ssr-06-mindu-fu",
@@ -779,7 +968,12 @@
       "福州得名的仙人赐福说法是民间传说，非史实。",
       "福文化是福州文旅的核心主题之一。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "folk",
+      "sanfang",
+      "elegance"
+    ]
   },
   {
     "id": "card-ur-01-sanfang-qixiang-night",
@@ -796,7 +990,12 @@
       "三坊七巷是南后街的主街。",
       "夜游三坊七巷是福州文旅的热门项目。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "sanfang",
+      "folk",
+      "elegance"
+    ]
   },
   {
     "id": "card-ur-02-min-river-light-show",
@@ -813,7 +1012,12 @@
       "灯光秀以闽江之心、青年广场为核心观赏区。",
       "乘船夜游是观赏灯光秀的最佳方式。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "minriver",
+      "elegance",
+      "scenery"
+    ]
   },
   {
     "id": "card-ur-03-twin-pagodas",
@@ -830,7 +1034,12 @@
       "白塔为砖塔、乌塔为石塔，一白一黑相望。",
       "双塔是福州城区的地标和城市形象代表。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "temple",
+      "sanfang",
+      "scenery"
+    ]
   },
   {
     "id": "card-n-17",
@@ -847,7 +1056,11 @@
       "锅边糊配虾油汤与油条是经典搭配。",
       "锅边糊讲究现做现吃。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "folk"
+    ]
   },
   {
     "id": "card-n-18",
@@ -864,7 +1077,11 @@
       "捞化配料可选蛏干、海蛎、鱼丸等。",
       "捞化是福州夜宵文化的代表。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "folk"
+    ]
   },
   {
     "id": "card-n-19",
@@ -881,7 +1098,11 @@
       "线面配鸭蛋称“太平面”，寓意太平。",
       "线面是福州待客与祝寿的讲究吃食。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "folk"
+    ]
   },
   {
     "id": "card-n-20",
@@ -898,7 +1119,11 @@
       "荔枝肉是闽菜代表菜，讲究刀工火候。",
       "荔枝肉外酥里嫩、酸甜适口。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "folk"
+    ]
   },
   {
     "id": "card-n-21",
@@ -915,7 +1140,11 @@
       "福州温泉有悠久的利用历史。",
       "温泉蛋与温泉公园同属 poi-wenquan，可与 SR 温泉公园卡联动。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "food",
+      "scenery"
+    ]
   },
   {
     "id": "card-r-13",
@@ -932,7 +1161,12 @@
       "花灯以纸扎绸缎为材，题材多样。",
       "元宵灯会与古厝夜景相映成趣。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "folk",
+      "elegance",
+      "sanfang"
+    ]
   },
   {
     "id": "card-r-14",
@@ -949,7 +1183,11 @@
       "评话以一人、一桌、一扇、一醒木为配置。",
       "评话与闽剧并称福州传统演艺文化。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "elegance",
+      "folk"
+    ]
   },
   {
     "id": "card-r-15",
@@ -966,7 +1204,11 @@
       "软木画制作全凭手工，工序繁复。",
       "软木画题材多为福州山水园林。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "elegance",
+      "minriver"
+    ]
   },
   {
     "id": "card-sr-13",
@@ -983,7 +1225,11 @@
       "鼓岭近代别墅群见证中外文化交融。",
       "鼓岭有千年古道与云雾茶。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "elegance"
+    ]
   },
   {
     "id": "card-sr-14",
@@ -1000,7 +1246,11 @@
       "温泉公园位于鼓楼区，是市区温泉文化集中地。",
       "温泉公园与 N 温泉蛋同属 poi-wenquan。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "elegance"
+    ]
   },
   {
     "id": "card-sr-15",
@@ -1017,7 +1267,11 @@
       "红砖、拱窗、坡顶是老洋楼的标志特征。",
       "本卡挂接 poi-yantai，与既有 2 张 R 卡同片区。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "heroes",
+      "elegance"
+    ]
   },
   {
     "id": "card-ssr-07",
@@ -1034,7 +1288,11 @@
       "青云山植被茂密，是福州人的休闲山水地。",
       "青云山九天瀑布最为壮观。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "temple"
+    ]
   },
   {
     "id": "card-ssr-08",
@@ -1051,7 +1309,11 @@
       "五虎山自古有镇山之称。",
       "五虎山登顶可俯瞰闽江与福州城。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "scenery",
+      "temple"
+    ]
   },
   {
     "id": "card-ur-04",
@@ -1068,6 +1330,11 @@
       "闽安保存有千年古桥与巡检司遗址。",
       "闽安自古是福州水运咽喉。"
     ],
-    "unlocked": true
+    "unlocked": true,
+    "tags": [
+      "heroes",
+      "minriver",
+      "folk"
+    ]
   }
 ]

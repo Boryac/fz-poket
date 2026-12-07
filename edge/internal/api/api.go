@@ -119,6 +119,12 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/battle/queue", h.withCSRF(h.withAuth(h.battleQueueDelete)))
 	mux.HandleFunc("POST /api/v1/battle/answer", h.withCSRF(h.withAuth(h.battleAnswer)))
 	mux.HandleFunc("POST /api/v1/battle/forfeit", h.withCSRF(h.withAuth(h.battleForfeit)))
+	mux.HandleFunc("GET /api/v1/battle/loadout", h.withAuth(h.battleLoadoutGet))
+	mux.HandleFunc("PUT /api/v1/battle/loadout", h.withCSRF(h.withAuth(h.battleLoadoutPut)))
+	mux.HandleFunc("POST /api/v1/battle/augment/select", h.withCSRF(h.withAuth(h.battleAugmentSelect)))
+	mux.HandleFunc("POST /api/v1/battle/augment/reroll", h.withCSRF(h.withAuth(h.battleAugmentReroll)))
+	mux.HandleFunc("POST /api/v1/battle/skill", h.withCSRF(h.withAuth(h.battleSkill)))
+	mux.HandleFunc("GET /api/v1/battle/leaderboard", h.withAuth(h.battleLeaderboard))
 	// 故事模式 + 新手模式：剧本公开读取，进度/完成/跳过走鉴权写接口。
 	mux.HandleFunc("GET /api/v1/story", h.storyIndex)
 	mux.HandleFunc("PUT /api/v1/story/progress", h.withCSRF(h.withAuth(h.storyPutProgress)))

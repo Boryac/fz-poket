@@ -2,10 +2,15 @@ import { create } from 'zustand';
 import {
   cancelBattleQueue,
   fetchBattleConfig,
+  fetchBattleLoadout,
   forfeitBattle,
   joinBattleQueue,
   openBattleEventSource,
+  rerollBattleAugment,
+  saveBattleLoadout,
+  selectBattleAugment,
   submitBattleAnswer,
+  useBattleSkill,
   type BattleConfig,
   type BattleEventEnvelope,
   type BattleQueueView,
@@ -17,7 +22,7 @@ import {
 } from '@/api/battle';
 import { useStoryStore } from './useStoryStore';
 
-type BattleUiPhase = 'prep' | 'queue' | 'matched' | 'playing' | 'roundEnd' | 'result';
+type BattleUiPhase = 'prep' | 'queue' | 'augment' | 'matched' | 'playing' | 'roundEnd' | 'result';
 
 interface BattleState {
   config: BattleConfig | null;
@@ -26,6 +31,7 @@ interface BattleState {
   characterId: string;
   stakeRarity: BattleStakeRarity;
   stake: Record<string, number>;
+  loadoutCardIds: string[];
   queue: BattleQueueView | null;
   room: BattleRoomSnapshot | null;
   result: BattleResultView | null;
@@ -44,6 +50,12 @@ interface BattleState {
   setStakeRarity: (rarity: BattleStakeRarity) => void;
   toggleStakeCard: (cardDefId: string, owned: number, required: number) => void;
   clearStake: () => void;
+  loadLoadout: () => Promise<void>;
+  toggleLoadoutCard: (cardDefId: string) => void;
+  clearLoadout: () => void;
+  selectAugment: (augmentId: string) => Promise<void>;
+  rerollAugment: () => Promise<void>;
+  useSkill: (skill: 'break' | 'swap') => Promise<void>;
   joinQueue: () => Promise<void>;
   cancelQueue: () => Promise<void>;
   answer: (option: number) => Promise<void>;
@@ -60,6 +72,7 @@ const initial = {
   characterId: '',
   stakeRarity: 'SR' as BattleStakeRarity,
   stake: {} as Record<string, number>,
+  loadoutCardIds: [] as string[],
   queue: null as BattleQueueView | null,
   room: null as BattleRoomSnapshot | null,
   result: null as BattleResultView | null,
@@ -72,6 +85,7 @@ const initial = {
 };
 
 function phaseFromRoom(room: BattleRoomSnapshot): BattleUiPhase {
+  if (room.phase === 'augment') return 'augment';
   if (room.phase === 'roundStart') return 'matched';
   if (room.phase === 'question' || room.phase === 'reveal') return 'playing';
   if (room.phase === 'roundEnd') return 'roundEnd';
@@ -203,8 +217,57 @@ export const useBattleStore = create<BattleState>((set, get) => ({
 
   clearStake: () => set({ stake: {} }),
 
+  loadLoadout: async () => {
+    try {
+      const ids = await fetchBattleLoadout();
+      set({ loadoutCardIds: ids });
+    } catch {
+      // ignore if offline
+    }
+  },
+
+  toggleLoadoutCard: (cardDefId: string) => {
+    const cur = get().loadoutCardIds;
+    const next = cur.includes(cardDefId)
+      ? cur.filter((id) => id !== cardDefId)
+      : cur.length < 5
+        ? [...cur, cardDefId]
+        : cur;
+    set({ loadoutCardIds: next });
+    void saveBattleLoadout(next).catch(() => {});
+  },
+
+  clearLoadout: () => {
+    set({ loadoutCardIds: [] });
+    void saveBattleLoadout([]).catch(() => {});
+  },
+
+  selectAugment: async (augmentId: string) => {
+    try {
+      await selectBattleAugment(augmentId);
+    } catch (error) {
+      set({ error: errorMessage(error) });
+    }
+  },
+
+  rerollAugment: async () => {
+    try {
+      await rerollBattleAugment();
+    } catch (error) {
+      set({ error: errorMessage(error) });
+    }
+  },
+
+  useSkill: async (skill: 'break' | 'swap') => {
+    try {
+      await useBattleSkill(skill);
+    } catch (error) {
+      set({ error: errorMessage(error) });
+    }
+  },
+
   joinQueue: async () => {
-    const { characterId, stake } = get();
+    const { characterId, stake, loadoutCardIds } = get();
     const cards: BattleStakeCard[] = Object.entries(stake).map(([cardDefId, copies]) => ({ cardDefId, copies }));
     if (!characterId || cards.length === 0) {
       set({ error: '请选择角色和赌注' });
@@ -212,7 +275,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     }
     set({ error: null, phase: 'queue', leaveAfterForfeit: false });
     try {
-      await joinBattleQueue(characterId, cards);
+      await joinBattleQueue(characterId, cards, loadoutCardIds);
       // 入队成功即推进剧情对战步骤（battle_queued 由服务端核验）。
       void useStoryStore.getState().completeCurrentStep();
     } catch (error) {

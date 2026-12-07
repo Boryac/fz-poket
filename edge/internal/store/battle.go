@@ -331,6 +331,19 @@ func (s *Store) SettleBattle(ctx context.Context, result BattleSettlement) error
 		rewardsJSON, time.Now().Unix(), result.MatchID); err != nil {
 		return err
 	}
+	if result.Status == "settled" || result.Status == "draw" {
+		var playerA, playerB string
+		if err := tx.QueryRowContext(ctx, `SELECT player_a, player_b FROM battle_matches WHERE id = ?`, result.MatchID).Scan(&playerA, &playerB); err == nil {
+			now := time.Now()
+			monthKey := CurrentMonthKey(now)
+			if err := RecordMonthlyBattleScoreTx(ctx, tx, monthKey, playerA, result.ScoreA, result.WinnerID == playerA, now.Unix()); err != nil {
+				return err
+			}
+			if err := RecordMonthlyBattleScoreTx(ctx, tx, monthKey, playerB, result.ScoreB, result.WinnerID == playerB, now.Unix()); err != nil {
+				return err
+			}
+		}
+	}
 	return tx.Commit()
 }
 
