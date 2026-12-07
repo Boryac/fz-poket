@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10 · 兑换页 — FZ Poket! 视觉重构</title>
+<!--
+  本页删除项
+  · ExchangePage.tsx:43  「坊巷尘」eyebrow                          → 删
+  · ExchangePage.tsx:41  返回按钮「←」文本字符                       → 改 IconArrowLeft 圆形（PageHeader 统一）
+  · ExchangePage.tsx:52  「当前尘余额」标签                          → 删（StatTile 自解释）
+  · ExchangePage.tsx:68  「选择要兑换的卡包类型」标题                 → 删
+  · ExchangePage.tsx:87  「{type} 级卡包」小字标签                    → 删（卡包图 + 名称已表达）
+  · ExchangePage.tsx:91  「兑换消耗 {N} 尘」文字                      → 改价格数值（按钮上已有）
+  · ExchangePage.tsx:62  「粉尘不足（还差 {X}）」                     → 改按钮内数值「还差 42」
+  保留：尘余额大数字；三档卡包选择（功能必需）；兑换按钮；成功 / 错误消息条。
+
+  新增结构：StatTile（余额）· 三档卡包卡（卡包图 + 名称 + 价格，选中态档位色描边 + 对勾）
+-->
+<style>
+@font-face{font-family:'Alibaba PuHuiTi 2';font-style:normal;font-weight:400 900;font-display:swap;src:url('../web/public/fonts/alibaba-first.abaeceb5.woff2') format('woff2')}
+@font-face{font-family:'Alimama ShuHeiTi';font-style:normal;font-weight:400 900;font-display:swap;src:url('../web/public/fonts/alimama-first.8eaba5b8.woff2') format('woff2')}
+:root{
+  --ink-900:#0A0A0B; --ink-700:#1C1C1E; --ink-500:#6B6B70; --ink-300:#B9B9BE;
+  --surface-0:#FFFFFF; --surface-50:#F6F6F7; --surface-100:#EFEFF1; --line-200:#E4E4E7;
+  --gold:#C9A227; --teal:#0E7C74; --violet:#7C5CBF; --lime:#B8F135; --lime-soft:#E2FBB0; --danger:#B03A2E;
+  --text-2xs:10px; --text-xs:11px; --text-sm:13px; --text-base:15px; --text-lg:20px; --text-xl:26px; --text-2xl:34px;
+  --radius-sm:12px; --radius-md:16px; --radius-lg:22px; --radius-pill:999px;
+  --shadow-sm:0 2px 8px rgba(20,30,50,.06); --shadow-md:0 10px 24px rgba(20,30,50,.10); --shadow-lg:0 16px 40px rgba(20,30,50,.14);
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px; --space-10:40px;
+  --font:'Alibaba PuHuiTi 2','PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;
+  --font-display:'Alimama ShuHeiTi','Alibaba PuHuiTi 2','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#dfe2e7;color:var(--ink-900);font-family:var(--font);-webkit-font-smoothing:antialiased}
+.wrap{display:flex;gap:var(--space-8);justify-content:center;align-items:flex-start;padding:var(--space-8);flex-wrap:wrap}
+.cap{width:100%;text-align:center;font-size:var(--text-xs);color:var(--ink-500);letter-spacing:.1em;margin-bottom:var(--space-2)}
+.col{display:flex;flex-direction:column;align-items:center}
+.phone{width:420px;height:820px;background:var(--surface-50);border-radius:34px;box-shadow:var(--shadow-lg);overflow:hidden;border:6px solid var(--ink-900);display:flex;flex-direction:column}
+
+.ph{display:flex;align-items:center;gap:var(--space-3);height:56px;padding:0 var(--space-5);flex:none}
+.back{width:40px;height:40px;border-radius:var(--radius-pill);border:1px solid var(--line-200);display:grid;place-items:center;background:var(--surface-0);flex:none;cursor:pointer}
+.ph h1{margin:0;font-family:var(--font-display);font-size:var(--text-xl);flex:1}
+
+.body{flex:1;overflow:auto;padding:var(--space-2) var(--space-5) var(--space-8);display:flex;flex-direction:column;gap:var(--space-4)}
+
+.balance{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-5);background:var(--surface-0);border:1px solid var(--line-200);border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}
+.balance .dia{width:44px;height:44px;border-radius:var(--radius-pill);background:var(--surface-100);display:grid;place-items:center;color:var(--gold);flex:none}
+.balance .v{font-family:var(--font-display);font-size:var(--text-2xl);line-height:1;font-variant-numeric:tabular-nums}
+.balance .k{font-size:var(--text-2xs);color:var(--ink-500);letter-spacing:.06em;margin-top:2px}
+
+.tiers{display:flex;flex-direction:column;gap:var(--space-2)}
+.tier{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-4);background:var(--surface-0);border:1.5px solid var(--line-200);border-radius:var(--radius-md);cursor:pointer;text-align:left;font:inherit;color:var(--ink-900)}
+.tier img{width:52px;height:72px;object-fit:cover;border-radius:var(--radius-sm);flex:none;background:var(--surface-100)}
+.tier .nm{font-family:var(--font-display);font-size:var(--text-lg);flex:1}
+.tier .pr{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-display);font-size:var(--text-base);font-variant-numeric:tabular-nums}
+.tier .pr .dia{color:var(--gold)}
+.tier .ok{width:26px;height:26px;border-radius:var(--radius-pill);display:grid;place-items:center;color:#fff;flex:none}
+.tier[data-tier="S"][aria-pressed="true"]{border-color:var(--gold);box-shadow:0 10px 24px rgba(201,162,39,.16)}
+.tier[data-tier="A"][aria-pressed="true"]{border-color:var(--teal);box-shadow:0 10px 24px rgba(14,124,116,.16)}
+.tier[data-tier="B"][aria-pressed="true"]{border-color:var(--ink-500);box-shadow:var(--shadow-md)}
+.tier[data-tier="S"] .ok{background:var(--gold)} .tier[data-tier="A"] .ok{background:var(--teal)} .tier[data-tier="B"] .ok{background:var(--ink-500)}
+
+.btn{height:52px;width:100%;border-radius:var(--radius-pill);border:0;font:inherit;font-size:var(--text-base);font-weight:700;cursor:pointer;background:var(--ink-900);color:var(--surface-0);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.disabled{background:var(--ink-300);cursor:default}
+.btn .dia{color:var(--gold)}
+
+/* desktop */
+.desk{width:1000px;height:620px;background:var(--surface-50);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);border:1px solid var(--line-200);overflow:hidden;display:flex;flex-direction:column}
+.desk .ph{padding:0 var(--space-10);height:64px}
+.desk .body{flex-direction:row;gap:var(--space-8);padding:var(--space-4) var(--space-10) var(--space-8);align-items:flex-start}
+.desk .lcol{width:320px;flex:none;display:flex;flex-direction:column;gap:var(--space-4)}
+.desk .rcol{flex:1;min-width:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="col">
+    <div class="cap">移动端 · 余额充足</div>
+    <div class="phone">
+      <header class="ph">
+        <span class="back" role="button" aria-label="返回"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
+        <h1>兑换卡包</h1>
+      </header>
+      <div class="body">
+        <div class="balance">
+          <span class="dia"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 10-8 10-8-10z"/></svg></span>
+          <div><div class="v">128</div><div class="k">坊巷尘</div></div>
+        </div>
+
+        <div class="tiers" role="group" aria-label="卡包档位">
+          <button class="tier" data-tier="S" aria-pressed="true">
+            <img src="../web/public/assets/packs/pack-s-thumb.webp" alt="">
+            <span class="nm">坊巷珍匣</span>
+            <span class="pr"><span class="dia">◆</span>300</span>
+            <span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>
+          </button>
+          <button class="tier" data-tier="A" aria-pressed="false">
+            <img src="../web/public/assets/packs/pack-a-thumb.webp" alt="">
+            <span class="nm">闽都匣</span>
+            <span class="pr"><span class="dia">◆</span>180</span>
+          </button>
+          <button class="tier" data-tier="B" aria-pressed="false">
+            <img src="../web/public/assets/packs/pack-b-thumb.webp" alt="">
+            <span class="nm">榕城囊</span>
+            <span class="pr"><span class="dia">◆</span>120</span>
+          </button>
+        </div>
+
+        <button class="btn">兑换坊巷珍匣 · <span class="dia">◆</span>300</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="cap">移动端 · 余额不足</div>
+    <div class="phone">
+      <header class="ph">
+        <span class="back" role="button" aria-label="返回"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
+        <h1>兑换卡包</h1>
+      </header>
+      <div class="body">
+        <div class="balance">
+          <span class="dia"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 10-8 10-8-10z"/></svg></span>
+          <div><div class="v">78</div><div class="k">坊巷尘</div></div>
+        </div>
+
+        <div class="tiers" role="group" aria-label="卡包档位">
+          <button class="tier" data-tier="S" aria-pressed="true">
+            <img src="../web/public/assets/packs/pack-s-thumb.webp" alt="">
+            <span class="nm">坊巷珍匣</span>
+            <span class="pr"><span class="dia">◆</span>300</span>
+            <span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>
+          </button>
+          <button class="tier" data-tier="A" aria-pressed="false">
+            <img src="../web/public/assets/packs/pack-a-thumb.webp" alt="">
+            <span class="nm">闽都匣</span>
+            <span class="pr"><span class="dia">◆</span>180</span>
+          </button>
+          <button class="tier" data-tier="B" aria-pressed="false">
+            <img src="../web/public/assets/packs/pack-b-thumb.webp" alt="">
+            <span class="nm">榕城囊</span>
+            <span class="pr"><span class="dia">◆</span>120</span>
+          </button>
+        </div>
+
+        <button class="btn disabled" aria-disabled="true">还差 <span class="dia">◆</span>222</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="cap">桌面端 · 1000</div>
+    <div class="desk">
+      <header class="ph">
+        <span class="back" role="button" aria-label="返回"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
+        <h1>兑换卡包</h1>
+      </header>
+      <div class="body">
+        <div class="lcol">
+          <div class="balance">
+            <span class="dia"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 10-8 10-8-10z"/></svg></span>
+            <div><div class="v">128</div><div class="k">坊巷尘</div></div>
+          </div>
+          <button class="btn">兑换坊巷珍匣 · <span class="dia">◆</span>300</button>
+        </div>
+        <div class="rcol">
+          <div class="tiers" role="group" aria-label="卡包档位">
+            <button class="tier" data-tier="S" aria-pressed="true">
+              <img src="../web/public/assets/packs/pack-s-thumb.webp" alt="">
+              <span class="nm">坊巷珍匣</span>
+              <span class="pr"><span class="dia">◆</span>300</span>
+              <span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>
+            </button>
+            <button class="tier" data-tier="A" aria-pressed="false">
+              <img src="../web/public/assets/packs/pack-a-thumb.webp" alt="">
+              <span class="nm">闽都匣</span>
+              <span class="pr"><span class="dia">◆</span>180</span>
+            </button>
+            <button class="tier" data-tier="B" aria-pressed="false">
+              <img src="../web/public/assets/packs/pack-b-thumb.webp" alt="">
+              <span class="nm">榕城囊</span>
+              <span class="pr"><span class="dia">◆</span>120</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

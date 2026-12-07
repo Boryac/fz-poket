@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FZ Poket! 视觉重构 · 视觉稿索引</title>
+<!--
+  视觉稿索引页。12 张稿全部为单文件 HTML，零依赖，引用 ../web/public/assets 真实资源。
+  每张稿顶部 HTML 注释块列出「本页删除项」（含源码行号）与「新增结构」。
+-->
+<style>
+@font-face{font-family:'Alibaba PuHuiTi 2';font-style:normal;font-weight:400 900;font-display:swap;src:url('../web/public/fonts/alibaba-first.abaeceb5.woff2') format('woff2')}
+@font-face{font-family:'Alimama ShuHeiTi';font-style:normal;font-weight:400 900;font-display:swap;src:url('../web/public/fonts/alimama-first.8eaba5b8.woff2') format('woff2')}
+:root{
+  --ink-900:#0A0A0B; --ink-700:#1C1C1E; --ink-500:#6B6B70; --ink-300:#B9B9BE;
+  --surface-0:#FFFFFF; --surface-50:#F6F6F7; --surface-100:#EFEFF1; --line-200:#E4E4E7;
+  --gold:#C9A227; --teal:#0E7C74; --violet:#7C5CBF; --lime:#B8F135; --lime-soft:#E2FBB0; --danger:#B03A2E;
+  --text-2xs:10px; --text-xs:11px; --text-sm:13px; --text-base:15px; --text-lg:20px; --text-xl:26px; --text-2xl:34px;
+  --radius-sm:12px; --radius-md:16px; --radius-lg:22px; --radius-pill:999px;
+  --shadow-sm:0 2px 8px rgba(20,30,50,.06); --shadow-md:0 10px 24px rgba(20,30,50,.10);
+  --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px; --space-10:40px; --space-12:48px;
+  --font:'Alibaba PuHuiTi 2','PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;
+  --font-display:'Alimama ShuHeiTi','Alibaba PuHuiTi 2','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface-50);color:var(--ink-900);font-family:var(--font);-webkit-font-smoothing:antialiased}
+.page{max-width:1120px;margin:0 auto;padding:var(--space-10) var(--space-6) var(--space-12)}
+h1{font-family:var(--font-display);font-size:var(--text-2xl);margin:0 0 var(--space-2)}
+.lead{color:var(--ink-500);font-size:var(--text-sm);margin:0 0 var(--space-8);line-height:1.7}
+h2{font-family:var(--font-display);font-size:var(--text-lg);margin:0 0 var(--space-4);padding-top:var(--space-8);border-top:1px solid var(--line-200)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--space-4)}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--surface-0);border:1px solid var(--line-200);border-radius:var(--radius-md);padding:var(--space-5);box-shadow:var(--shadow-sm);transition:box-shadow .15s,border-color .15s}
+a.card:hover{border-color:var(--ink-900);box-shadow:var(--shadow-md)}
+.card .hd{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-3)}
+.card .no{font-family:var(--font-display);font-size:var(--text-xs);color:var(--ink-500);font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.card .nm{font-family:var(--font-display);font-size:var(--text-lg);flex:1}
+.card .src{font-size:var(--text-2xs);color:var(--ink-300)}
+.card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.card li{position:relative;padding-left:var(--space-4);font-size:var(--text-xs);line-height:1.6;color:var(--ink-700)}
+.card li::before{content:"";position:absolute;left:2px;top:7px;width:4px;height:4px;border-radius:var(--radius-pill);background:var(--danger)}
+.card .add{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px dashed var(--line-200);font-size:var(--text-2xs);color:var(--ink-500)}
+.card .add b{color:var(--ink-900)}
+.rule{background:var(--surface-0);border:1px solid var(--line-200);border-radius:var(--radius-md);padding:var(--space-5);font-size:var(--text-sm);line-height:1.85;color:var(--ink-700)}
+.rule b{color:var(--ink-900)}
+.rule code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--text-xs);background:var(--surface-100);padding:1px 5px;border-radius:6px}
+.keep{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)}
+@media(max-width:860px){.keep{grid-template-columns:1fr}}
+.keep div{background:var(--surface-0);border:1px solid var(--line-200);border-radius:var(--radius-md);padding:var(--space-4);font-size:var(--text-xs);line-height:1.8;color:var(--ink-700)}
+.keep h3{margin:0 0 var(--space-2);font-size:var(--text-sm);font-weight:700;color:var(--ink-900)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>FZ Poket! 视觉重构</h1>
+  <p class="lead">12 张高保真 HTML 视觉稿。双击打开即可，无需构建。每张稿顶部注释块列出「本页删除项」（含源码行号）与「新增结构」。逐页审阅后回复「通过」或指出需调整处。</p>
+
+  <div class="grid">
+    <a class="card" href="00-设计规范.html">
+      <div class="hd"><span class="no">00</span><span class="nm">设计规范</span><span class="src">新建</span></div>
+      <ul><li>色彩角色 / 字号 7 档 / 圆角 4 档 / 阴影 3 档 / 间距 9 档</li><li>六个原语实时渲染</li><li>「结构替代文字」四种手法的现状 / 目标对比</li></ul>
+      <div class="add"><b>其余 11 张稿的约束来源</b>，先看这张</div>
+    </a>
+
+    <a class="card" href="01-地图页.html">
+      <div class="hd"><span class="no">01</span><span class="nm">地图页</span><span class="src">MapPage.tsx · 644 行</span></div>
+      <ul><li>「MAP · 出行计划」eyebrow</li><li>「保持在景点范围内，计时结束后卡包自动发放」</li><li>「已进入…驻留约 X 分钟后获得卡包」</li><li>定位四态文字 → 图标四态</li><li>起终点 FROM / TO 文字标签</li><li>「进入 200m 围栏，停留后自动获得卡包」</li></ul>
+      <div class="add">新增 <b>ProgressMeter 驻留倒计时</b> · <b>数值行</b>（1.2 km · 15 分钟）· <b>定位图标四态</b></div>
+    </a>
+
+    <a class="card" href="02-开包页.html">
+      <div class="hd"><span class="no">02</span><span class="nm">开包页</span><span class="src">PacksPage.tsx · 168 行</span></div>
+      <ul><li>Slogan「有福之州，拆开有福卡。」</li><li>「个待开」标签词（只留大数字）</li><li>「尚未获得」</li><li>「· 内含 N 张」</li></ul>
+      <div class="add">新增 <b>SegmentedControl 三档</b>（缩略图 + 计数）· <b>EmptyState</b> · 大数字作视觉重心</div>
+    </a>
+
+    <a class="card" href="03-撕包页.html">
+      <div class="hd"><span class="no">03</span><span class="nm">撕包页</span><span class="src">OpenPage.tsx · 236 行</span></div>
+      <ul><li>「FZ POKET! · 文化中轴卷」副标</li><li>「开包流程」三步教学整块</li><li>「按住封口向左拖动撕开」「点击任意卡背或横扫连翻」</li><li>桌面 aside 三入口 + 移动底部三入口条</li><li>顶栏钱包图标 + 底部「卡池概率」大按钮</li><li>「今日 x/y 次 · 围栏内随机 15–40 分钟获得」</li></ul>
+      <div class="add">新增 <b>封口虚线 + 箭头动效</b> · <b>卡背浮动 + 涟漪</b> · aside 两格 StatTile · 概率入口唯一化为顶栏 ⓘ</div>
+    </a>
+
+    <a class="card" href="04-图鉴页.html">
+      <div class="hd"><span class="no">04</span><span class="nm">图鉴页</span><span class="src">CollectionPage.tsx · 487 行</span></div>
+      <ul><li>「当前展示」「已收集」「图鉴进度」三个标签</li><li>desc 两行（详情页有完整内容）</li><li>「保留 1 张；每张可 +X 尘，或转 +Y 碎片（菜总钱包共用）」</li><li>「菜总旅途 · 反哺主图鉴」+ 四段统计文字串</li></ul>
+      <div class="add">新增 <b>单个 ProgressMeter</b>（合并三处进度）· <b>InfoTip</b> 分解规则 · 菜总单行卡（数字角标）</div>
+    </a>
+
+    <a class="card" href="05-卡牌详情页.html">
+      <div class="hd"><span class="no">05</span><span class="nm">卡牌详情页</span><span class="src">CardDetailPage.tsx · 167 行</span></div>
+      <ul><li>「卡牌详情」eyebrow</li><li>三行 key-value 属性表 → 一行元信息胶囊</li><li>card.desc 二次渲染（卡面已有）</li><li>footer「前往兑换」CTA</li></ul>
+      <div class="add">新增 <b>元信息胶囊单行</b> · 三个内容块改 <b>分隔线 + 小标题</b> 阅读流</div>
+    </a>
+
+    <a class="card" href="06-景点页.html">
+      <div class="hd"><span class="no">06</span><span class="nm">景点页</span><span class="src">PoiPage.tsx · 141 行</span></div>
+      <ul><li>「景点介绍」「卡册联动」eyebrow</li><li>「到访提示 · 」前缀（highlight 内容保留）</li><li>Info 三格桌面 / 移动重复渲染</li><li>STAY_RANGE 三档取值全同</li></ul>
+      <div class="add">新增 <b>StatTile 三格</b>（围栏半径 / 停留时长 / 卡包类型）· <b>左侧竖线引用块</b> 承载 highlight</div>
+    </a>
+
+    <a class="card" href="07-我的页.html">
+      <div class="hd"><span class="no">07</span><span class="nm">我的页</span><span class="src">SettingsPage.tsx · 254 行</span></div>
+      <ul><li>「加入于 {date}」·「头像（只能选菜总的伙伴）」</li><li>「重看第一幕」·「不再强制进入开场，全部玩法立即可用」</li><li>「账号与安全 · 音效 · 记录与公示」</li><li>「数据收集范围 · 打卡定位用途 · 删除账号」</li><li>「FZ Poket! · v1.0」· 菜总卡三态说明句</li></ul>
+      <div class="add">新增 <b>StatTile ×4</b> · <b>入口行统一形态</b>（图标圆 + 标题 + 箭头，无副标题）</div>
+    </a>
+
+    <a class="card" href="08-商店页.html">
+      <div class="hd"><span class="no">08</span><span class="nm">商店页</span><span class="src">ShopPage.tsx · 192 行</span></div>
+      <ul><li>「FZ POKET!」eyebrow ·「库存补给」徽章</li><li>「购买后放入背包，下一次在景点围栏内获得卡包时自动生效。」</li><li>item.description 段落</li><li>「补给只在下一包生成时消耗」</li><li>aside「补给规则 / 生效时机 / 作用范围」整块</li></ul>
+      <div class="add">新增 <b>横幅压缩为单行 + ⓘ</b> · 商品卡只留视觉与操作 · 侧栏仅「当前持有」</div>
+    </a>
+
+    <a class="card" href="09-结算页.html">
+      <div class="hd"><span class="no">09</span><span class="nm">结算页</span><span class="src">ResultPage.tsx · 215 行</span></div>
+      <ul><li>「开包结算」eyebrow</li><li>「重复卡 · 可手动分解」</li><li>重复卡提示块（含教学句「重复卡不会自动发尘…」）整块</li><li>「查看图鉴 →」链接</li></ul>
+      <div class="add">新增 <b>稀有度条仅显示 count &gt; 0 档位</b> · 状态改 <b>图标短词</b>（✓ 已入库 / ⟳ 重复 / ○ 待入库）</div>
+    </a>
+
+    <a class="card" href="10-兑换页.html">
+      <div class="hd"><span class="no">10</span><span class="nm">兑换页</span><span class="src">ExchangePage.tsx · 99 行</span></div>
+      <ul><li>「坊巷尘」eyebrow ·「←」文本字符返回按钮</li><li>「当前尘余额」·「选择要兑换的卡包类型」</li><li>「{type} 级卡包」·「兑换消耗 N 尘」</li><li>「粉尘不足（还差 X）」→ 按钮内数值「还差 222」</li></ul>
+      <div class="add">新增 <b>StatTile 余额</b> · 三档卡包卡（选中态档位色描边 + 对勾）</div>
+    </a>
+  </div>
+
+  <h2>四条判定标准</h2>
+  <div class="rule">
+    1 · 删掉后用户仍能从界面结构判断该做什么 → <b>删</b>；是规则 / 合规 / 内容 → 收进 <code>InfoTip</code> 或保留。<br>
+    2 · 一屏最多 <b>3 个字号档</b>；数字一律 <code>font-display</code> + <code>tabular-nums</code>。<br>
+    3 · 每页 <code>h1</code> 上方<b>无 eyebrow</b>；返回按钮统一 40×40 圆形描边。<br>
+    4 · 右侧动作区只放<b>该页特有</b>操作，全局导航项不重复出现。
+  </div>
+
+  <h2>保留清单（不在本次范围）</h2>
+  <div class="keep">
+    <div>
+      <h3>内容型文本</h3>
+      卡牌 story / culture / knowledge 全文 · 景点 story.title / paragraphs / highlight · 菜总 <code>HOTSPOT_REACTIONS</code> 与 poke pool · 旅途日记 · 明信片故事
+    </div>
+    <div>
+      <h3>合规型文本</h3>
+      <code>PrivacyPage.tsx</code> 全文 · <code>OddsPage.tsx</code> 数值、概率条与「数据源」说明 · 分解汇率与赌注销毁规则（收进 InfoTip，不删除）
+    </div>
+    <div>
+      <h3>引导体系（完全不动）</h3>
+      <code>components/story/**</code> · <code>data/story.ts</code> · <code>data/storyCopy.ts</code> · <code>data/onboarding.ts</code> · <code>OnboardingGate.tsx</code> · <code>StoryPage.tsx</code> · <code>styles/story.css</code>
+    </div>
+    <div>
+      <h3>开包动效内核与业务层</h3>
+      <code>vendor/openpack/**</code> · <code>PackReveal / PackStage / PackTearSVG</code> · <code>pack.css / card-holo.css</code> · <code>store/** · api/** · hooks/** · lib/** · game/**</code>
+    </div>
+  </div>
+</div>
+</body>
+</html>

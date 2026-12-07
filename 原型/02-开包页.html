@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>02 · 开包页 — FZ Poket! 视觉重构</title>
+<!--
+  本页删除项
+  · PacksPage.tsx:168-170 「有福之州，拆开有福卡。」   → 删（Slogan）
+  · PacksPage.tsx:86      「个待开」标签词              → 删，只留大数字
+  · PacksPage.tsx:106     「尚未获得」                  → 删，数字 0 + 灰度即表达
+  · PacksPage.tsx:137     「· 内含 {N} 张」             → 删（卡包图角标已有）
+
+  新增结构：SegmentedControl（三档卡包，带缩略图与计数）· EmptyState（空态）· 大数字作视觉重心
+-->
+<style>
+@font-face{font-family:'Alibaba PuHuiTi 2';font-style:normal;font-weight:400 900;font-display:swap;src:url('../web/public/fonts/alibaba-first.abaeceb5.woff2') format('woff2')}
+@font-face{font-family:'Alimama ShuHeiTi';font-style:normal;font-weight:400 900;font-display:swap;src:url('../web/public/fonts/alimama-first.8eaba5b8.woff2') format('woff2')}
+:root{
+  --ink-900:#0A0A0B; --ink-700:#1C1C1E; --ink-500:#6B6B70; --ink-300:#B9B9BE;
+  --surface-0:#FFFFFF; --surface-50:#F6F6F7; --surface-100:#EFEFF1; --line-200:#E4E4E7;
+  --gold:#C9A227; --teal:#0E7C74; --violet:#7C5CBF; --lime:#B8F135; --lime-soft:#E2FBB0; --danger:#B03A2E;
+  --text-2xs:10px; --text-xs:11px; --text-sm:13px; --text-base:15px; --text-lg:20px; --text-xl:26px; --text-2xl:34px;
+  --radius-sm:12px; --radius-md:16px; --radius-lg:22px; --radius-pill:999px;
+  --shadow-sm:0 2px 8px rgba(20,30,50,.06); --shadow-md:0 10px 24px rgba(20,30,50,.10); --shadow-lg:0 16px 40px rgba(20,30,50,.14);
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
+  --font:'Alibaba PuHuiTi 2','PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;
+  --font-display:'Alimama ShuHeiTi','Alibaba PuHuiTi 2','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#dfe2e7;color:var(--ink-900);font-family:var(--font);-webkit-font-smoothing:antialiased}
+.wrap{display:flex;gap:var(--space-8);justify-content:center;align-items:flex-start;padding:var(--space-8);flex-wrap:wrap}
+.cap{width:100%;text-align:center;font-size:var(--text-xs);color:var(--ink-500);letter-spacing:.1em;margin-bottom:var(--space-2)}
+.col{display:flex;flex-direction:column;align-items:center}
+.phone{width:420px;height:820px;background:var(--surface-50);border-radius:34px;box-shadow:var(--shadow-lg);overflow:hidden;border:6px solid var(--ink-900);display:flex;flex-direction:column}
+
+/* PageHeader */
+.ph{display:flex;align-items:center;gap:var(--space-3);height:56px;padding:0 var(--space-5);flex:none}
+.ph h1{margin:0;font-family:var(--font-display);font-size:var(--text-xl);flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 var(--space-3);border-radius:var(--radius-pill);background:var(--surface-100);font-size:var(--text-xs);font-weight:700;font-variant-numeric:tabular-nums}
+
+.body{flex:1;display:flex;flex-direction:column;gap:var(--space-4);padding:var(--space-2) var(--space-5) var(--space-6);min-height:0}
+
+/* SegmentedControl 三档 */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-2)}
+.seg button{position:relative;border:1px solid var(--line-200);background:var(--surface-0);border-radius:var(--radius-md);padding:var(--space-3);display:flex;flex-direction:column;align-items:center;gap:var(--space-1);cursor:pointer;font:inherit;color:var(--ink-900)}
+.seg button[aria-pressed="true"]{border-color:var(--ink-900);box-shadow:var(--shadow-md)}
+.seg img{width:56px;height:56px;object-fit:contain}
+.seg .tier{font-size:var(--text-2xs);font-weight:800;letter-spacing:.08em;color:var(--ink-500)}
+.seg .cnt{font-family:var(--font-display);font-size:var(--text-xl);line-height:1;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed="false"] .cnt{color:var(--ink-300)}
+.seg button.zero img{filter:grayscale(1);opacity:.45}
+
+/* 详情面板 */
+.panel{flex:1;background:var(--surface-0);border:1px solid var(--line-200);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:var(--space-5);display:flex;flex-direction:column;align-items:center;gap:var(--space-3)}
+.panel img{width:150px;height:150px;object-fit:contain}
+.panel .nm{font-family:var(--font-display);font-size:var(--text-lg)}
+.panel .big{font-family:var(--font-display);font-size:var(--text-2xl);line-height:1;font-variant-numeric:tabular-nums;color:var(--gold)}
+.panel .agg{font-size:var(--text-xs);color:var(--ink-500);font-variant-numeric:tabular-nums}
+.btn{height:48px;border-radius:var(--radius-pill);border:0;font:inherit;font-size:var(--text-base);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{background:var(--ink-900);color:var(--surface-0);padding:0 var(--space-6)}
+.panel .btn{margin-top:auto;width:100%}
+
+/* EmptyState */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-3);text-align:center}
+.empty .ico{width:72px;height:72px;border-radius:var(--radius-md);background:var(--surface-100);display:grid;place-items:center}
+.empty img{width:44px;height:44px;object-fit:contain;filter:grayscale(1);opacity:.5}
+.empty p{margin:0;font-size:var(--text-base);font-weight:700}
+.empty .btn{height:40px;font-size:var(--text-sm)}
+
+/* desktop */
+.desk{width:1120px;height:680px;background:var(--surface-50);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);border:1px solid var(--line-200);overflow:hidden;display:flex;flex-direction:column}
+.desk .body{flex-direction:row;gap:var(--space-6);padding:var(--space-4) var(--space-10) var(--space-8)}
+.desk .seg{grid-template-columns:1fr;width:200px;flex:none;align-content:start}
+.desk .seg button{flex-direction:row;gap:var(--space-3);padding:var(--space-3) var(--space-4)}
+.desk .seg img{width:44px;height:44px}
+.desk .seg .cnt{margin-left:auto}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="col">
+    <div class="cap">移动端 · 有卡包</div>
+    <div class="phone">
+      <header class="ph">
+        <h1>开包</h1>
+        <span class="pill">待开 5</span>
+      </header>
+      <div class="body">
+        <div class="seg" role="group" aria-label="卡包档位">
+          <button aria-pressed="true"><img src="../web/public/assets/packs/pack-s-thumb.webp" alt=""><span class="tier">S</span><span class="cnt">3</span></button>
+          <button aria-pressed="false"><img src="../web/public/assets/packs/pack-a-thumb.webp" alt=""><span class="tier">A</span><span class="cnt">2</span></button>
+          <button aria-pressed="false" class="zero"><img src="../web/public/assets/packs/pack-b-thumb.webp" alt=""><span class="tier">B</span><span class="cnt">0</span></button>
+        </div>
+        <div class="panel">
+          <img src="../web/public/assets/packs/pack-s.webp" alt="坊巷珍匣">
+          <span class="nm">坊巷珍匣</span>
+          <span class="big">3</span>
+          <span class="agg">三坊七巷 ×2 · 上下杭 ×1</span>
+          <button class="btn primary">撕开卡包</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="cap">移动端 · 空态</div>
+    <div class="phone">
+      <header class="ph">
+        <h1>开包</h1>
+        <span class="pill">待开 2</span>
+      </header>
+      <div class="body">
+        <div class="seg" role="group" aria-label="卡包档位">
+          <button aria-pressed="false"><img src="../web/public/assets/packs/pack-s-thumb.webp" alt=""><span class="tier">S</span><span class="cnt">0</span></button>
+          <button aria-pressed="true"><img src="../web/public/assets/packs/pack-a-thumb.webp" alt=""><span class="tier">A</span><span class="cnt">2</span></button>
+          <button aria-pressed="false" class="zero"><img src="../web/public/assets/packs/pack-b-thumb.webp" alt=""><span class="tier">B</span><span class="cnt">0</span></button>
+        </div>
+        <div class="panel" style="padding:0">
+          <div class="empty">
+            <span class="ico"><img src="../web/public/assets/packs/pack-s-thumb.webp" alt=""></span>
+            <p>还没有这种卡包</p>
+            <button class="btn primary">去地图</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="cap">桌面端 · 1120</div>
+    <div class="desk">
+      <header class="ph" style="padding:0 var(--space-10);height:64px">
+        <h1>开包</h1>
+        <span class="pill">待开 5</span>
+      </header>
+      <div class="body">
+        <div class="seg" role="group" aria-label="卡包档位">
+          <button aria-pressed="true"><img src="../web/public/assets/packs/pack-s-thumb.webp" alt=""><span class="tier">S</span><span class="cnt">3</span></button>
+          <button aria-pressed="false"><img src="../web/public/assets/packs/pack-a-thumb.webp" alt=""><span class="tier">A</span><span class="cnt">2</span></button>
+          <button aria-pressed="false" class="zero"><img src="../web/public/assets/packs/pack-b-thumb.webp" alt=""><span class="tier">B</span><span class="cnt">0</span></button>
+        </div>
+        <div class="panel">
+          <img src="../web/public/assets/packs/pack-s.webp" alt="坊巷珍匣">
+          <span class="nm">坊巷珍匣</span>
+          <span class="big">3</span>
+          <span class="agg">三坊七巷 ×2 · 上下杭 ×1</span>
+          <button class="btn primary">撕开卡包</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

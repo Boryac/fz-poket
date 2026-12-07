@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06 · 景点页 — FZ Poket! 视觉重构</title>
+<!--
+  本页删除项
+  · PoiPage.tsx:42   「景点介绍」eyebrow                → 删
+  · PoiPage.tsx:94   「卡册联动」eyebrow                → 删
+  · PoiPage.tsx:79   「到访提示 · 」前缀                 → 删（story.highlight 内容保留，改左侧竖线引用块）
+  · PoiPage.tsx:62-66 / 84-88 Info 三格重复渲染          → 合并为一份 StatTile
+  · PoiPage.tsx:12   STAY_RANGE 三档取值全同「15–40 分钟」→ 改为常量
+  保留：hero 图与叠字（theme · address / 名称 / tagline，取自 poiArt.ts TAGLINES）；story.title 与 paragraphs 全文（内容型）；
+       卡牌网格与「全部图鉴」入口；双按钮（在地图中查看 / 高德导航）。
+
+  新增结构：StatTile 三格（围栏半径 / 停留时长 / 卡包类型）· 引用块承载 highlight
+-->
+<style>
+@font-face{font-family:'Alibaba PuHuiTi 2';font-style:normal;font-weight:400 900;font-display:swap;src:url('../web/public/fonts/alibaba-first.abaeceb5.woff2') format('woff2')}
+@font-face{font-family:'Alimama ShuHeiTi';font-style:normal;font-weight:400 900;font-display:swap;src:url('../web/public/fonts/alimama-first.8eaba5b8.woff2') format('woff2')}
+:root{
+  --ink-900:#0A0A0B; --ink-700:#1C1C1E; --ink-500:#6B6B70; --ink-300:#B9B9BE;
+  --surface-0:#FFFFFF; --surface-50:#F6F6F7; --surface-100:#EFEFF1; --line-200:#E4E4E7;
+  --gold:#C9A227; --teal:#0E7C74; --violet:#7C5CBF; --lime:#B8F135; --lime-soft:#E2FBB0; --danger:#B03A2E;
+  --text-2xs:10px; --text-xs:11px; --text-sm:13px; --text-base:15px; --text-lg:20px; --text-xl:26px; --text-2xl:34px;
+  --radius-sm:12px; --radius-md:16px; --radius-lg:22px; --radius-pill:999px;
+  --shadow-sm:0 2px 8px rgba(20,30,50,.06); --shadow-md:0 10px 24px rgba(20,30,50,.10); --shadow-lg:0 16px 40px rgba(20,30,50,.14);
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px; --space-10:40px;
+  --font:'Alibaba PuHuiTi 2','PingFang SC','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;
+  --font-display:'Alimama ShuHeiTi','Alibaba PuHuiTi 2','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#dfe2e7;color:var(--ink-900);font-family:var(--font);-webkit-font-smoothing:antialiased}
+.wrap{display:flex;gap:var(--space-8);justify-content:center;align-items:flex-start;padding:var(--space-8);flex-wrap:wrap}
+.cap{width:100%;text-align:center;font-size:var(--text-xs);color:var(--ink-500);letter-spacing:.1em;margin-bottom:var(--space-2)}
+.col{display:flex;flex-direction:column;align-items:center}
+.phone{width:420px;height:900px;background:var(--surface-50);border-radius:34px;box-shadow:var(--shadow-lg);overflow:hidden;border:6px solid var(--ink-900);display:flex;flex-direction:column}
+
+.ph{display:flex;align-items:center;gap:var(--space-3);height:56px;padding:0 var(--space-5);flex:none;background:var(--surface-0)}
+.back{width:40px;height:40px;border-radius:var(--radius-pill);border:1px solid var(--line-200);display:grid;place-items:center;background:var(--surface-0);flex:none;cursor:pointer}
+.ph h1{margin:0;font-family:var(--font-display);font-size:var(--text-lg);flex:1}
+.rar{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:var(--radius-pill);font-size:var(--text-2xs);font-weight:800;color:#fff;background:var(--gold)}
+
+.body{flex:1;overflow:auto;display:flex;flex-direction:column;gap:var(--space-4);padding-bottom:var(--space-8)}
+.hero{position:relative;height:240px;flex:none}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+.hero .ov{position:absolute;left:0;right:0;bottom:0;padding:var(--space-8) var(--space-5) var(--space-4);background:linear-gradient(transparent,rgba(10,10,11,.86));color:#fff}
+.hero .th{font-size:var(--text-2xs);letter-spacing:.1em;opacity:.82}
+.hero .n{font-family:var(--font-display);font-size:var(--text-xl);margin-top:2px}
+.hero .tg{font-size:var(--text-xs);opacity:.86;margin-top:2px}
+.pad{padding:0 var(--space-5);display:flex;flex-direction:column;gap:var(--space-4)}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-2)}
+.stat{display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-3);background:var(--surface-0);border:1px solid var(--line-200);border-radius:var(--radius-md)}
+.stat .v{font-family:var(--font-display);font-size:var(--text-lg);line-height:1;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:var(--text-2xs);font-weight:400;color:var(--ink-500);margin-left:2px}
+.stat .k{font-size:var(--text-2xs);color:var(--ink-500);letter-spacing:.06em}
+
+.story{background:var(--surface-0);border:1px solid var(--line-200);border-radius:var(--radius-md);padding:var(--space-5)}
+.story h2{margin:0 0 var(--space-3);font-family:var(--font-display);font-size:var(--text-lg)}
+.story p{margin:0 0 var(--space-3);font-size:var(--text-sm);line-height:1.85;color:var(--ink-700)}
+.quote{margin:var(--space-4) 0 0;padding-left:var(--space-3);border-left:3px solid var(--lime);font-size:var(--text-sm);line-height:1.7;color:var(--ink-900)}
+
+.sec{display:flex;align-items:center;justify-content:space-between}
+.sec h3{margin:0;font-family:var(--font-display);font-size:var(--text-base)}
+.sec a{font-size:var(--text-xs);color:var(--ink-900);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-2)}
+.cell{position:relative;display:flex;flex-direction:column;gap:4px}
+.cell img{width:100%;aspect-ratio:3/4.3;object-fit:cover;border-radius:var(--radius-sm);background:var(--surface-100)}
+.cell .cn{font-size:var(--text-2xs);color:var(--ink-700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .tag{position:absolute;left:4px;top:4px;height:16px;padding:0 5px;font-size:9px}
+.cell.locked img{filter:grayscale(1);opacity:.28}
+.cell.locked .cn{color:var(--ink-300)}
+.r-N{background:var(--ink-500)} .r-R{background:var(--teal)} .r-SR{background:var(--violet)} .r-SSR{background:var(--gold)} .r-UR{background:var(--danger)}
+.rar.r-N{background:var(--ink-500)} .rar.r-SR{background:var(--violet)} .rar.r-SSR{background:var(--gold)}
+
+.btns{display:flex;gap:var(--space-2)}
+.btn{height:48px;flex:1;border-radius:var(--radius-pill);border:0;font:inherit;font-size:var(--text-base);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:var(--surface-100);color:var(--ink-900)}
+.btn.primary{background:var(--ink-900);color:var(--surface-0)}
+
+/* desktop */
+.desk{width:1120px;height:760px;background:var(--surface-50);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);border:1px solid var(--line-200);overflow:hidden;display:flex;flex-direction:column}
+.desk .ph{padding:0 var(--space-10);height:64px}
+.desk .body{flex-direction:row;gap:var(--space-6);padding:var(--space-4) var(--space-10) var(--space-8);align-items:flex-start}
+.desk .lcol{width:420px;flex:none;display:flex;flex-direction:column;gap:var(--space-4);position:sticky;top:var(--space-4)}
+.desk .hero{border-radius:var(--radius-md);overflow:hidden;height:300px}
+.desk .rcol{flex:1;display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.desk .grid{grid-template-columns:repeat(5,1fr)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="col">
+    <div class="cap">移动端 · 420</div>
+    <div class="phone">
+      <header class="ph">
+        <span class="back" role="button" aria-label="返回"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
+        <h1>三坊七巷</h1>
+        <span class="rar">S 级</span>
+      </header>
+      <div class="body">
+        <div class="hero">
+          <img src="../web/public/assets/poi/poi-sanfang.webp" alt="三坊七巷">
+          <div class="ov">
+            <div class="th">坊巷 · 福州市鼓楼区南后街</div>
+            <div class="n">三坊七巷</div>
+            <div class="tg">福州老巷，千年文脉</div>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="stats">
+            <div class="stat"><span class="v">400<small>m</small></span><span class="k">围栏半径</span></div>
+            <div class="stat"><span class="v">15–40<small>分</small></span><span class="k">停留时长</span></div>
+            <div class="stat"><span class="v">S<small>级</small></span><span class="k">卡包类型</span></div>
+          </div>
+
+          <div class="story">
+            <h2>一片三坊七巷，半部中国近代史</h2>
+            <p>三坊七巷由衣锦坊、文儒坊、光禄坊三条坊巷与杨桥巷、郎官巷、塔巷、黄巷、安民巷、宫巷、吉庇巷七条巷子组成，粉墙黛瓦、石板深巷，是福州老城保存最完整的明清街区。</p>
+            <p>这里走出过林则徐、严复、林觉民、冰心等人物。一座座宅院背后，是近代中国开眼看世界、变法图强与文脉传承的缩影。走进坊巷，读到的不只是建筑，更是一座城市的精神来路。</p>
+            <blockquote class="quote">建议从南后街进入，沿郎官巷、黄巷慢行，留意马鞍墙与门头灰塑。</blockquote>
+          </div>
+
+          <div class="sec"><h3>这里能收集到的卡牌</h3><a href="#">全部图鉴<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></a></div>
+          <div class="grid">
+            <div class="cell"><span class="tag rar r-SR">SR</span><img src="../web/public/assets/cards/card-sr-01-shuixiexintai.webp" alt="水榭戏台"><span class="cn">水榭戏台</span></div>
+            <div class="cell"><span class="tag rar r-SR">SR</span><img src="../web/public/assets/cards/card-sr-03-linzexu.webp" alt="林则徐纪念馆"><span class="cn">林则徐纪念馆</span></div>
+            <div class="cell locked"><img src="../web/public/assets/cards/card-n-10-wushan.webp" alt=""><span class="cn">？？？</span></div>
+            <div class="cell locked"><img src="../web/public/assets/cards/card-n-11-yushan.webp" alt=""><span class="cn">？？？</span></div>
+          </div>
+
+          <div class="btns">
+            <button class="btn ghost">在地图中查看</button>
+            <button class="btn primary">高德导航</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="cap">桌面端 · 1120</div>
+    <div class="desk">
+      <header class="ph">
+        <span class="back" role="button" aria-label="返回"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
+        <h1>三坊七巷</h1>
+        <span class="rar">S 级</span>
+      </header>
+      <div class="body">
+        <div class="lcol">
+          <div class="hero">
+            <img src="../web/public/assets/poi/poi-sanfang.webp" alt="三坊七巷">
+            <div class="ov">
+              <div class="th">坊巷 · 福州市鼓楼区南后街</div>
+              <div class="n">三坊七巷</div>
+              <div class="tg">福州老巷，千年文脉</div>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="v">400<small>m</small></span><span class="k">围栏半径</span></div>
+            <div class="stat"><span class="v">15–40<small>分</small></span><span class="k">停留时长</span></div>
+            <div class="stat"><span class="v">S<small>级</small></span><span class="k">卡包类型</span></div>
+          </div>
+          <div class="btns">
+            <button class="btn ghost">在地图中查看</button>
+            <button class="btn primary">高德导航</button>
+          </div>
+        </div>
+        <div class="rcol">
+          <div class="story">
+            <h2>一片三坊七巷，半部中国近代史</h2>
+            <p>三坊七巷由衣锦坊、文儒坊、光禄坊三条坊巷与杨桥巷、郎官巷、塔巷、黄巷、安民巷、宫巷、吉庇巷七条巷子组成，粉墙黛瓦、石板深巷，是福州老城保存最完整的明清街区。</p>
+            <p>这里走出过林则徐、严复、林觉民、冰心等人物。一座座宅院背后，是近代中国开眼看世界、变法图强与文脉传承的缩影。走进坊巷，读到的不只是建筑，更是一座城市的精神来路。</p>
+            <blockquote class="quote">建议从南后街进入，沿郎官巷、黄巷慢行，留意马鞍墙与门头灰塑。</blockquote>
+          </div>
+          <div class="sec"><h3>这里能收集到的卡牌</h3><a href="#">全部图鉴<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></a></div>
+          <div class="grid">
+            <div class="cell"><span class="tag rar r-SR">SR</span><img src="../web/public/assets/cards/card-sr-01-shuixiexintai.webp" alt="水榭戏台"><span class="cn">水榭戏台</span></div>
+            <div class="cell"><span class="tag rar r-SR">SR</span><img src="../web/public/assets/cards/card-sr-03-linzexu.webp" alt="林则徐纪念馆"><span class="cn">林则徐纪念馆</span></div>
+            <div class="cell locked"><img src="../web/public/assets/cards/card-n-10-wushan.webp" alt=""><span class="cn">？？？</span></div>
+            <div class="cell locked"><img src="../web/public/assets/cards/card-n-11-yushan.webp" alt=""><span class="cn">？？？</span></div>
+            <div class="cell locked"><img src="../web/public/assets/cards/card-n-12-gushan.webp" alt=""><span class="cn">？？？</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
