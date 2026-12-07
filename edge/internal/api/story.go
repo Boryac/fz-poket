@@ -17,11 +17,12 @@ import (
 // storyProgressView 是剧情进度的对外形状：bootstrap 的 story 字段与
 // PUT /api/v1/story/progress 的响应共用。
 type storyProgressView struct {
-	ActID   string   `json:"actId"`
-	Beat    int      `json:"beat"`
-	Skipped bool     `json:"skipped"`
-	Steps   []string `json:"steps"`
-	Unlocks []string `json:"unlocks"`
+	ActID    string   `json:"actId"`
+	MaxActID string   `json:"maxActId,omitempty"`
+	Beat     int      `json:"beat"`
+	Skipped  bool     `json:"skipped"`
+	Steps    []string `json:"steps"`
+	Unlocks  []string `json:"unlocks"`
 }
 
 // GET /api/v1/story —— 公开，返回归一化后的剧本全文。
@@ -85,11 +86,12 @@ func (h *Handler) storyView(ctx context.Context, playerID string) (storyProgress
 		return storyProgressView{}, err
 	}
 	return storyProgressView{
-		ActID:   st.ActID,
-		Beat:    st.Beat,
-		Skipped: st.Skipped,
-		Steps:   steps,
-		Unlocks: storyUnlocksFor(st.ActID, st.Skipped),
+		ActID:    st.ActID,
+		MaxActID: st.MaxActID,
+		Beat:     st.Beat,
+		Skipped:  st.Skipped,
+		Steps:    steps,
+		Unlocks:  storyUnlocksFor(st.MaxActID, st.Skipped),
 	}, nil
 }
 

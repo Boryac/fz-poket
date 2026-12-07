@@ -12,9 +12,27 @@ import (
 // StoryState 是玩家在故事模式里的阅读位置与跳过标记。
 // 无行代表从未进入过剧情（新账号），由 handler 按「fresh」处理。
 type StoryState struct {
-	ActID   string `json:"actId"`
-	Beat    int    `json:"beat"`
-	Skipped bool   `json:"skipped"`
+	ActID    string `json:"actId"`
+	MaxActID string `json:"maxActId"`
+	Beat     int    `json:"beat"`
+	Skipped  bool   `json:"skipped"`
+}
+
+func actOrder(actID string) int {
+	switch actID {
+	case "act1":
+		return 1
+	case "act2":
+		return 2
+	case "act3":
+		return 3
+	case "act4":
+		return 4
+	case "act5":
+		return 5
+	default:
+		return 0
+	}
 }
 
 // StoryState 读取玩家的剧情进度；没有记录时返回 ErrNotFound。
@@ -22,8 +40,8 @@ func (s *Store) StoryState(ctx context.Context, playerID string) (StoryState, er
 	var st StoryState
 	var skipped int
 	err := s.DB.QueryRowContext(ctx,
-		`SELECT act_id, beat, skipped FROM story_state WHERE player_id = ?`, playerID).
-		Scan(&st.ActID, &st.Beat, &skipped)
+		`SELECT act_id, COALESCE(NULLIF(max_act_id, ''), act_id), beat, skipped FROM story_state WHERE player_id = ?`, playerID).
+		Scan(&st.ActID, &st.MaxActID, &st.Beat, &skipped)
 	if errors.Is(err, sql.ErrNoRows) {
 		return StoryState{}, ErrNotFound
 	}
@@ -53,12 +71,19 @@ func (s *Store) StoryCompletedSteps(ctx context.Context, playerID string) ([]str
 	return out, rows.Err()
 }
 
-// StoryPutPointer 记录阅读位置（幕 + 句号）；不改动跳过标记与已完成步骤。
+// StoryPutPointer 记录阅读位置（幕 + 句号）；不改动跳过标记与已完成步骤，
+// 且 max_act_id 单调递增，回看前序章节不会撤销已获得的系统解锁。
 func (s *Store) StoryPutPointer(ctx context.Context, playerID, actID string, beat int) error {
+	var curMax string
+	_ = s.DB.QueryRowContext(ctx, `SELECT max_act_id FROM story_state WHERE player_id = ?`, playerID).Scan(&curMax)
+	nextMax := actID
+	if actOrder(curMax) > actOrder(nextMax) {
+		nextMax = curMax
+	}
 	_, err := s.DB.ExecContext(ctx,
-		`INSERT INTO story_state (player_id, act_id, beat, skipped, updated_at) VALUES (?, ?, ?, 0, ?)
-		 ON CONFLICT(player_id) DO UPDATE SET act_id = excluded.act_id, beat = excluded.beat, updated_at = excluded.updated_at`,
-		playerID, actID, beat, time.Now().Unix())
+		`INSERT INTO story_state (player_id, act_id, max_act_id, beat, skipped, updated_at) VALUES (?, ?, ?, ?, 0, ?)
+		 ON CONFLICT(player_id) DO UPDATE SET act_id = excluded.act_id, max_act_id = excluded.max_act_id, beat = excluded.beat, updated_at = excluded.updated_at`,
+		playerID, actID, nextMax, beat, time.Now().Unix())
 	if err != nil {
 		return fmt.Errorf("story pointer: %w", err)
 	}

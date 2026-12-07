@@ -53,6 +53,10 @@
       "poiId": "poi-sanfang",
       "cards": []
      }
+    },
+    {
+     "id": "act1-complete-dust",
+     "dust": 500
     }
    ],
    "beats": [

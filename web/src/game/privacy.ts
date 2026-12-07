@@ -1,46 +1,65 @@
 import { useSyncExternalStore } from 'react';
 
-// 隐私政策同意标记：只存本机（localStorage），一次同意长期有效；
-// 政策内容升级时 bump 版本号，老标记失效、重新征询一次。这是 UI 同意状态，
-// 与服务端存档无关，也刻意不进账号数据——同意发生在登录之前。
 const STORAGE_KEY = 'fz-privacy-consent';
 export const PRIVACY_VERSION = '2026-12-07';
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
-/** localStorage 不可用（隐私模式、配额满）时的会话内兜底。 */
-let memoryAccepted = false;
+export interface PrivacyRecord {
+  version: string;
+  acceptedAt: string;
+}
 
-function readConsent(): string | null {
+const listeners = new Set<() => void>();
+
+function notify() {
+  for (const l of listeners) l();
+}
+
+export function readPrivacyRecord(): PrivacyRecord | null {
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PrivacyRecord>;
+    if (typeof parsed?.version === 'string' && typeof parsed?.acceptedAt === 'string') {
+      return { version: parsed.version, acceptedAt: parsed.acceptedAt };
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
 export function privacyAccepted(): boolean {
-  return memoryAccepted || readConsent() === PRIVACY_VERSION;
+  const rec = readPrivacyRecord();
+  return rec !== null && rec.version === PRIVACY_VERSION;
 }
 
 export function acceptPrivacy(): void {
-  memoryAccepted = true;
   try {
-    window.localStorage.setItem(STORAGE_KEY, PRIVACY_VERSION);
+    const record: PrivacyRecord = {
+      version: PRIVACY_VERSION,
+      acceptedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
   } catch {
-    /* 会话内生效即可 */
+    // ignore storage errors
   }
-  for (const listener of listeners) listener();
+  notify();
 }
 
-function subscribe(listener: Listener): () => void {
+export function revokePrivacy(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+  notify();
+}
+
+function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return () => listeners.delete(listener);
 }
 
-/** 组件里读取同意状态；同意后立即触发重渲染，门禁随之推进。 */
 export function usePrivacyAccepted(): boolean {
-  return useSyncExternalStore(subscribe, privacyAccepted, () => false);
+  return useSyncExternalStore(subscribe, privacyAccepted, () => true);
 }

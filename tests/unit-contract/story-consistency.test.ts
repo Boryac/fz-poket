@@ -153,14 +153,24 @@ test('每幕通关奖励为三个卡包，奖励 id 全局唯一', () => {
   };
   for (const act of shared.acts) {
     const rewards = act.completionRewards ?? [];
-    assert.equal(rewards.length, 3, `${act.id} 通关奖励应为三个卡包`);
+    const packRewards = rewards.filter((r: any) => Boolean(r.pack));
+    assert.equal(packRewards.length, 3, `${act.id} 通关奖励应为三个卡包`);
+    if (act.id === 'act1') {
+      const dustReward = rewards.find((r: any) => r.id === 'act1-complete-dust');
+      assert.equal(dustReward?.dust, 500, 'act1 通关应包含 500 坊巷尘');
+    } else {
+      assert.equal(rewards.length, 3, `${act.id} 通关奖励应为三个卡包`);
+    }
     for (const reward of rewards) {
       remember(reward.id, `${act.id} 通关奖励`);
-      assert.ok(reward.pack, `${reward.id} 应为卡包奖励`);
-      assert.ok(
-        ['S', 'A', 'B'].includes(reward.pack.packType),
-        `${reward.id} 包型非法: ${reward.pack.packType}`,
-      );
+      if (reward.pack) {
+        assert.ok(
+          ['S', 'A', 'B'].includes(reward.pack.packType),
+          `${reward.id} 包型非法: ${reward.pack.packType}`,
+        );
+      } else {
+        assert.ok(typeof reward.dust === 'number' && reward.dust > 0, `${reward.id} 应为卡包或正数粉尘奖励`);
+      }
     }
     for (const reward of act.entryRewards) remember(reward.id, `${act.id} 入场奖励`);
     for (const step of act.steps) {

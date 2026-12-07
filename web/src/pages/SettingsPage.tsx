@@ -167,7 +167,7 @@ export default function SettingsPage() {
           <CaizongLinkCard />
           <section className="rounded-[22px] border border-[var(--line-200)] bg-[var(--surface-0)] p-2">
             <Link
-              to="/play/story?act=act1"
+              to="/play/story"
               className="flex items-center gap-3 rounded-[16px] px-3 py-3.5 transition-colors hover:bg-[var(--surface-50)] lg:px-4 lg:py-4"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-50)]" style={{ color: 'var(--gold)' }}>

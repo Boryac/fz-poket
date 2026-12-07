@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as sfx from '@/vendor/openpack/sfx';
 import { useStoryStore } from '@/store/useStoryStore';
-import { actBackground, actById, describeGranted, firstOpenStep, nextBeatIndex, completedSet, storyRoute, stepById } from '@/data/story';
+import { actBackground, actById, actRequiredDone, describeGranted, firstOpenStep, nextAct, nextBeatIndex, completedSet, storyRoute, stepById } from '@/data/story';
 import type { StoryAct, StoryMood, StoryWho } from '@/types';
 import { IconArrowLeft } from '@/components/ui/Icons';
 
@@ -147,13 +147,33 @@ export default function StoryPage() {
     [act, putPointer],
   );
 
+  useEffect(() => {
+    if (saveTimer.current != null) {
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+  }, [act?.id]);
+
   useEffect(() => () => {
     if (saveTimer.current != null) window.clearTimeout(saveTimer.current);
   }, []);
 
+  const doneSet = useMemo(() => completedSet(progress), [progress]);
+  const nextChapter = useMemo(() => (file && act ? nextAct(file, act.id) : undefined), [file, act]);
+  const unlockedActs = useMemo(() => {
+    if (!file) return [];
+    if (progress?.skipped) return file.acts;
+    const out: typeof file.acts = [];
+    for (const item of file.acts) {
+      out.push(item);
+      if (!actRequiredDone(item, doneSet)) break;
+    }
+    return out;
+  }, [file, progress?.skipped, doneSet]);
+
   const advance = useCallback(() => {
     if (!act || !currentBeat) return;
-    if (currentBeat.kind === 'task') {
+    if (currentBeat.kind === 'task' && (!currentBeat.step || !doneSet.has(currentBeat.step))) {
       setHandoff(true);
       sfx.playStorySfx('seal');
       return;
@@ -164,8 +184,8 @@ export default function StoryPage() {
     }
     const next = nextBeatIndex(act, beat);
     if (next < 0) {
-      // 本幕对白结束：交给本幕首个未完成任务。
-      const open = firstOpenStep(act, completedSet(progress));
+      // 本幕对白结束：若还有未完成的必做步骤，交给它；否则停留在本幕末句展示下一章入口。
+      const open = firstOpenStep(act, doneSet);
       if (open) {
         setHandoff(true);
         sfx.playStorySfx('seal');
@@ -175,7 +195,7 @@ export default function StoryPage() {
     setBeat(next);
     sfx.playStorySfx('page');
     scheduleSave(next);
-  }, [act, beat, currentBeat, revealed, progress, scheduleSave]);
+  }, [act, beat, currentBeat, revealed, doneSet, scheduleSave]);
 
   const goBack = useCallback(() => {
     if (!act || !currentBeat) return;
@@ -277,6 +297,27 @@ export default function StoryPage() {
         <button type="button" className="story-btn ghost small" onClick={() => navigate('/play/map')}>
           <IconArrowLeft size={15} /> 回地图
         </button>
+        {unlockedActs.length > 1 && (
+          <div className="flex items-center gap-1 overflow-x-auto px-1">
+            {unlockedActs.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setHandoff(false);
+                  setSearchParams({ act: item.id }, { replace: true });
+                }}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                  item.id === act.id
+                    ? 'bg-white text-[var(--ink-900)]'
+                    : 'bg-white/20 text-white/90 hover:bg-white/30'
+                }`}
+              >
+                第{idx + 1}章
+              </button>
+            ))}
+          </div>
+        )}
         <button type="button" className="story-btn ghost small" onClick={() => setSkipOpen(true)}>
           跳过本幕
         </button>
@@ -330,7 +371,37 @@ export default function StoryPage() {
             {text.slice(0, revealed)}
             {revealed < text.length && <span className="story-caret" />}
           </div>
-          <div className="story-hint">{revealed < text.length ? '轻点补完' : '轻点继续'}</div>
+          <div className="story-hint">
+            {revealed < text.length
+              ? '轻点补完'
+              : nextBeatIndex(act, beat) < 0 && actRequiredDone(act, doneSet)
+                ? '本幕已结束'
+                : '轻点继续'}
+          </div>
+          {revealed >= text.length && nextBeatIndex(act, beat) < 0 && actRequiredDone(act, doneSet) && (
+            <div className="mt-3 flex flex-wrap justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+              {nextChapter ? (
+                <button
+                  type="button"
+                  className="story-btn primary"
+                  onClick={() => {
+                    setHandoff(false);
+                    setSearchParams({ act: nextChapter.id }, { replace: true });
+                  }}
+                >
+                  进入下一章 · {nextChapter.title}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="story-btn primary"
+                  onClick={() => navigate('/play/map')}
+                >
+                  全篇完结 · 返回地图
+                </button>
+              )}
+            </div>
+          )}
         </div>
       ) : null}
 

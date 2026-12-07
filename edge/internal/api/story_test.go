@@ -296,12 +296,15 @@ func TestStoryActCompletionGrantsThreePacksOnce(t *testing.T) {
 		t.Fatalf("pack count before act clear should stay %d, got %d", base, n)
 	}
 
-	want := []string{"pack:act1-complete-pack-1", "pack:act1-complete-pack-2", "pack:act1-complete-pack-3"}
+	want := []string{"pack:act1-complete-pack-1", "pack:act1-complete-pack-2", "pack:act1-complete-pack-3", "dust:500"}
 	if granted := completeStep("s1-3"); !reflect.DeepEqual(granted, want) {
-		t.Fatalf("act1 clear should grant three packs, got %v", granted)
+		t.Fatalf("act1 clear should grant three packs and 500 dust, got %v", granted)
 	}
 	if n := packCount(t, h, playerID); n != base+3 {
 		t.Fatalf("expect %d packs after act clear, got %d", base+3, n)
+	}
+	if d, err := h.store.TotalDust(context.Background(), playerID); err != nil || d < 500 {
+		t.Fatalf("expect at least 500 dust after act1 clear, got %d (err=%v)", d, err)
 	}
 
 	// 幂等：重复提交最后一步不再发放。

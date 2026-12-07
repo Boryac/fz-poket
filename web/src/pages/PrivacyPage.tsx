@@ -1,131 +1,230 @@
-// 隐私政策：应用的第一道门禁。同意标记只存本机，一次同意长期有效；
-// 政策版本升级时重新征询。页面可从「我的 → 隐私政策」随时回看。
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useGameStore } from '@/store/useGameStore';
-import { useStoryStore } from '@/store/useStoryStore';
-import { acceptPrivacy, PRIVACY_VERSION } from '@/game/privacy';
-import { onboardingLanding, onboardingState } from '@/data/onboarding';
+import {
+  PRIVACY_VERSION,
+  acceptPrivacy,
+  readPrivacyRecord,
+  revokePrivacy,
+  usePrivacyAccepted,
+} from '../game/privacy';
+import { useBattleStore } from '../store/useBattleStore';
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-7">
-      <h2 className="text-[15px] font-black">{title}</h2>
-      <div className="mt-2 space-y-2 text-[13px] leading-6" style={{ color: 'var(--ink-700)' }}>
-        {children}
-      </div>
-    </section>
-  );
-}
+const SECTIONS = [
+  {
+    title: '一、我们收集的信息与用途',
+    items: [
+      '账号与档案信息：用于创建玩家身份、保存卡册、粉尘、剧情进度与对战记录。',
+      '位置信息（仅限打卡时）：仅在您主动发起地标打卡时读取定位，用于校验是否处于对应点位地理围栏内，不作后台持续追踪。',
+      '设备运动与方向传感器（仅限掷圣杯）：用于识别摇动或翻转设备以触发每日掷圣杯祈福；未授权时可直接使用页面按钮完成全部祈福流程。',
+    ],
+  },
+  {
+    title: '二、数据存储与安全',
+    items: [
+      '您的卡包抽取、四维保底计数、掷圣杯记录与对局结果均加密落库并与账号绑定，断线或更换设备登录同一账号均不丢失计数。',
+      '所有概率判定均由服务端可审计随机数引擎执行，不向第三方出售或共享您的个人数据。',
+    ],
+  },
+  {
+    title: '三、您的权利与撤回同意',
+    items: [
+      '同意本隐私政策是使用本游戏及抽卡、对战等全部功能的前提；不同意将无法进入游戏主界面。',
+      '您可随时在「设置 → 隐私政策」中查看当前同意版本号与时间，或撤回同意。撤回后游戏将立即停止运行并退回隐私政策页。',
+    ],
+  },
+];
 
 export default function PrivacyPage() {
   const navigate = useNavigate();
-  const account = useGameStore((s) => s.account);
-  const file = useStoryStore((s) => s.file);
-  const loaded = useStoryStore((s) => s.loaded);
-  const progress = useStoryStore((s) => s.progress);
+  const accepted = usePrivacyAccepted();
+  const record = readPrivacyRecord();
+  const disconnectBattle = useBattleStore((s) => s.disconnect);
 
-  const agree = () => {
+  const [declinedLocked, setDeclinedLocked] = useState(false);
+  const [exitedNotice, setExitedNotice] = useState(false);
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
+
+  const handleAccept = () => {
     acceptPrivacy();
-    const next = onboardingState({
-      privacy: true,
-      loggedIn: !!account?.authenticated,
-      storyLoaded: loaded,
-      file,
-      progress,
-    });
-    // 剧情文件尚未就绪时给一个安全落点，门禁会在就绪后继续推进。
-    const target =
-      next.step === 'pending'
-        ? account?.authenticated
-          ? '/play/map'
-          : '/play/login'
-        : onboardingLanding(next.step, file, progress);
-    navigate(target, { replace: true });
+    setDeclinedLocked(false);
+    setExitedNotice(false);
+    navigate('/play', { replace: true });
   };
 
-  return (
-    <div className="flex h-full flex-col bg-[var(--surface-0)]">
-      <main className="mx-auto w-full max-w-[720px] flex-1 overflow-y-auto px-5 pb-10 pt-8">
-        <div className="text-[11px] font-bold tracking-[2.5px]" style={{ color: 'var(--ink-300)' }}>
-          FZ POKET!
+  const handleDecline = () => {
+    setDeclinedLocked(true);
+    setExitedNotice(false);
+  };
+
+  const handleExit = () => {
+    try {
+      window.close();
+    } catch {
+      // ignore
+    }
+    setExitedNotice(true);
+  };
+
+  const handleRevoke = () => {
+    revokePrivacy();
+    disconnectBattle();
+    setConfirmRevoke(false);
+    setDeclinedLocked(false);
+    navigate('/play/privacy', { replace: true });
+  };
+
+  if (!accepted && declinedLocked) {
+    return (
+      <div className="min-h-screen bg-[var(--paper)] px-4 py-8 flex items-center justify-center">
+        <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm space-y-5 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-700 text-xl font-bold">
+            !
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-lg font-semibold text-[var(--ink)]">未同意隐私政策</h1>
+            <p className="text-sm leading-relaxed text-[var(--ink-soft)]">
+              为保障您的账号与数据权益，必须先阅读并同意《福州Pocket 隐私政策》（版本 {PRIVACY_VERSION}）方可进入游戏与抽卡功能。
+            </p>
+            {exitedNotice && (
+              <p className="rounded-lg bg-[var(--surface-50)] px-3 py-2 text-xs text-[var(--ink-soft)]">
+                游戏已停止运行，您可直接关闭当前浏览器标签页或应用窗口。
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => setDeclinedLocked(false)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--ink)] px-4 py-3 text-sm font-medium text-white hover:opacity-90"
+            >
+              查看隐私政策
+            </button>
+            <button
+              type="button"
+              onClick={handleExit}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm font-medium text-[var(--ink-soft)] hover:bg-[var(--surface-50)]"
+            >
+              退出
+            </button>
+          </div>
         </div>
-        <h1 className="font-display mt-2 text-[28px] font-black leading-tight">隐私政策</h1>
-        <p className="mt-2 text-[12px]" style={{ color: 'var(--ink-500)' }}>
-          生效日期：2026-12-07 · 版本 {PRIVACY_VERSION}
-        </p>
+      </div>
+    );
+  }
 
-        <p className="mt-5 text-[13px] leading-6" style={{ color: 'var(--ink-700)' }}>
-          这份说明告诉你：玩 FZ Poket! 时我们会处理哪些数据、为什么处理、以及你可以怎么处理它们。
-          我们只收集让游戏跑起来所必需的数据，不出售、不交换给广告商。
-        </p>
+  return (
+    <div className="min-h-screen bg-[var(--paper)] px-4 py-6 pb-24">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <div className="flex items-center justify-between">
+          {accepted ? (
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-50)]"
+            >
+              ← 返回
+            </button>
+          ) : (
+            <span className="text-xs font-medium text-[var(--ink-soft)]">首次启动必读</span>
+          )}
+          <span className="rounded-full bg-[var(--surface-50)] px-3 py-1 text-xs font-mono text-[var(--ink-soft)]">
+            版本 {PRIVACY_VERSION}
+          </span>
+        </div>
 
-        <Section title="我们收集什么">
-          <ul className="list-disc space-y-2 pl-5">
-            <li>
-              <strong>账号与登录：</strong>用户名、密码的加密哈希（我们不保存明文密码）、账号创建时间。
-            </li>
-            <li>
-              <strong>游戏进度：</strong>卡牌与卡包、尘与碎片、开包与对战记录、剧情进度、菜总小店的存档与明信片墙。
-            </li>
-            <li>
-              <strong>到点打卡所需的位置信息：</strong>你在“到点停留”玩法中提交的坐标、精度、速度与时间戳，
-              只用于判断是否在点位围栏内、是否满足停留时长并据此发放卡包；不会用于广告画像。
-            </li>
-            <li>
-              <strong>必要的设备与网络信息：</strong>IP 地址、请求时间、浏览器标识与错误日志，用于账号安全、限流与故障排查。
-            </li>
-            <li>
-              <strong>本机偏好：</strong>音效开关、新手提示是否稍后、隐私同意版本，保存在你的浏览器本地（localStorage）。
-            </li>
-          </ul>
-        </Section>
+        <div className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm space-y-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 font-bold text-sm">
+              ✓
+            </div>
+            <div>
+              <h1 className="text-xl font-semibold text-[var(--ink)]">福州Pocket 隐私政策</h1>
+              <p className="mt-1 text-xs text-[var(--ink-soft)]">
+                请仔细阅读以下条款；隐私政策更新后需重新确认同意。
+              </p>
+            </div>
+          </div>
 
-        <Section title="我们为什么处理这些数据">
-          <p>提供地图打卡、开包、图鉴、兑换、对战与养成等玩法；同步你的进度与资产；核验打卡与对局、防止刷奖励；排查故障与保障服务稳定。</p>
-        </Section>
+          {accepted && record && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-900 space-y-0.5">
+              <div className="font-medium">已同意当前隐私政策</div>
+              <div className="text-emerald-800/80">
+                版本号：{record.version} · 同意时间：{new Date(record.acceptedAt).toLocaleString('zh-CN')}
+              </div>
+            </div>
+          )}
 
-        <Section title="共享与第三方">
-          <p>
-            地图瓦片由第三方地图服务提供，加载瓦片时对方会收到你的 IP 与所请求的瓦片坐标；分享页的海报由本站自行生成。
-            除法律要求或为保护服务与用户安全所必需，我们不会向第三方提供你的账号与进度数据。
-          </p>
-        </Section>
+          <div className="space-y-4">
+            {SECTIONS.map((sec) => (
+              <section key={sec.title} className="space-y-2 border-t border-[var(--border)] pt-4 first:border-t-0 first:pt-0">
+                <h2 className="text-sm font-semibold text-[var(--ink)]">{sec.title}</h2>
+                <ul className="space-y-1.5 text-sm leading-relaxed text-[var(--ink-soft)]">
+                  {sec.items.map((item) => (
+                    <li key={item} className="flex gap-2">
+                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--ink-soft)]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
 
-        <Section title="保存、删除与你的选择">
-          <p>
-            账号与进度保存在本站自建服务器；你可以随时在「我的 → 设置 → 账号与安全」退出登录。
-            如需删除账号及其全部游戏数据，请通过站点维护者提供的渠道提出，我们会在核实身份后删除；
-            删除后不可恢复。
-          </p>
-        </Section>
-
-        <Section title="未成年人">
-          <p>未满 14 周岁的用户应在监护人阅读并同意本政策后使用本应用。</p>
-        </Section>
-
-        <Section title="政策更新">
-          <p>
-            本政策有实质性变化时，我们会更新生效日期与版本号，并在进入游戏前重新征得你的同意。
-            本页始终展示当前版本，可从「我的 → 隐私政策」回看。
-          </p>
-        </Section>
-      </main>
-
-      <div
-        className="border-t px-5 py-4"
-        style={{ borderColor: 'var(--line-200)', background: 'var(--surface-0)' }}
-      >
-        <div className="mx-auto w-full max-w-[720px]">
-          <button
-            type="button"
-            onClick={agree}
-            className="flex h-12 w-full items-center justify-center rounded-full bg-[var(--ink-900)] text-[15px] font-bold text-white"
-          >
-            我已阅读并同意
-          </button>
-          <p className="mt-2 text-center text-[11px] leading-5" style={{ color: 'var(--ink-500)' }}>
-            不同意将无法进入游戏。已同意后不会再次弹出，可随时回看。
-          </p>
+          {!accepted ? (
+            <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={handleDecline}
+                className="flex-1 rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm font-medium text-[var(--ink-soft)] hover:bg-[var(--surface-50)]"
+              >
+                拒绝
+              </button>
+              <button
+                type="button"
+                onClick={handleAccept}
+                className="flex-1 rounded-xl bg-[var(--ink)] px-4 py-3 text-sm font-medium text-white hover:opacity-90"
+              >
+                同意并进入游戏
+              </button>
+            </div>
+          ) : (
+            <div className="border-t border-[var(--border)] pt-4">
+              {!confirmRevoke ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmRevoke(true)}
+                  className="w-full rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3 text-sm font-medium text-rose-700 hover:bg-rose-100/70 transition-colors"
+                >
+                  撤回同意
+                </button>
+              ) : (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 space-y-3">
+                  <div className="text-sm font-medium text-rose-900">
+                    确认撤回隐私政策同意？
+                  </div>
+                  <p className="text-xs leading-relaxed text-rose-800">
+                    撤回后将立即退出游戏主界面并回到隐私政策页，未重新同意前无法继续抽卡、对战或游玩。
+                  </p>
+                  <div className="flex gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRevoke(false)}
+                      className="flex-1 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-medium text-[var(--ink)]"
+                    >
+                      取消
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRevoke}
+                      className="flex-1 rounded-lg bg-rose-600 px-3 py-2 text-xs font-medium text-white hover:bg-rose-700"
+                    >
+                      确认撤回并退出
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

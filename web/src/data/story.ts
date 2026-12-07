@@ -116,9 +116,9 @@ export function nextBeatIndex(act: StoryAct, beat: number): number {
   return beat + 1 >= act.beats.length ? -1 : beat + 1;
 }
 
-/** 跳过本幕：交给本幕首个未完成步骤（没有则本幕结束）。 */
+/** 跳过本幕：交给本幕首个未完成必做步骤（没有则本幕结束）。 */
 export function firstOpenStep(act: StoryAct, done: Set<string>): StoryStep | undefined {
-  return act.steps.find((step) => !done.has(step.id));
+  return act.steps.find((step) => !step.optional && !done.has(step.id));
 }
 
 /** 剧情背景素材目录（素材随 web/public 静态分发）。 */
