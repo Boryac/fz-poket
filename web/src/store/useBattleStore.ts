@@ -213,6 +213,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     set({ error: null, phase: 'queue', leaveAfterForfeit: false });
     try {
       await joinBattleQueue(characterId, cards);
+      // 入队成功即推进剧情对战步骤（battle_queued 由服务端核验）。
+      void useStoryStore.getState().completeCurrentStep();
     } catch (error) {
       set({ phase: 'prep', error: errorMessage(error) });
     }

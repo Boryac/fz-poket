@@ -112,7 +112,7 @@ export function HomeScreen({ onGoTrip, onOpenBuild, onOpenFurniture, onOpenRetur
       <SceneStage onHotspot={onHotspot} onPoke={poke}>
         <CaizongCharacter />
 
-        {furniture.placed.length > 0 && (
+        {furniture.placed.length > 0 && scene === 'yard' && (
           <div className="furniture-layer">
             {furniture.placed.map((id: FurnitureId, i) => (
               <button key={id} className={`furniture-spot spot-${i}`} onClick={onOpenFurniture} aria-label={FURNITURE[id].name} title={FURNITURE[id].name}>
@@ -140,11 +140,12 @@ export function HomeScreen({ onGoTrip, onOpenBuild, onOpenFurniture, onOpenRetur
             <span className="visitor-bubble">{visitor.greeted ? FRIENDS[visitor.friendId].name : `${FRIENDS[visitor.friendId].name}来了`}</span>
           </button>
         )}
+
+        {/* 明信片墙相框：必须在 frame 内，与背景图同坐标系（见 WallLayer） */}
+        <Slot name="home" notify={notify} />
       </SceneStage>
 
       <SceneMenu notify={notify} onOpenBuild={onOpenBuild} />
-
-      <Slot name="home" notify={notify} />
 
       {/* 场景工具条：收尘/信箱/手账/布置，不遮挡场景主体 */}
       <div className="scene-dock">

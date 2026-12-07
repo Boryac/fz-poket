@@ -1,4 +1,6 @@
-/* 故事模式：全屏视觉小说。竖屏上下（立绘上、对白下），横屏左右（立绘右、对白左下）。 */
+/* 故事模式：全屏视觉小说。三区流式布局——顶栏 / 场景区 / 对白区。
+   立绘锚定在场景区底部，对白框是独立的流内区域，结构上不可能重叠，
+   任意屏幕比例无需逐档适配（竖屏立绘居中偏右，横屏立绘右锚）。 */
 .story-page {
   position: relative;
   display: flex;
@@ -10,6 +12,15 @@
   color: var(--ink-900);
   font-family: var(--font);
   user-select: none;
+}
+
+/* 场景区：背景 / 压暗 / 章节条 / 立绘都相对本区域定位 */
+.story-stage {
+  position: relative;
+  z-index: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .story-bg {
@@ -32,12 +43,11 @@
     linear-gradient(to right, rgba(12, 18, 26, 0.34) 0%, rgba(12, 18, 26, 0) 42%);
 }
 
+/* 顶栏：流内区域，场景区自然避让 */
 .story-topbar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
   z-index: 5;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -61,12 +71,13 @@
 .story-chapter.show { opacity: 0.9; }
 .story-chapter img { width: 100%; display: block; }
 
+/* 立绘：锚定场景区底部，脚底即对白区顶边，永不会被对白框遮挡 */
 .story-char {
   position: absolute;
   right: 4%;
   bottom: 0;
   z-index: 2;
-  max-height: 66%;
+  max-height: 100%;
   max-width: 58%;
   object-fit: contain;
   object-position: bottom center;
@@ -78,13 +89,12 @@
 }
 .story-char.show { opacity: 1; transform: none; }
 
-/* 对白框：绝对定位贴底，避免与顶部操作栏重叠 */
+/* 对白区：独立流内区域，贴底 */
 .story-box {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: calc(18px + env(safe-area-inset-bottom));
+  position: relative;
   z-index: 6;
+  flex: none;
+  margin: 0 14px calc(18px + env(safe-area-inset-bottom));
   padding: 16px 18px 18px;
   border-radius: 20px;
   background: rgba(255, 253, 246, 0.94);
@@ -137,13 +147,12 @@
   letter-spacing: 0.08em;
 }
 
-/* 交接卡：把「该做什么」交给新手模式 */
+/* 交接卡：与对白区同为流内区域，把「该做什么」交给新手模式 */
 .story-handoff {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: calc(18px + env(safe-area-inset-bottom));
+  position: relative;
   z-index: 6;
+  flex: none;
+  margin: 0 14px calc(18px + env(safe-area-inset-bottom));
   padding: 18px;
   border-radius: 20px;
   background: rgba(255, 253, 246, 0.96);
@@ -234,19 +243,13 @@
   justify-content: center;
 }
 
-/* 横屏：立绘靠右、对白左下 */
+/* 横屏：立绘靠右，对白区底部满宽（流内布局下天然不重叠） */
 @media (min-aspect-ratio: 4/3) {
   .story-char {
     right: 3%;
     bottom: 0;
     max-height: 100%;
     max-width: 46%;
-  }
-  .story-box {
-    max-width: 52%;
-  }
-  .story-handoff {
-    max-width: 52%;
   }
   .story-text { font-size: 17px; }
 }

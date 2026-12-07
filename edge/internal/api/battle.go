@@ -294,9 +294,13 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 			"stake":       stake,
 		})
 		h.mu.Unlock()
+		// 入队即留痕：剧情 battle_queued 步骤的服务端核验依据；日志失败不阻断匹配。
+		_ = h.store.LogBattleQueueJoin(ctx, playerID)
 		return nil
 	}
 	h.mu.Unlock()
+	// 已配对同样视为入队成功，留痕同上。
+	_ = h.store.LogBattleQueueJoin(ctx, playerID)
 
 	// Engine and store work stays outside the hub lock.
 	if err := h.startMatch(ctx, cfg, opponent, entry); err != nil {

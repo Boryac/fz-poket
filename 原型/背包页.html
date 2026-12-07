@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>背包 · 菜总</title>
+<style>
+  /* 菜总既有设计 token（木质纸感），可调值集中在 :root */
+  :root {
+    --bg: #f4efc6;
+    --paper: #fbf5df;
+    --paper-2: #fffdf2;
+    --wood: #c9a36b;
+    --wood-line: #6b4a2a;
+    --wood-soft: #a98a63;
+    --ink: #4b3a22;
+    --ink-soft: #7a6547;
+    --ink-faint: #a28c69;
+    --leaf: #8fbf4d;
+    --leaf-deep: #5e8434;
+    --gold: #d9a441;
+    --gold-deep: #a97f1b;
+    --danger: #b5533c;
+    --radius: 16px;
+    --shadow: 0 3px 0 rgba(107, 74, 42, 0.22);
+    --font: "Alibaba PuHuiTi 2.0", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-display: "Alimama ShuHeiTi", "Alibaba PuHuiTi 2.0", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #e8e0b8; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 24px 12px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .phone {
+    width: 100%;
+    max-width: 420px;
+    background: var(--bg);
+    border-radius: 34px;
+    overflow: hidden;
+    box-shadow: 0 18px 44px rgba(74, 58, 42, 0.28);
+    display: flex;
+    flex-direction: column;
+    min-height: 780px;
+  }
+  /* 顶栏 */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: calc(14px + env(safe-area-inset-top)) 14px 12px;
+    background: linear-gradient(to bottom, rgba(75, 58, 34, 0.16), transparent);
+  }
+  .topbar button {
+    width: 34px; height: 34px;
+    border: 2px solid var(--wood-line);
+    border-radius: 12px;
+    background: var(--paper-2);
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    display: grid;
+    place-items: center;
+  }
+  .topbar button:active { transform: translateY(3px); box-shadow: none; }
+  .topbar h1 {
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+  }
+  .screen {
+    flex: 1;
+    padding: 4px 14px calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+  }
+  /* 区块卡片：统一容器化分组 */
+  .card {
+    background: var(--paper-2);
+    border: 2px solid var(--wood-line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 14px;
+  }
+  .sec-title {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 900;
+    color: #fff8e7;
+    background: linear-gradient(135deg, #8a6638, #6b4a2a);
+    padding: 5px 13px;
+    border-radius: 999px;
+    box-shadow: inset 0 -2px 0 rgba(107, 74, 42, 0.3);
+    margin-bottom: 12px;
+  }
+  /* 资源卡：数字为视觉焦点 */
+  .res-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .res-card {
+    background: var(--paper-2);
+    border: 2px solid var(--wood-line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 14px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+  }
+  .res-card span {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    letter-spacing: 0.1em;
+  }
+  .res-card b {
+    font-size: 34px;
+    font-weight: 900;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .res-card.dust b { color: var(--gold-deep); }
+  .res-card.frag b { color: var(--leaf-deep); }
+  /* 兑换按钮 */
+  .ex-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    height: 42px;
+    border: 2px solid var(--wood-line);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: transform 0.1s ease;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--leaf), var(--leaf-deep));
+    color: #fff8e7;
+    border-color: var(--leaf-deep);
+  }
+  .btn.small { height: 36px; font-size: 12px; padding: 0 12px; }
+  .btn.tiny { height: 34px; font-size: 12px; padding: 0 11px; }
+  /* 福签槽（Slot 占位） */
+  .slip-row { display: flex; gap: 10px; }
+  .slip {
+    flex: 1;
+    background: var(--paper);
+    border: 2px dashed var(--wood-soft);
+    border-radius: 12px;
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    padding: 18px 6px;
+    text-align: center;
+    line-height: 1.5;
+  }
+  /* 杂货铺行 */
+  .shop-list { display: flex; flex-direction: column; gap: 8px; }
+  .shop-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: var(--paper);
+    border: 1.5px solid rgba(107, 74, 42, 0.18);
+  }
+  .shop-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: var(--paper-2);
+    border: 1.5px solid rgba(107, 74, 42, 0.25);
+    display: grid;
+    place-items: center;
+    flex: none;
+    color: var(--wood-line);
+  }
+  .shop-main { flex: 1; min-width: 0; }
+  .shop-main b { font-size: 14px; font-weight: 800; }
+  .shop-main em { font-style: normal; color: var(--ink-soft); font-size: 12px; margin-left: 4px; }
+  .shop-main small { display: block; color: var(--ink-soft); font-size: 12px; margin-top: 2px; }
+  /* 普通卡 */
+  .card-list { display: flex; flex-direction: column; gap: 10px; }
+  .common-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: var(--paper);
+    border: 1.5px solid rgba(107, 74, 42, 0.18);
+  }
+  .card-thumb {
+    width: 46px; height: 46px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #f3d9a8, #e2bd85);
+    border: 1.5px solid rgba(107, 74, 42, 0.3);
+    display: grid;
+    place-items: center;
+    flex: none;
+    color: var(--wood-line);
+  }
+  .card-main { flex: 1; min-width: 0; }
+  .card-main b { font-size: 14px; font-weight: 800; display: block; }
+  .card-main small { color: var(--ink-soft); font-size: 12px; }
+  /* 建设进度 */
+  .build { display: flex; flex-direction: column; gap: 8px; }
+  .build-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .build-top b { font-family: var(--font-display); font-size: 14px; font-weight: 900; }
+  .build-top em { font-style: normal; color: var(--ink-soft); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .track {
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(107, 74, 42, 0.16);
+    overflow: hidden;
+  }
+  .track > i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--leaf-deep), var(--leaf));
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="topbar">
+    <button aria-label="返回">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>
+    </button>
+    <h1>背包</h1>
+  </div>
+  <main class="screen">
+    <!-- 资源 -->
+    <section class="res-grid">
+      <div class="res-card dust">
+        <span>坊巷尘</span>
+        <b>155</b>
+      </div>
+      <div class="res-card frag">
+        <span>碎片</span>
+        <b>12</b>
+      </div>
+    </section>
+
+    <!-- 兑换（汇率已在按钮上，不再另加说明文字） -->
+    <section class="card">
+      <h2 class="sec-title">坊巷尘 · 碎片兑换</h2>
+      <div class="ex-row">
+        <button class="btn">10 坊巷尘 → 1 碎片</button>
+        <button class="btn">1 碎片 → 10 坊巷尘</button>
+      </div>
+    </section>
+
+    <!-- 福签（Slot 槽位，演示占位） -->
+    <section class="card">
+      <h2 class="sec-title">福签</h2>
+      <div class="slip-row">
+        <div class="slip">今日福签<br>未求签</div>
+        <div class="slip">签筒<br>3 支</div>
+      </div>
+    </section>
+
+    <!-- 杂货铺 -->
+    <section class="card">
+      <h2 class="sec-title">杂货铺</h2>
+      <div class="shop-list">
+        <div class="shop-item">
+          <span class="shop-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M8 7c0-2 2-3 4-3s4 1 4 3"/><path d="M12 4v3"/></svg>
+          </span>
+          <span class="shop-main"><b>干粮</b><em>×3</em><small>出门的底气。</small></span>
+          <button class="btn tiny">2 碎片</button>
+        </div>
+        <div class="shop-item">
+          <span class="shop-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15"/><path d="M5 8c2.5 2.2 11.5 2.2 14 0"/><path d="M4 21h16"/></svg>
+          </span>
+          <span class="shop-main"><b>雨伞</b><em>×1</em><small>雨天也能出门。</small></span>
+          <button class="btn tiny" disabled>4 碎片</button>
+        </div>
+        <div class="shop-item">
+          <span class="shop-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 4 6v14l5-2z"/><path d="M9 4v16"/><path d="M14 8l6 2v10l-6-2z"/></svg>
+          </span>
+          <span class="shop-main"><b>地图</b><em>×0</em><small>让菜总更愿意走中程。</small></span>
+          <button class="btn tiny">3 碎片</button>
+        </div>
+        <div class="shop-item">
+          <span class="shop-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h9v6a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><path d="M15 9h2a2 2 0 0 1 0 4h-2"/><path d="M8 5c0-1.5 1-2 2-2"/></svg>
+          </span>
+          <span class="shop-main"><b>茉莉花茶</b><em>×2</em><small>提神，也提气。</small></span>
+          <button class="btn tiny">3 碎片</button>
+        </div>
+        <div class="shop-item">
+          <span class="shop-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 7h4M10 11h4M10 15h3"/></svg>
+          </span>
+          <span class="shop-main"><b>寿山石印章</b><em>×0</em><small>盖在明信片上留个印。</small></span>
+          <button class="btn tiny" disabled>6 碎片</button>
+        </div>
+        <div class="shop-item">
+          <span class="shop-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-4.5-3.2-7-6.4-7-9.6A4.4 4.4 0 0 1 12 8a4.4 4.4 0 0 1 7 3.4C19 14.6 16.5 17.8 12 21z"/></svg>
+          </span>
+          <span class="shop-main"><b>四叶草</b><em>×5</em><small>藏着一点小运气。</small></span>
+          <button class="btn tiny">2 碎片</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 普通卡（去掉冗余说明，按钮已表达用途） -->
+    <section class="card">
+      <h2 class="sec-title">普通卡</h2>
+      <div class="card-list">
+        <div class="common-card">
+          <span class="card-thumb">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/></svg>
+          </span>
+          <span class="card-main"><b>鱼丸</b><small>×4</small></span>
+          <button class="btn tiny">喂店 +20</button>
+        </div>
+        <div class="common-card">
+          <span class="card-thumb">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12c2-5 12-5 14 0-2 5-12 5-14 0z"/><circle cx="12" cy="12" r="2.4"/></svg>
+          </span>
+          <span class="card-main"><b>肉燕</b><small>×2</small></span>
+          <button class="btn tiny">喂店 +20</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 店铺建设 -->
+    <section class="card build">
+      <div class="build-top">
+        <b>店铺建设 · 小杂货铺</b>
+        <em>30 / 80</em>
+      </div>
+      <div class="track"><i style="width:37.5%"></i></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

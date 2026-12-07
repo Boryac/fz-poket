@@ -352,6 +352,10 @@ func (s *Store) migrate() error {
 	if err := s.migrateStoryV1(); err != nil {
 		return fmt.Errorf("migrate story: %w", err)
 	}
+	// 对战入队日志：剧情对战步骤的服务端核验依据。
+	if err := s.migrateBattleQueueLogV1(); err != nil {
+		return fmt.Errorf("migrate battle queue log: %w", err)
+	}
 	return nil
 }
 

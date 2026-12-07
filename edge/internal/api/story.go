@@ -330,11 +330,10 @@ func (h *Handler) storyVerify(ctx context.Context, playerID string, step *StoryS
 	case "checkin_success":
 		n, err := h.storyCount(ctx, `SELECT COUNT(1) FROM checkins WHERE player_id = ? AND result = 'success'`, playerID)
 		return n > 0, err
-	case "battle_finished":
-		n, err := h.storyCount(ctx,
-			`SELECT COUNT(1) FROM battle_matches WHERE (player_a = ? OR player_b = ?) AND winner IS NOT NULL`,
-			playerID, playerID)
-		return n > 0, err
+	case "battle_queued":
+		// 入队即算：对战是纯 PVP 匹配，完成对局依赖对手，入队才是确定性可达成的进度。
+		ok, err := h.store.HasBattleQueued(ctx, playerID)
+		return ok, err
 	case "cz_trip":
 		snap, err := h.store.CZSnapshot(ctx, playerID)
 		if errors.Is(err, store.ErrNoCZSave) {

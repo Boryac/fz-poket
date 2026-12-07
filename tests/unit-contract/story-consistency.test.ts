@@ -2,7 +2,7 @@
 // 且剧本引用的点位/卡牌、verify/unlock 白名单、task 结构都合法。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -37,7 +37,7 @@ const VERIFY = new Set([
   'exchange_any',
   'shop_purchase_any',
   'checkin_success',
-  'battle_finished',
+  'battle_queued',
   'cz_trip',
   'attested',
 ]);
@@ -158,6 +158,33 @@ test('verifyParam 与 verify 匹配', () => {
         if (step.verifyParam.cardId) {
           assert.ok(cardIds.has(resolve(step.verifyParam.cardId)), `${step.id} cardId 不存在`);
         }
+      }
+    }
+  }
+});
+
+test('scene.bg 指向真实存在的背景素材（横竖版都要有文件）', () => {
+  const bgDir = `${repoRoot}web/public/assets/story/bg`;
+  for (const act of shared.acts) {
+    const landscape = act.scene.bg;
+    assert.ok(existsSync(`${bgDir}/${landscape}`), `${act.id} 横版背景缺失: ${landscape}`);
+    const portrait = landscape.endsWith('-landscape.webp')
+      ? landscape.replace('-landscape.webp', '-portrait.webp')
+      : landscape;
+    assert.ok(existsSync(`${bgDir}/${portrait}`), `${act.id} 竖版背景缺失: ${portrait}`);
+  }
+});
+
+test('每步 verify 确定性可达：不依赖对手匹配等硬限制', () => {
+  for (const act of shared.acts) {
+    for (const step of act.steps) {
+      // 纯 PVP 匹配无机器人兜底，battle_finished 在低活跃时段可能永远无法达成。
+      assert.notEqual(step.verify, 'battle_finished', `${step.id} 使用会卡教程的 battle_finished`);
+      if (step.route === '/play/battle') {
+        assert.ok(
+          step.verify === 'battle_queued' || step.verify === 'attested',
+          `${step.id} 对战步骤应为入队即完成或到达即完成，实际: ${step.verify}`,
+        );
       }
     }
   }

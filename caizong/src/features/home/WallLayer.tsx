@@ -4,11 +4,21 @@ import type { CSSProperties } from 'react';
 import { useGame } from '../../game/store';
 import type { SlotProps } from '../slots';
 
-/** 与 furniture 的 spot-0/1/2 错开：相框贴墙边，菜总在中间。 */
+/**
+ * 相框锚点：相对 .scene-frame 的固定 px 偏移（不随屏幕比例变化）。
+ * 最坏情形是相框铺满屏幕（9:16 / 16:9），此时相框坐标即屏幕坐标，
+ * 顶栏(≈42px+安全区)、底栏(≈65px+安全区)、左工具条(横向≈236px)、
+ * 右菜单(≈46px)、主按钮(底部居中)的重叠区都是固定 px。
+ * 取覆盖最坏情形的偏移后，任何其他比例下相框缩小、UI 重叠区更小或消失，
+ * 同一偏移自动安全，无需逐比例适配。
+ */
 const SPOTS: CSSProperties[] = [
-  { left: '1%', top: '4%' },
-  { right: '1%', top: '4%' },
-  { left: '1%', bottom: '4%' },
+  // 左上：顶栏与工具条之下
+  { left: '8px', top: 'calc(env(safe-area-inset-top, 0px) + 132px)' },
+  // 右上：顶栏（最高约 85px）与宽工具条（宽约 345px）之下，右缘菜单列之外
+  { right: '54px', top: 'calc(env(safe-area-inset-top, 0px) + 132px)' },
+  // 左下：主按钮与底栏之上
+  { left: '8px', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 132px)' },
 ];
 
 export function WallLayer({ openSheet }: Pick<SlotProps, 'openSheet'>) {

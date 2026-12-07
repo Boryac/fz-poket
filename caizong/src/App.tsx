@@ -42,6 +42,27 @@ function notifyParent(message: unknown): void {
   window.parent.postMessage(message, parentOrigin());
 }
 
+// 成就公告标记：记录本机已弹过的成就，保证「首次获取才弹一次」。
+// 这是 UI 公告状态而非存档数据，与服务端权威存档不冲突；同源 iframe 重载共享。
+const ANNOUNCED_KEY = 'cz-ach-announced';
+
+function loadAnnounced(): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(ANNOUNCED_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((id) => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveAnnounced(ids: string[]): void {
+  try {
+    localStorage.setItem(ANNOUNCED_KEY, JSON.stringify(ids));
+  } catch {
+    /* 隐私模式等场景下退化为仅会话内生效 */
+  }
+}
+
 export default function App() {
   const boot = useGame((s) => s.boot);
   const newbieGiftClaimed = useGame((s) => s.newbieGiftClaimed);
@@ -64,7 +85,7 @@ export default function App() {
   const onlineError = useOnline((s) => s.error);
   const blockCode = useOnline((s) => s.blockCode);
   const toastTimer = useRef<number | null>(null);
-  const seenAchievements = useRef<string[]>([...achievements]);
+  const seenAchievements = useRef<string[]>(loadAnnounced());
   const seenMail = useRef<Set<string> | null>(null);
   const sessionStart = useRef(Date.now());
 
@@ -138,7 +159,12 @@ export default function App() {
       const names = ACHIEVEMENTS.filter((a) => fresh.includes(a.id)).map((a) => a.name);
       notify(`解锁成就：${names.join('、')}`);
     }
-    seenAchievements.current = achievements;
+    // 空档首渲染（hydration 之前）既不覆盖基线也不回写：否则会清掉公告标记，
+    // 导致每次重载 iframe 都把服务端已有成就当成新解锁重复弹窗。
+    if (achievements.length > 0) {
+      seenAchievements.current = achievements;
+      saveAnnounced(achievements);
+    }
   }, [achievements, notify]);
 
   // 新到一封途中来信：轻提示；SSR/UR 顺手上全服动态

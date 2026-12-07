@@ -1667,10 +1667,10 @@
     {
      "id": "s4-2",
      "title": "砚上对弈",
-     "hint": "坐上石桌，打完这一场",
+     "hint": "坐上石桌，入局一战",
      "anchor": "poi-wuta",
      "route": "/battle",
-     "verify": "battle_finished"
+     "verify": "battle_queued"
     },
     {
      "id": "s4-3",

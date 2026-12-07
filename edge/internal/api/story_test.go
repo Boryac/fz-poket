@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"testing"
@@ -187,5 +188,44 @@ func insertOpenedPack(t *testing.T, h *Handler, playerID string) {
 		playerID)
 	if err != nil {
 		t.Fatalf("insert pack: %v", err)
+	}
+}
+
+// TestStoryBattleQueuedVerify：s4-2 的 battle_queued 核验——入队前拦截，入队后放行。
+// 对战是纯 PVP 匹配，用「入队」而非「完成对局」作为确定性可达的进度信号。
+func TestStoryBattleQueuedVerify(t *testing.T) {
+	h := newTestHandler(t, &fakeEngine{})
+	cookie, csrf := sessionFlow(t, h)
+	playerID := playerIDOf(t, h, cookie)
+
+	// 进入第四幕，s4-2 才可完成。
+	rr := do(t, h, "PUT", "/api/v1/story/progress", map[string]any{"actId": "act4", "beat": 0}, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("enter act4: %d %s", rr.Code, rr.Body.String())
+	}
+
+	// 尚未入队：battle_queued 核验不通过。
+	rr = do(t, h, "POST", "/api/v1/story/steps/s4-2/complete", nil, cookie, csrf)
+	if rr.Code != http.StatusConflict {
+		t.Fatalf("expect 409 before queue, got %d %s", rr.Code, rr.Body.String())
+	}
+
+	// 记录一次入队。
+	if err := h.store.LogBattleQueueJoin(context.Background(), playerID); err != nil {
+		t.Fatalf("log queue join: %v", err)
+	}
+
+	rr = do(t, h, "POST", "/api/v1/story/steps/s4-2/complete", nil, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("complete after queue: %d %s", rr.Code, rr.Body.String())
+	}
+	var resp struct {
+		Completed bool `json:"completed"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if !resp.Completed {
+		t.Fatalf("expect completed=true after queue")
 	}
 }

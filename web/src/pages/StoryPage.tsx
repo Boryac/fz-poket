@@ -256,9 +256,6 @@ export default function StoryPage() {
 
   return (
     <div className="story-page" onClick={handoff ? undefined : advance}>
-      <img className="story-bg" src={actBackground(act, portrait)} alt="" draggable={false} />
-      <div className="story-veil" />
-
       <div className="story-topbar" onClick={(event) => event.stopPropagation()}>
         <button type="button" className="story-btn ghost small" onClick={() => navigate('/play/map')}>
           <IconArrowLeft size={15} /> 回地图
@@ -268,20 +265,26 @@ export default function StoryPage() {
         </button>
       </div>
 
-      {chapterShown && (
-        <div className="story-chapter show">
-          <img src={CHAPTER_BANNER} alt={act.title} draggable={false} />
-        </div>
-      )}
+      {/* 场景区：背景 / 压暗 / 章节条 / 立绘，立绘锚定区底不会被对白区遮挡 */}
+      <div className="story-stage">
+        <img className="story-bg" src={actBackground(act, portrait)} alt="" draggable={false} />
+        <div className="story-veil" />
 
-      {charSrc && (
-        <img
-          className={`story-char ${showChar ? 'show' : ''}`}
-          src={charSrc}
-          alt={currentBeat?.who ?? ''}
-          draggable={false}
-        />
-      )}
+        {chapterShown && (
+          <div className="story-chapter show">
+            <img src={CHAPTER_BANNER} alt={act.title} draggable={false} />
+          </div>
+        )}
+
+        {charSrc && (
+          <img
+            className={`story-char ${showChar ? 'show' : ''}`}
+            src={charSrc}
+            alt={currentBeat?.who ?? ''}
+            draggable={false}
+          />
+        )}
+      </div>
 
       {handoff && handoffStep ? (
         <div className="story-handoff" onClick={(event) => event.stopPropagation()}>
@@ -317,7 +320,7 @@ export default function StoryPage() {
       ) : null}
 
       {toast && (
-        <div className="absolute inset-x-0 bottom-[calc(150px+env(safe-area-inset-bottom))] z-10 flex justify-center px-6">
+        <div className="absolute inset-x-0 top-[calc(64px+env(safe-area-inset-top))] z-10 flex justify-center px-6">
           <div className="rounded-full bg-[var(--ink-900)] px-4 py-2 text-[12px] font-semibold text-white shadow-[var(--shadow-float)]">
             {toast}
           </div>
