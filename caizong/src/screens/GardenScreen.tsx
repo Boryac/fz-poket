@@ -4,7 +4,6 @@ import { formatRemaining, plotRemainingMs, seedYieldRange } from '../game/logic'
 import { useGame } from '../game/store';
 import { useNow } from '../hooks/useNow';
 import { Sheet } from '../components/Sheet';
-import { InfoTip } from '../components/InfoTip';
 import { Slot } from '../components/Slot';
 import { CarrotIcon, PumpkinIcon, SproutIcon } from '../components/Icons';
 import type { MealId, SeedId } from '../game/types';
@@ -32,10 +31,10 @@ export function GardenScreen({ notify }: Props) {
   const pickSeed = (seedId: SeedId) => {
     if (pickerPlot === null) return;
     if (plantSeed(pickerPlot, seedId)) {
-      notify(`种下了${SEEDS[seedId].name}`);
+      notify(`种下${SEEDS[seedId].name}`);
       setPickerPlot(null);
     } else {
-      notify('没有这种种子');
+      notify('种子不足');
     }
   };
 
@@ -44,33 +43,28 @@ export function GardenScreen({ notify }: Props) {
     const result = harvestPlot(index);
     if (result && seedId) {
       notify(
-        `收获 ${result.fragments} 碎片 · ${SEEDS[seedId].name} +${result.crop}${result.clover ? ' · 四叶草 +1' : ''}`,
+        `+${result.fragments} 碎片 · ${SEEDS[seedId].name} +${result.crop}${result.clover ? ' · 四叶草 +1' : ''}`,
       );
     }
   };
 
   const cook = (mealId: MealId) => {
-    if (cookMeal(mealId)) notify(`做好了一份${MEALS[mealId].name}`);
-    else notify('菜园里的食材还不够');
+    if (cookMeal(mealId)) notify(`做成${MEALS[mealId].name}`);
+    else notify('食材不足');
   };
 
   const canCook = (mealId: MealId) =>
     (Object.keys(MEALS[mealId].need) as SeedId[]).every((key) => (pantry[key] ?? 0) >= (MEALS[mealId].need[key] ?? 0));
 
   return (
-    <div className="screen garden-screen with-topbar">
-      <header className="screen-head">
-        <h1>菜园</h1>
-      </header>
-
+    <div className="screen garden-screen with-subbar">
       <div className="garden-plots">
         {garden.plots.map((plot, i) => {
           if (!plot) {
             return (
-              <button className="garden-plot empty" key={i} onClick={() => setPickerPlot(i)}>
-                <SproutIcon size={30} />
+              <button type="button" className="garden-plot empty" key={i} onClick={() => setPickerPlot(i)} aria-label="播种">
+                <span className="plot-plus" aria-hidden="true">+</span>
                 <span className="plot-title">空地</span>
-                <span className="plot-sub">点击播种</span>
               </button>
             );
           }
@@ -81,12 +75,20 @@ export function GardenScreen({ notify }: Props) {
           const progress = Math.min(1, Math.max(0, 1 - remaining / total));
           const ready = remaining <= 0;
           return (
-            <button className={`garden-plot planted ${ready ? 'ready' : ''}`} key={i} onClick={() => harvest(i)}>
-              <span className="plot-plant" style={{ transform: `scale(${0.65 + progress * 0.45})` }}>
+            <button
+              type="button"
+              className={`garden-plot planted ${ready ? 'ready' : ''}`}
+              key={i}
+              onClick={() => harvest(i)}
+              aria-label={ready ? `收获${def.name}` : `${def.name}生长中`}
+            >
+              <span className="plot-plant" style={{ transform: `scale(${0.7 + progress * 0.4})` }}>
                 <Icon size={34} />
               </span>
               <span className="plot-title">{def.name}</span>
-              <span className={`plot-sub ${ready ? 'ready' : ''}`}>{ready ? '收获' : formatRemaining(remaining)}</span>
+              <span className={`plot-sub ${ready ? 'ready' : ''}`}>
+                {ready ? '可收' : formatRemaining(remaining)}
+              </span>
               {!ready && (
                 <span className="plot-progress"><span style={{ width: `${progress * 100}%` }} /></span>
               )}
@@ -95,13 +97,14 @@ export function GardenScreen({ notify }: Props) {
         })}
       </div>
 
-      <div className="pantry-strip" aria-label="菜园仓房">
+      <div className="pantry-strip" aria-label="食材仓">
         {SEED_ORDER.map((id) => {
           const Icon = SEED_ICON[id];
           return (
             <span className="pantry-chip" key={id}>
               <Icon size={15} />
-              {SEEDS[id].name} ×{pantry[id] ?? 0}
+              <span>{SEEDS[id].name}</span>
+              <b>×{pantry[id] ?? 0}</b>
             </span>
           );
         })}
@@ -110,27 +113,31 @@ export function GardenScreen({ notify }: Props) {
       <Slot name="garden" notify={notify} />
 
       <section className="garden-kitchen">
-        <div className="section-title">
-          <b>小灶</b>
-          <span>食材做便当，装包后旅途更顺</span>
-        </div>
+        <div className="section-title"><b>小灶</b></div>
         <div className="meal-list">
           {MEAL_ORDER.map((id) => {
             const def = MEALS[id];
             const owned = meals[id] ?? 0;
-            const needs = (Object.keys(def.need) as SeedId[])
-              .map((key) => `${SEEDS[key].name}×${def.need[key]}`)
-              .join(' + ');
             return (
               <div className="meal-row" key={id}>
-                <span className="meal-icon"><SproutIcon size={22} /></span>
+                <span className="meal-icon"><SproutIcon size={20} /></span>
                 <span className="meal-main">
                   <b>{def.name} {owned > 0 && <em>×{owned}</em>}</b>
-                  <small>{needs} · {def.effectText}</small>
+                  <span className="meal-recipe">
+                    {(Object.keys(def.need) as SeedId[]).map((key) => {
+                      const ReqIcon = SEED_ICON[key];
+                      const ok = (pantry[key] ?? 0) >= (def.need[key] ?? 0);
+                      return (
+                        <span key={key} className={`recipe-chip ${ok ? 'ok' : ''}`}>
+                          <ReqIcon size={12} />×{def.need[key]}
+                        </span>
+                      );
+                    })}
+                    <span className="recipe-fx">{def.effectText}</span>
+                  </span>
                 </span>
-                <InfoTip text={`${def.desc} ${def.effectText}`} label={def.name} />
-                <button className="btn tiny" disabled={!canCook(id)} onClick={() => cook(id)}>
-                  做一份
+                <button type="button" className="btn tiny" disabled={!canCook(id)} onClick={() => cook(id)}>
+                  做
                 </button>
               </div>
             );
@@ -139,28 +146,25 @@ export function GardenScreen({ notify }: Props) {
       </section>
 
       <section className="garden-shop">
-        <div className="section-title">
-          <b>种子</b>
-          <span>用尘购买</span>
-        </div>
-        <div className="seed-list">
+        <div className="section-title"><b>种子</b></div>
+        <div className="seed-grid">
           {SEED_ORDER.map((id) => {
             const def = SEEDS[id];
             const Icon = SEED_ICON[id];
             const [min, max] = seedYieldRange(id, furniture.placed);
             return (
-              <div className="seed-row" key={id}>
-                <span className="seed-icon"><Icon size={24} /></span>
-                <span className="seed-main">
-                  <b>{def.name} <em>×{garden.seeds[id] ?? 0}</em></b>
-                  <small>{def.growMs / 3_600_000} 小时 · {min}-{max} 碎片</small>
-                </span>
+              <div className="seed-card" key={id}>
+                <span className="seed-card-count">×{garden.seeds[id] ?? 0}</span>
+                <span className="seed-icon"><Icon size={26} /></span>
+                <b>{def.name}</b>
+                <small>{def.growMs / 3_600_000}h · {min}-{max}碎</small>
                 <button
+                  type="button"
                   className="btn tiny"
                   disabled={dust < def.costDust}
                   onClick={() => {
-                    if (buySeed(id)) notify(`买了${def.name}种子`);
-                    else notify('尘不够');
+                    if (buySeed(id)) notify(`购入${def.name}种子`);
+                    else notify('尘不足');
                   }}
                 >
                   {def.costDust} 尘
@@ -179,22 +183,21 @@ export function GardenScreen({ notify }: Props) {
             const count = garden.seeds[id] ?? 0;
             return (
               <button
+                type="button"
                 key={id}
                 className="seed-pick"
                 disabled={count <= 0}
                 onClick={() => pickSeed(id)}
               >
-                <span className="seed-icon"><Icon size={28} /></span>
+                <span className="seed-icon"><Icon size={26} /></span>
                 <span className="seed-main">
-                  <b>{def.name} <em>×{count}</em></b>
-                  <small>{def.desc}</small>
+                  <b>{def.name}</b>
+                  <small>{def.growMs / 3_600_000} 小时</small>
                 </span>
+                <span className="seed-pick-qty">×{count}</span>
               </button>
             );
           })}
-          {SEED_ORDER.every((id) => (garden.seeds[id] ?? 0) <= 0) && (
-            <p className="empty-note">还没有种子，先用尘买一些吧</p>
-          )}
         </div>
       </Sheet>
     </div>

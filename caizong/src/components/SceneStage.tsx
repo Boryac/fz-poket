@@ -1,11 +1,12 @@
-// 分层场景引擎：远（背景）/ 家具（道具剪影）/ 交互热点 / 前景遮挡 / 时段叠层。
-// 舞台按背景图原始比例（9:16 竖 / 16:9 横）精确 contain，所有场景层都放在 frame 内，
-// 热点与角色坐标因此始终与背景图对齐；frame 外的留白只显示纸色，不会拉伸画面。
+// 全出血手绘场景引擎：纯净背景图 + 环境时段/雨天叠层 + 自然热点（邮筒信封/菜园熟果微标）+ 角色/访客层。
+// 舞台按 cover 等比撑满容器，所有场景元素在 .scene-frame 内同坐标系精确对齐，绝不拉伸也无多余白边。
 import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame } from '../game/store';
+import { plotRemainingMs, tripRemainingMs } from '../game/logic';
 import { weatherOf } from '../game/calendar';
-import { CHARACTER_ANCHOR, HOTSPOTS, type HotspotKind, type SceneName } from '../game/sceneCoords';
+import { HOTSPOTS, type HotspotKind, type SceneName } from '../game/sceneCoords';
 import { useScene } from '../game/sceneState';
+import { useNow } from '../hooks/useNow';
 import '../styles/scene.css';
 
 const SCENE_BG: Record<SceneName, { portrait: string; landscape: string; portraitEmpty: string; landscapeEmpty: string }> = {
@@ -28,27 +29,30 @@ const OVERLAY_DUSK = 'assets/caizong-v1/backgrounds/overlay_dusk.webp';
 const OVERLAY_NIGHT = 'assets/caizong-v1/backgrounds/overlay_night.webp';
 const OVERLAY_RAIN = 'assets/caizong-v1/backgrounds/overlay_rain.webp';
 
-/** 真实时刻 → 时段叠层（不受 timeScale 影响）。 */
 function overlayFor(now: number): string {
   const h = new Date(now).getHours();
   if (h >= 5 && h < 9) return OVERLAY_DUSK;
   if (h >= 9 && h < 18) return OVERLAY_DAY;
+  if (h >= 18 && h < 20) return OVERLAY_DUSK;
   return OVERLAY_NIGHT;
 }
 
-interface FrameSize {
+export interface FrameSize {
   width: number;
   height: number;
   orientation: 'portrait' | 'landscape';
 }
 
-/** 按舞台实际尺寸计算背景图 contain 后的精确矩形。 */
+/**
+ * 按 cover 等比铺满容器（无四周留白），并使背景图与内部百分比坐标像素级绑定。
+ * 极端扁平/细长比下适度约束溢出比例，确保门/邮筒仍在可视区内。
+ */
 function measureFrame(width: number, height: number): FrameSize {
   const orientation: FrameSize['orientation'] = width / Math.max(1, height) >= 4 / 3 ? 'landscape' : 'portrait';
   const ratio = orientation === 'landscape' ? 16 / 9 : 9 / 16;
   let w = width;
   let h = w / ratio;
-  if (h > height) {
+  if (h < height) {
     h = height;
     w = h * ratio;
   }
@@ -57,20 +61,19 @@ function measureFrame(width: number, height: number): FrameSize {
 
 interface Props {
   onHotspot: (kind: HotspotKind, label: string) => void;
-  /** 点击菜总本体触发的 poke（逗一逗）回调 */
-  onPoke?: () => void;
-  /** 角色、家具、访客、反应气泡等场景层；统一放进 frame 内 */
-  children?: ReactNode;
+  children?: (orientation: 'portrait' | 'landscape') => ReactNode;
 }
 
-export const SceneStage = memo(function SceneStage({ onHotspot, onPoke, children }: Props) {
+export const SceneStage = memo(function SceneStage({ onHotspot, children }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState<FrameSize>({ width: 0, height: 0, orientation: 'portrait' });
+  const now = useNow();
   const scene = useScene((s) => s.scene);
-  const shopLevel = useGame((s) => s.shopLevel);
-  const build = useGame((s) => s.build);
   const trip = useGame((s) => s.trip);
-  const [now, setNow] = useState(() => Date.now());
+  const timeScale = useGame((s) => s.timeScale);
+  const mailbox = useGame((s) => s.mailbox);
+  const garden = useGame((s) => s.garden);
+  const cloverPatch = useGame((s) => s.cloverPatch);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
@@ -85,90 +88,67 @@ export const SceneStage = memo(function SceneStage({ onHotspot, onPoke, children
     return () => observer.disconnect();
   }, []);
 
-  useLayoutEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-
   const orientation = frame.orientation;
-  const empty = shopLevel === 1 && build <= 0;
-  const suffix = empty ? 'Empty' : '';
-  const key = `${orientation}${suffix}` as 'portrait' | 'landscape' | 'portraitEmpty' | 'landscapeEmpty';
+  const remaining = trip ? tripRemainingMs(trip, now, timeScale) : 0;
+  const isAway = !!trip && remaining > 0;
+  // 庭院外出时切熄灯+门口行囊图，自然用画面传达“菜总出门了”
+  const useEmptyBg = scene === 'yard' && isAway;
+  const key = `${orientation}${useEmptyBg ? 'Empty' : ''}` as 'portrait' | 'landscape' | 'portraitEmpty' | 'landscapeEmpty';
   const bg = SCENE_BG[scene][key];
   const list = HOTSPOTS[scene];
-  const anchor = CHARACTER_ANCHOR[scene][orientation];
-  // 素材包只提供竖版 overlay：横屏不叠，避免 9:16 图在 16:9 画面里被压成竖条。
   const overlay = orientation === 'portrait'
     ? weatherOf(now) === 'rain'
       ? OVERLAY_RAIN
       : overlayFor(now)
     : null;
 
+  const unreadMail = mailbox.filter((m) => !m.read).length;
+  const hasReadyCrop = garden.plots.some((p) => p && plotRemainingMs(p, now, timeScale) <= 0);
+  const hasClover = (cloverPatch?.amount ?? 0) >= 1;
+  const gardenReady = hasReadyCrop || hasClover;
+
   return (
-    <div ref={stageRef} className={`scene-stage orientation-${orientation} scene-empty-${empty ? 1 : 0}`}>
+    <div ref={stageRef} className={`scene-stage orientation-${orientation}`}>
       <div
         className="scene-frame"
         style={{
           width: frame.width > 0 ? frame.width : undefined,
           height: frame.height > 0 ? frame.height : undefined,
-          ['--char-x' as string]: `${anchor.x * 100}%`,
-          ['--char-y' as string]: `${anchor.y * 100}%`,
         }}
       >
-        {/* far */}
         <img className="scene-bg" key={bg} src={bg} alt="" draggable={false} />
         {overlay && <img className="scene-overlay" src={overlay} alt="" draggable={false} />}
 
-        {/* furniture：院子道具剪影，仅院子场景渲染（室内不叠院子素材） */}
-        {!empty && scene === 'yard' && (
-          <div className="scene-furniture">
-            <img className="scene-prop scene-prop-stone-house" src="assets/caizong-v1/props/prop_stone_house.webp" alt="" draggable={false} />
-            <img className="scene-prop scene-prop-round-table" src="assets/caizong-v1/props/prop_round_table.webp" alt="" draggable={false} />
-            <img className="scene-prop scene-prop-bamboo" src="assets/caizong-v1/props/prop_bamboo_cluster.webp" alt="" draggable={false} />
-          </div>
-        )}
-
-        {/* 交互热点：frame 测量完成前不渲染（避免首帧塌缩到左上角）；
-            横屏美术中不存在的元素（landscape 坐标省略）不渲染 */}
         <div className="scene-hotspots">
           {frame.width > 0 &&
             list.map((h) => {
               const coord = h[orientation];
               if (!coord) return null;
+              const showMailBadge = scene === 'yard' && h.kind === 'mailbox' && unreadMail > 0;
+              const showGardenBadge = scene === 'yard' && h.kind === 'garden' && gardenReady;
               return (
                 <button
                   key={h.kind}
-                  className={`scene-hotspot hotspot-${h.kind}`}
-                  style={{
-                    left: `${coord.x * 100}%`,
-                    top: `${coord.y * 100}%`,
-                  }}
+                  type="button"
+                  className={`scene-hotspot hotspot-${h.kind}${showMailBadge || showGardenBadge ? ' has-cue' : ''}`}
+                  style={{ left: `${coord.x * 100}%`, top: `${coord.y * 100}%` }}
                   onClick={() => onHotspot(h.kind, h.label)}
                   aria-label={h.label}
                 >
-                  <span className="scene-hotspot-label">{h.label}</span>
+                  {showMailBadge && (
+                    <span className="hotspot-cue is-mail" aria-hidden="true">
+                      <img src="assets/caizong-v1/ui/small_envelope.webp" alt="" draggable={false} />
+                    </span>
+                  )}
+                  {showGardenBadge && (
+                    <span className="hotspot-cue is-garden" aria-hidden="true">✦</span>
+                  )}
                 </button>
               );
             })}
         </div>
 
-        {/* foreground occlusion：院子前景遮挡，仅院子场景渲染 */}
-        {!empty && scene === 'yard' && (
-          <div className="scene-foreground">
-            <img className="scene-prop scene-leaf-left" src="assets/caizong-v1/props/prop_banana_leaf_left.webp" alt="" draggable={false} />
-            <img className="scene-prop scene-leaf-right" src="assets/caizong-v1/props/prop_banana_leaf_right.webp" alt="" draggable={false} />
-            <img className="scene-prop scene-stones" src="assets/caizong-v1/props/prop_path_stones.webp" alt="" draggable={false} />
-          </div>
-        )}
-
-        {children}
-
-        {/* 菜总本体命中区：点击触发 poke */}
-        {onPoke && (
-          <button className="char-hit" onClick={onPoke} aria-label="逗一逗菜总" />
-        )}
-
-        {trip && <div className="scene-away-pill">菜总不在家 · {new Date(now).getHours()}点</div>}
+        {children?.(orientation)}
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+// 图鉴：计数直接合入分段标签（去除顶部重复汇总文字），明信片采用手绘邮票相框网格。
 import { useMemo, useState } from 'react';
 import { albumName, POSTCARDS } from '../game/data';
 import { albumProgress } from '../game/logic';
@@ -23,15 +24,17 @@ export function AlbumScreen({ notify }: AlbumProps) {
   const owned = useMemo(() => new Set(postcards), [postcards]);
   const progress = useMemo(() => albumProgress(postcards), [postcards]);
 
-  // 未拥有的明信片不占卡位：图鉴只渲染已拥有的；没有内容的册也不出现。
   const tabs = useMemo(() => {
-    const list: { key: AlbumTab; label: string }[] = [{ key: 'all', label: '全部' }];
-    if (progress.architecture.owned > 0) list.push({ key: 'architecture', label: '建筑册' });
-    if (progress.taste.owned > 0) list.push({ key: 'taste', label: '味道册' });
-    if (progress.special.owned > 0) list.push({ key: 'special', label: '奇遇' });
-    list.push({ key: 'diary', label: '日记' });
+    const list: { key: AlbumTab; label: string; count: number }[] = [
+      { key: 'all', label: '全部', count: postcards.length },
+    ];
+    if (progress.architecture.owned > 0) list.push({ key: 'architecture', label: '建筑', count: progress.architecture.owned });
+    if (progress.taste.owned > 0) list.push({ key: 'taste', label: '味道', count: progress.taste.owned });
+    if (progress.special.owned > 0) list.push({ key: 'special', label: '奇遇', count: progress.special.owned });
+    list.push({ key: 'diary', label: '日记', count: diaries.length });
     return list;
-  }, [progress.architecture.owned, progress.taste.owned, progress.special.owned]);
+  }, [postcards.length, progress.architecture.owned, progress.taste.owned, progress.special.owned, diaries.length]);
+
   const activeTab = tabs.some((t) => t.key === tab) ? tab : 'all';
 
   const list = useMemo(() => {
@@ -40,34 +43,23 @@ export function AlbumScreen({ notify }: AlbumProps) {
   }, [activeTab, owned]);
 
   return (
-    <div className="screen album-screen with-topbar">
-      <header className="screen-head">
-        <h1>图鉴</h1>
-      </header>
-
-      <section className="album-summary">
-        <div className="album-total">
-          <b>{postcards.length}</b>
-          <span>张已收集</span>
+    <div className="screen album-screen with-subbar">
+      {progress.finale.owned > 0 && (
+        <div className="finale-banner">
+          <RarityTag rarity="UR" /> 长卷《榕城风物》已展开
         </div>
-        <div className="album-bars">
-          {progress.architecture.owned > 0 && <span className="album-count">建筑册 · {progress.architecture.owned}</span>}
-          {progress.taste.owned > 0 && <span className="album-count">味道册 · {progress.taste.owned}</span>}
-          {progress.special.owned > 0 && <span className="album-count">奇遇 · {progress.special.owned}</span>}
-          {postcards.length === 0 && <span className="album-count empty">第一张明信片还在路上</span>}
-        </div>
-        {progress.finale.owned > 0 && (
-          <div className="finale-banner">
-            <RarityTag rarity="UR" /> 两册集齐 · 长卷《榕城风物》已展开，爱心树全员合照解锁
-          </div>
-        )}
-      </section>
+      )}
 
       <div className="seg-tabs">
         {tabs.map((t) => (
-          <button key={t.key} className={`seg-tab ${activeTab === t.key ? 'active' : ''}`} onClick={() => setTab(t.key)}>
+          <button
+            type="button"
+            key={t.key}
+            className={`seg-tab ${activeTab === t.key ? 'active' : ''}`}
+            onClick={() => setTab(t.key)}
+          >
             {t.label}
-            {t.key === 'diary' && diaries.length > 0 && <i>{diaries.length}</i>}
+            {t.count > 0 && <i>{t.count}</i>}
           </button>
         ))}
       </div>
@@ -81,11 +73,11 @@ export function AlbumScreen({ notify }: AlbumProps) {
               <PostcardCard key={def.id} def={def} index={i} onClick={() => setSelected(def)} />
             ))}
           </div>
-          {list.length === 0 && <p className="empty-note">还没有明信片</p>}
+          {list.length === 0 && <p className="empty-note">暂无明信片</p>}
         </>
       ) : (
         <div className="diary-list">
-          {diaries.length === 0 && <p className="empty-note">还没有日记</p>}
+          {diaries.length === 0 && <p className="empty-note">暂无日记</p>}
           {diaries.map((d) => (
             <article className="diary-card" key={d.id}>
               <div className="diary-meta">

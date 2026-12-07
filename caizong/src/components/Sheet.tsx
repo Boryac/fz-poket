@@ -10,10 +10,7 @@ interface SheetProps {
   wide?: boolean;
 }
 
-/**
- * 视口居中的弹层：遮罩 position: fixed 覆盖全屏，面板居中。
- * 打开时锁定最近的可滚动祖先（图鉴长列表等），关闭时还原，避免底层内容跟着滚。
- */
+/** 手绘木框居中弹层：遮罩锁定下层滚动，去掉工业风 grab bar。 */
 export function Sheet({ open, onClose, title, children, wide }: SheetProps) {
   const maskRef = useRef<HTMLDivElement | null>(null);
   const saved = useRef<{ el: Element; prev: string } | null>(null);
@@ -49,11 +46,10 @@ export function Sheet({ open, onClose, title, children, wide }: SheetProps) {
         aria-modal="true"
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <div className="sheet-grab" />
         <div className="sheet-head">
           {title ? <h3 className="sheet-title">{title}</h3> : <span />}
-          <button className="icon-btn small" onClick={onClose} aria-label="关闭">
-            <CloseIcon size={18} />
+          <button type="button" className="wood-close-btn" onClick={onClose} aria-label="关闭">
+            <CloseIcon size={16} />
           </button>
         </div>
         <div className="sheet-body">{children}</div>

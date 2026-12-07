@@ -13,26 +13,25 @@ const GIFTS = [
   { icon: UmbrellaIcon, label: '雨伞 ×1' },
   { icon: MapIcon, label: '地图 ×1' },
   { icon: CloverIcon, label: '四叶草 ×1' },
-  { icon: SproutIcon, label: '小青菜种子 ×2' },
-  { icon: TeaTableIcon, label: '小茶桌 ×1' },
+  { icon: SproutIcon, label: '青菜种 ×2' },
+  { icon: TeaTableIcon, label: '茶桌 ×1' },
 ];
 
 export function NewbieGiftSheet({ open, onAccept }: Props) {
   return (
     <Sheet open={open} onClose={onAccept} title="新人礼包">
       <div className="gift-head">
-        <img src="assets/characters/caizong-front.webp" alt="菜总" draggable={false} />
-        <p>菜总叼来一个纸包，放在你脚边。</p>
+        <img src="assets/caizong-v1/character/caizong_front.webp" alt="菜总" draggable={false} />
       </div>
       <div className="gift-list">
         {GIFTS.map(({ icon: Icon, label }) => (
           <div className="gift-row" key={label}>
-            <span className="gift-icon"><Icon size={22} /></span>
+            <span className="gift-icon"><Icon size={20} /></span>
             <span>{label}</span>
           </div>
         ))}
       </div>
-      <button className="btn primary big" onClick={onAccept}>
+      <button type="button" className="btn primary big" onClick={onAccept}>
         <GiftIcon size={18} /> 收下
       </button>
     </Sheet>
