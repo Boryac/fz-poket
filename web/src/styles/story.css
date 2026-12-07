@@ -14,15 +14,17 @@
   user-select: none;
 }
 
-/* 场景区：背景 / 压暗 / 章节条 / 立绘都相对本区域定位 */
+/* 场景区：章节卷轴 / 立绘都相对本区域定位；背景与压暗层在整页层，顶栏与对白区也覆盖 */
 .story-stage {
   position: relative;
-  z-index: 0;
+  z-index: 2;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  container-type: size;
 }
 
+/* 背景铺满整页（含顶栏、对白区与安全区）：cover 裁切填满，绝不拉伸变形 */
 .story-bg {
   position: absolute;
   inset: 0;
@@ -56,6 +58,18 @@
   background: linear-gradient(to bottom, rgba(10, 14, 20, 0.55), rgba(10, 14, 20, 0));
 }
 
+/* 顶栏按钮落在照片上：浅色玻璃样式保证任何背景都读得清 */
+.story-topbar .story-btn.ghost {
+  color: #f8f3e6;
+  border-color: rgba(248, 243, 230, 0.42);
+  background: rgba(10, 14, 20, 0.34);
+  backdrop-filter: blur(8px);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.story-topbar .story-btn.ghost:hover {
+  background: rgba(10, 14, 20, 0.55);
+}
+
 .story-chapter {
   position: absolute;
   left: 0;
@@ -67,9 +81,45 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.4s ease;
+  container-type: inline-size;
+}
+/* 矮屏（横版手机）按场景区高度收缩卷轴，避免卷轴被舞台裁掉只剩空白 */
+@supports (width: 1cqh) {
+  .story-chapter {
+    width: min(76%, 620px, calc(100cqh * 1.5));
+  }
 }
 .story-chapter.show { opacity: 0.9; }
 .story-chapter img { width: 100%; display: block; }
+
+/* 卷轴纸面上的剧幕标题：对位纸面区域（左/右 16%、上 34%、下 33%），居中书写 */
+.story-chapter-text {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 34%;
+  height: 33%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2%;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(15px, 4.4vw, 24px);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #3d2c18;
+  text-shadow: 0 1px 0 rgba(255, 252, 240, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* 字号跟随卷轴宽度（而非视口）：矮屏收缩后标题仍在纸面内 */
+@supports (width: 1cqw) {
+  .story-chapter-text {
+    font-size: clamp(12px, 6.6cqw, 24px);
+  }
+}
 
 /* 立绘：锚定场景区底部，脚底即对白区顶边，永不会被对白框遮挡 */
 .story-char {

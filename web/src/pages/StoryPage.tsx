@@ -268,6 +268,10 @@ export default function StoryPage() {
 
   return (
     <div className="story-page" onClick={handoff ? undefined : advance}>
+      {/* 背景铺满整页（含顶栏与对白区），cover 裁剪不拉伸；压暗层同域，保证任何比例都不露底色 */}
+      <img className="story-bg" src={actBackground(act, portrait)} alt="" draggable={false} />
+      <div className="story-veil" />
+
       <div className="story-topbar" onClick={(event) => event.stopPropagation()}>
         <button type="button" className="story-btn ghost small" onClick={() => navigate('/play/map')}>
           <IconArrowLeft size={15} /> 回地图
@@ -277,14 +281,12 @@ export default function StoryPage() {
         </button>
       </div>
 
-      {/* 场景区：背景 / 压暗 / 章节条 / 立绘，立绘锚定区底不会被对白区遮挡 */}
+      {/* 场景区：章节卷轴 / 立绘；立绘锚定区底不会被对白区遮挡 */}
       <div className="story-stage">
-        <img className="story-bg" src={actBackground(act, portrait)} alt="" draggable={false} />
-        <div className="story-veil" />
-
         {chapterShown && (
           <div className="story-chapter show">
-            <img src={CHAPTER_BANNER} alt={act.title} draggable={false} />
+            <img src={CHAPTER_BANNER} alt="" draggable={false} />
+            <div className="story-chapter-text">{act.title}</div>
           </div>
         )}
 
