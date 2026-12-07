@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import DivinationModal from '@/components/divination/DivinationModal';
+import { fetchDivinationStatus, type DivinationStatus } from '@/api/endpoints';
 import { PackStage } from '@/components/scene/PackStage';
 import { PackReveal } from '@/components/scene/PackReveal';
 import { useGameStore } from '@/store/useGameStore';
@@ -31,6 +33,14 @@ export default function OpenPage() {
   const [torn, setTorn] = useState(false);
   const [allFlipped, setAllFlipped] = useState(false);
   const soundEnabled = useGameStore((s) => s.soundEnabled);
+  const [divOpen, setDivOpen] = useState(false);
+  const [divStatus, setDivStatus] = useState<DivinationStatus | null>(null);
+
+  useEffect(() => {
+    fetchDivinationStatus()
+      .then(({ status }) => setDivStatus(status))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     sfx.setMute(!soundEnabled);
@@ -92,7 +102,24 @@ export default function OpenPage() {
             <IconDiamond size={11} className="text-[var(--gold)]" />
             坊巷尘 {dust}
           </span>
+          <button
+            type="button"
+            onClick={() => setDivOpen(true)}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-[var(--line-200)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink-700)] hover:bg-[var(--surface-50)]"
+          >
+            {divStatus?.threwToday ? '今日圣杯' : '掷圣杯'}
+            {divStatus?.packBoostActive && (
+              <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                +10%
+              </span>
+            )}
+          </button>
         </div>
+        <DivinationModal
+          open={divOpen}
+          onClose={() => setDivOpen(false)}
+          onStatusChange={setDivStatus}
+        />
         <Link
           to="/play/settings"
           aria-label="我的"

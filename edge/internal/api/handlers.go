@@ -89,44 +89,94 @@ func buildPackCardPools() {
 	packCardPools = pools
 }
 
-// rarityAt picks the next card id for a drawn rarity. The seen counter
-// distributes repeated rarities, while used guarantees a pack never contains
-// the same card id twice (user_cards has a unique (pack_id, card_def_id)).
-// Fallbacks walk a fixed rarity order so the result is deterministic.
-func rarityAt(packType, rarity string, seen map[string]int, used map[string]bool) string {
+// pickPackCards maps drawn rarities to real card ids using a seed-shuffled
+// order per rarity pool while guaranteeing no duplicate card_def_id in a pack.
+func pickPackCards(packType string, rarities []string, seedHex string) []string {
 	loadContent()
 	if len(packCardPools) == 0 {
 		buildPackCardPools()
 	}
 	pools := packCardPools[packType]
-	ids := pools[rarity]
-	for offset := 0; offset < len(ids); offset++ {
-		id := ids[(seen[rarity]+offset)%len(ids)]
-		if !used[id] {
-			seen[rarity]++
-			used[id] = true
-			return id
-		}
+	sum := sha256.Sum256([]byte(seedHex))
+	rng := mrand.New(mrand.NewSource(int64(binary.LittleEndian.Uint64(sum[:8]))))
+
+	shuffled := make(map[string][]string, len(pools))
+	for r, ids := range pools {
+		cp := append([]string(nil), ids...)
+		rng.Shuffle(len(cp), func(i, j int) { cp[i], cp[j] = cp[j], cp[i] })
+		shuffled[r] = cp
 	}
-	// Fall back across the pack's rarity table in canonical order, then to
-	// any unlocked card not yet used in this pack.
-	for _, fallbackRarity := range packRarityOrder {
-		for _, id := range pools[fallbackRarity] {
+
+	used := make(map[string]bool, len(rarities))
+	out := make([]string, 0, len(rarities))
+	for _, rarity := range rarities {
+		picked := ""
+		for _, id := range shuffled[rarity] {
 			if !used[id] {
-				used[id] = true
-				return id
+				picked = id
+				break
 			}
 		}
-	}
-	for _, fallbackRarity := range packRarityOrder {
-		for _, def := range cardsByID {
-			if def.Rarity == fallbackRarity && def.Unlocked && !used[def.ID] {
-				used[def.ID] = true
-				return def.ID
+		if picked == "" {
+			for _, fallbackRarity := range packRarityOrder {
+				for _, id := range shuffled[fallbackRarity] {
+					if !used[id] {
+						picked = id
+						break
+					}
+				}
+				if picked != "" {
+					break
+				}
 			}
 		}
+		if picked == "" {
+			for _, fallbackRarity := range packRarityOrder {
+				for _, def := range cardsByID {
+					if def.Rarity == fallbackRarity && def.Unlocked && !used[def.ID] {
+						picked = def.ID
+						break
+					}
+				}
+				if picked != "" {
+					break
+				}
+			}
+		}
+		if picked == "" {
+			picked = "card-n-01"
+		}
+		used[picked] = true
+		out = append(out, picked)
 	}
-	return "card-n-01"
+	return out
+}
+
+func rarityRank(r string) int {
+	switch r {
+	case "UR":
+		return 5
+	case "SSR":
+		return 4
+	case "SR":
+		return 3
+	case "R":
+		return 2
+	default:
+		return 1
+	}
+}
+
+func topRarityOf(rarities []string) string {
+	best := "N"
+	bestRank := 0
+	for _, r := range rarities {
+		if rk := rarityRank(r); rk > bestRank {
+			bestRank = rk
+			best = r
+		}
+	}
+	return best
 }
 
 // startCheckin creates a pending check-in.
@@ -303,6 +353,10 @@ func (h *Handler) grantPack(r *http.Request, p *store.Player, c *store.Checkin, 
 		return nil, err
 	}
 	luckBoost := inventory["lucky-charm"] > 0
+	srPlusBonus := 0.0
+	if inventory["shengbei-pack-boost"] > 0 {
+		srPlusBonus = 0.10
+	}
 	dustBonusPct := 0
 	if inventory["treasure-charm"] > 0 {
 		if item, ok := shopItemByID("treasure-charm"); ok {
@@ -311,15 +365,16 @@ func (h *Handler) grantPack(r *http.Request, p *store.Player, c *store.Checkin, 
 	}
 	// 按点位等级概率 roll 包型（S 点位 S70/A20/B10，A 点位 S20/A60/B20，B 点位 S5/A25/B70）
 	packType := rollPackType(poi.Level)
-	pityBefore, err := h.store.GetPity(ctx, p.ID, packType)
-	if err != nil {
-		return nil, err
-	}
 	tx, err := h.store.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
+
+	pityBefore, err := h.store.GetPity4DTx(ctx, tx, p.ID, packType)
+	if err != nil {
+		return nil, err
+	}
 
 	// 1. mark checkin success
 	if _, err := tx.ExecContext(ctx,
@@ -339,24 +394,25 @@ func (h *Handler) grantPack(r *http.Request, p *store.Player, c *store.Checkin, 
 		return nil, err
 	}
 	gResp, err := h.engine.Gacha(engineclient.GachaRequest{
-		SeedHex:    seed,
-		PackType:   packType,
-		URUnlocked: true, // 2026-12-05 口径：UR 可开卡包直接抽出，不再有船政任务门禁
-		LuckBoost:  luckBoost,
-		SsrStreak:  pityBefore,
+		SeedHex:     seed,
+		PackType:    packType,
+		URUnlocked:  true, // 2026-12-05 口径：UR 可开卡包直接抽出，不再有船政任务门禁
+		LuckBoost:   luckBoost,
+		SRPlusBonus: srPlusBonus,
+		Pity: &engineclient.PityState{
+			RCount:   pityBefore.RCount,
+			SRCount:  pityBefore.SRCount,
+			SSRCount: pityBefore.SSRCount,
+			URCount:  pityBefore.URCount,
+		},
+		SsrStreak: pityBefore.SSRCount,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	// 4. map each drawn rarity to a real card id; a rarity-keyed mapping is
-	// required for the lucky charm to have a visible effect.
-	cardIDs := make([]string, 0, len(gResp.Cards))
-	seen := make(map[string]int)
-	used := make(map[string]bool)
-	for _, rarity := range gResp.Cards {
-		cardIDs = append(cardIDs, rarityAt(packType, rarity, seen, used))
-	}
+	// 4. map each drawn rarity to a real card id via seed-shuffled selection.
+	cardIDs := pickPackCards(packType, gResp.Cards, gResp.Seed)
 
 	pack := &store.Pack{
 		ID:             newPackID(),
@@ -384,6 +440,15 @@ func (h *Handler) grantPack(r *http.Request, p *store.Player, c *store.Checkin, 
 			return nil, errors.New("lucky charm vanished")
 		}
 	}
+	if srPlusBonus > 0 {
+		used, err := h.store.ConsumeItemTx(ctx, tx, p.ID, "shengbei-pack-boost")
+		if err != nil {
+			return nil, err
+		}
+		if !used {
+			return nil, errors.New("shengbei pack boost vanished")
+		}
+	}
 	if dustBonusPct > 0 {
 		used, err := h.store.ConsumeItemTx(ctx, tx, p.ID, "treasure-charm")
 		if err != nil {
@@ -394,19 +459,34 @@ func (h *Handler) grantPack(r *http.Request, p *store.Player, c *store.Checkin, 
 		}
 	}
 
-	// 5. pity update: packs since last SSR for this pack type
-	hasSSR := false
-	for _, rarity := range gResp.Cards {
-		if rarity == "SSR" || rarity == "UR" {
-			hasSSR = true
-			break
-		}
+	// 5. 4D pity update + immutable audit log
+	nextPity := store.PityState{
+		PackType:      packType,
+		PacksSinceSsr: gResp.PityAfter.SSRCount,
+		RCount:        gResp.PityAfter.RCount,
+		SRCount:       gResp.PityAfter.SRCount,
+		SSRCount:      gResp.PityAfter.SSRCount,
+		URCount:       gResp.PityAfter.URCount,
+		TotalDraws:    pityBefore.TotalDraws + 1,
 	}
-	nextPity := pityBefore + 1
-	if hasSSR {
-		nextPity = 0
+	if err := h.store.UpsertPity4DTx(ctx, tx, p.ID, nextPity); err != nil {
+		return nil, err
 	}
-	if err := h.store.UpsertPityTx(ctx, tx, p.ID, packType, nextPity); err != nil {
+	trig := ""
+	if gResp.TriggeredPity != nil {
+		trig = *gResp.TriggeredPity
+	}
+	if err := h.store.InsertGachaLogTx(ctx, tx, store.GachaLogEntry{
+		ID:            "glog-" + newPackID(),
+		PlayerID:      p.ID,
+		PackID:        pack.ID,
+		PackType:      packType,
+		DrawIndex:     nextPity.TotalDraws,
+		TopRarity:     topRarityOf(gResp.Cards),
+		CardIDs:       cardIDs,
+		TriggeredPity: trig,
+		Seed:          gResp.Seed,
+	}); err != nil {
 		return nil, err
 	}
 
@@ -712,35 +792,55 @@ func (h *Handler) exchangePack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// 2026-12-05 口径：S/A/B 包兑换取消每月 2 次上限，不设次数限制；
-	// 仍按 exchangeCost 扣尘并写账本。
+	// 仍按 exchangeCost 扣尘并写账本，同时参与 4D 保底累计与圣杯祈福加成。
+	ctx := r.Context()
+	tx, err := h.store.DB.BeginTx(ctx, nil)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "exchange_failed", err.Error())
+		return
+	}
+	defer tx.Rollback()
+
+	pityBefore, err := h.store.GetPity4DTx(ctx, tx, p.ID, body.PackType)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "exchange_failed", err.Error())
+		return
+	}
+	srPlusBonus := 0.0
+	if usedBoost, err := h.store.ConsumeItemTx(ctx, tx, p.ID, "shengbei-pack-boost"); err == nil && usedBoost {
+		srPlusBonus = 0.10
+	}
+
 	seed, err := newSeedHex()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "seed_failed", err.Error())
 		return
 	}
 	gResp, err := h.engine.Gacha(engineclient.GachaRequest{
-		SeedHex:    seed,
-		PackType:   body.PackType,
-		URUnlocked: true, // 开卡包即有机会出 UR（含尘兑换所得卡包）
-		LuckBoost:  false,
-		SsrStreak:  0,
+		SeedHex:     seed,
+		PackType:    body.PackType,
+		URUnlocked:  true, // 开卡包即有机会出 UR（含尘兑换所得卡包）
+		LuckBoost:   false,
+		SRPlusBonus: srPlusBonus,
+		Pity: &engineclient.PityState{
+			RCount:   pityBefore.RCount,
+			SRCount:  pityBefore.SRCount,
+			SSRCount: pityBefore.SSRCount,
+			URCount:  pityBefore.URCount,
+		},
+		SsrStreak: pityBefore.SSRCount,
 	})
 	if err != nil {
 		writeError(w, http.StatusBadGateway, "engine_unavailable", "校验服务暂不可用")
 		return
 	}
-	cardIDs := make([]string, 0, len(gResp.Cards))
-	seen := make(map[string]int)
-	used := make(map[string]bool)
-	for _, rarity := range gResp.Cards {
-		cardIDs = append(cardIDs, rarityAt(body.PackType, rarity, seen, used))
-	}
+	cardIDs := pickPackCards(body.PackType, gResp.Cards, gResp.Seed)
 	if len(cardIDs) == 0 {
 		writeError(w, http.StatusInternalServerError, "empty_pool", "卡池为空")
 		return
 	}
-	pack, err := h.store.ExchangePack(r.Context(), p.ID, body.PackType, body.PoiID, cardIDs)
-	if err != nil {
+	packID := "pack-exc-" + newPackID()
+	if err := h.store.ExchangePackTx(ctx, tx, p.ID, body.PackType, body.PoiID, cardIDs, packID); err != nil {
 		if errors.Is(err, store.ErrNotEnoughDust) {
 			writeError(w, http.StatusConflict, "not_enough_dust", "粉尘不足")
 			return
@@ -748,8 +848,48 @@ func (h *Handler) exchangePack(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "exchange_failed", err.Error())
 		return
 	}
+	nextPity := store.PityState{
+		PackType:      body.PackType,
+		PacksSinceSsr: gResp.PityAfter.SSRCount,
+		RCount:        gResp.PityAfter.RCount,
+		SRCount:       gResp.PityAfter.SRCount,
+		SSRCount:      gResp.PityAfter.SSRCount,
+		URCount:       gResp.PityAfter.URCount,
+		TotalDraws:    pityBefore.TotalDraws + 1,
+	}
+	if err := h.store.UpsertPity4DTx(ctx, tx, p.ID, nextPity); err != nil {
+		writeError(w, http.StatusInternalServerError, "exchange_failed", err.Error())
+		return
+	}
+	trig := ""
+	if gResp.TriggeredPity != nil {
+		trig = *gResp.TriggeredPity
+	}
+	if err := h.store.InsertGachaLogTx(ctx, tx, store.GachaLogEntry{
+		ID:            "glog-" + newPackID(),
+		PlayerID:      p.ID,
+		PackID:        packID,
+		PackType:      body.PackType,
+		DrawIndex:     nextPity.TotalDraws,
+		TopRarity:     topRarityOf(gResp.Cards),
+		CardIDs:       cardIDs,
+		TriggeredPity: trig,
+		Seed:          gResp.Seed,
+	}); err != nil {
+		writeError(w, http.StatusInternalServerError, "exchange_failed", err.Error())
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		writeError(w, http.StatusInternalServerError, "exchange_failed", err.Error())
+		return
+	}
+	pack, err := h.store.GetPack(ctx, p.ID, packID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "exchange_failed", err.Error())
+		return
+	}
 	// 兑换扣了坊巷尘：回写菜总存档镜像，避免客户端下一次存档 PUT 重复计入。
-	_ = h.store.SyncCZMirror(r.Context(), p.ID)
+	_ = h.store.SyncCZMirror(ctx, p.ID)
 	writeJSON(w, http.StatusOK, h.packView(pack))
 }
 

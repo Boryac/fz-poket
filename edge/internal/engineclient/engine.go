@@ -9,12 +9,21 @@ import (
 	"time"
 )
 
+type PityState struct {
+	RCount   int `json:"r_count"`
+	SRCount  int `json:"sr_count"`
+	SSRCount int `json:"ssr_count"`
+	URCount  int `json:"ur_count"`
+}
+
 type GachaRequest struct {
-	SeedHex    string `json:"seed_hex"`
-	PackType   string `json:"pack_type"`
-	URUnlocked bool   `json:"ur_unlocked"`
-	LuckBoost  bool   `json:"luck_boost"`
-	SsrStreak  int    `json:"ssr_streak"`
+	SeedHex     string     `json:"seed_hex"`
+	PackType    string     `json:"pack_type"`
+	URUnlocked  bool       `json:"ur_unlocked"`
+	LuckBoost   bool       `json:"luck_boost"`
+	SRPlusBonus float64    `json:"sr_plus_bonus,omitempty"`
+	Pity        *PityState `json:"pity,omitempty"`
+	SsrStreak   int        `json:"ssr_streak"`
 }
 
 // CheckinRequest validates location samples against a POI.
@@ -49,10 +58,22 @@ type CheckinResponse struct {
 }
 
 type GachaResponse struct {
-	PackType  string   `json:"pack_type"`
-	Seed      string   `json:"seed"`
-	Cards     []string `json:"cards"`
-	SsrStreak int      `json:"ssr_streak"`
+	PackType      string    `json:"pack_type"`
+	Seed          string    `json:"seed"`
+	Cards         []string  `json:"cards"`
+	SsrStreak     int       `json:"ssr_streak"`
+	PityAfter     PityState `json:"pity_after"`
+	TriggeredPity *string   `json:"triggered_pity"`
+}
+
+type DivinationRequest struct {
+	SeedHex string `json:"seed_hex"`
+}
+
+type DivinationResponse struct {
+	Result string  `json:"result"`
+	Roll   float64 `json:"roll"`
+	Seed   string  `json:"seed"`
 }
 
 type Client struct {
@@ -95,6 +116,28 @@ func (c *Client) Gacha(req GachaRequest) (*GachaResponse, error) {
 		return nil, fmt.Errorf("engine status %d: %s", resp.StatusCode, string(raw))
 	}
 	var out GachaResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Divination rolls a bamboo blocks (掷圣杯) outcome via the engine RNG.
+func (c *Client) Divination(req DivinationRequest) (*DivinationResponse, error) {
+	body, err := json.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.http.Post(c.baseURL+"/divination", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("engine: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("engine status %d: %s", resp.StatusCode, string(raw))
+	}
+	var out DivinationResponse
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		return nil, err
 	}
@@ -203,8 +246,9 @@ type BattleConfig struct {
 
 // BattleReward is the engine's settlement rule result.
 type BattleReward struct {
-	Rarity string `json:"rarity"`
-	Draws  int    `json:"draws"`
+	Rarity   string   `json:"rarity"`
+	Draws    int      `json:"draws"`
+	Rarities []string `json:"rarities"`
 }
 
 // BattleConfig fetches the engine-owned battle rule table.
@@ -244,9 +288,14 @@ func (c *Client) BattleStake(rarity string) (*BattleStakeRule, error) {
 	return &out, nil
 }
 
-// BattleReward resolves reward rarity/draw count from stake rarity and score gap.
-func (c *Client) BattleReward(stakeRarity string, scoreGap int) (*BattleReward, error) {
-	body, _ := json.Marshal(map[string]any{"stake_rarity": stakeRarity, "score_gap": scoreGap})
+// BattleReward resolves reward rarity/draw count from stake rarity, score gap, RNG seed and optional SR+ bonus.
+func (c *Client) BattleReward(stakeRarity string, scoreGap int, seedHex string, srPlusBonus float64) (*BattleReward, error) {
+	body, _ := json.Marshal(map[string]any{
+		"stake_rarity":  stakeRarity,
+		"score_gap":     scoreGap,
+		"seed_hex":      seedHex,
+		"sr_plus_bonus": srPlusBonus,
+	})
 	resp, err := c.http.Post(c.baseURL+"/battle/reward", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("engine: %w", err)

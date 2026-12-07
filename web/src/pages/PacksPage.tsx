@@ -7,6 +7,8 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { PackArt } from '@/components/ui/PackArt';
 import { useGameStore } from '@/store/useGameStore';
 import { IconArrowRight, IconBag } from '@/components/ui/Icons';
+import DivinationModal from '@/components/divination/DivinationModal';
+import { fetchDivinationStatus, type DivinationStatus } from '@/api/endpoints';
 import type { PackType } from '@/types';
 
 const TYPE_COLOR: Record<PackType, string> = { S: '#C9A227', A: '#0E7C74', B: '#8E8E93' };
@@ -38,16 +40,56 @@ export default function PacksPage() {
     }
   }, []);
   const def = PACKS[selectedType];
+  const [divOpen, setDivOpen] = useState(false);
+  const [divStatus, setDivStatus] = useState<DivinationStatus | null>(null);
+  const autoShownRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchDivinationStatus()
+      .then(({ status }) => {
+        if (cancelled) return;
+        setDivStatus(status);
+        if (!status.threwToday && !autoShownRef.current) {
+          autoShownRef.current = true;
+          setDivOpen(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <PageEnter className="mx-auto flex h-full w-full max-w-[1440px] flex-col overflow-y-auto px-5 pb-32 lg:px-10 lg:pb-12">
       <PageHeader
         title="开包"
+        subtitle="每日开包前可掷圣杯祈福 · 圣杯享 SR+ 综合概率 +10%"
         action={
-          <span className="flex items-center gap-1.5 rounded-full bg-[var(--surface-100)] px-3 py-1.5 text-[11px] font-semibold lg:px-4 lg:py-2 lg:text-[12px]">
-            <IconBag size={13} /> 待开 {unopened.length}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDivOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-200)] bg-[var(--surface-0)] px-3 py-1.5 text-[11px] font-medium text-[var(--ink-800)] hover:bg-[var(--surface-50)] lg:px-4 lg:py-2 lg:text-[12px]"
+            >
+              <span>{divStatus?.threwToday ? '今日已掷圣杯' : '每日掷圣杯祈福'}</span>
+              {divStatus?.packBoostActive && (
+                <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                  SR+ +10%
+                </span>
+              )}
+            </button>
+            <span className="flex items-center gap-1.5 rounded-full bg-[var(--surface-100)] px-3 py-1.5 text-[11px] font-semibold lg:px-4 lg:py-2 lg:text-[12px]">
+              <IconBag size={13} /> 待开 {unopened.length}
+            </span>
+          </div>
         }
+      />
+      <DivinationModal
+        open={divOpen}
+        onClose={() => setDivOpen(false)}
+        onStatusChange={setDivStatus}
       />
 
       <main className="flex-1">

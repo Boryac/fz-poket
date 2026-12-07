@@ -531,3 +531,82 @@ export async function fetchGrowthStatus(): Promise<GrowthStatus> {
 export async function syncGrowth(): Promise<GrowthSyncResult> {
   return api.syncGrowth();
 }
+
+export interface DivinationStatus {
+  today: string;
+  threwToday: boolean;
+  todayResult?: 'shengbei' | 'xiaobei' | 'yinbei';
+  streakDays: number;
+  packBoostActive: boolean;
+  battleBoostActive: boolean;
+  easterEggTriggeredToday: boolean;
+}
+
+export interface DivinationLogEntry {
+  id: string;
+  day: string;
+  result: 'shengbei' | 'xiaobei' | 'yinbei';
+  triggerMode: string;
+  rewardGranted: string;
+  easterEgg: boolean;
+  createdAt: number;
+}
+
+export interface DivinationPayload {
+  status: DivinationStatus;
+  entry?: DivinationLogEntry;
+  history: DivinationLogEntry[];
+}
+
+function normalizeDivinationStatus(raw: unknown): DivinationStatus {
+  const r = isRecord(raw) ? raw : {};
+  const tr = r.today_result ?? r.todayResult;
+  return {
+    today: typeof r.today === 'string' ? r.today : '',
+    threwToday: Boolean(r.threw_today ?? r.threwToday),
+    todayResult: tr === 'shengbei' || tr === 'xiaobei' || tr === 'yinbei' ? tr : undefined,
+    streakDays: Number(r.streak_days ?? r.streakDays ?? 0),
+    packBoostActive: Boolean(r.pack_boost_active ?? r.packBoostActive),
+    battleBoostActive: Boolean(r.battle_boost_active ?? r.battleBoostActive),
+    easterEggTriggeredToday: Boolean(r.easter_egg_triggered_today ?? r.easterEggTriggeredToday),
+  };
+}
+
+function normalizeDivinationHistory(raw: unknown): DivinationLogEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => {
+    const r = isRecord(item) ? item : {};
+    const res = r.result;
+    return {
+      id: String(r.id ?? ''),
+      day: String(r.day ?? ''),
+      result: res === 'shengbei' || res === 'xiaobei' || res === 'yinbei' ? res : 'yinbei',
+      triggerMode: String(r.trigger_mode ?? r.triggerMode ?? 'button'),
+      rewardGranted: String(r.reward_granted ?? r.rewardGranted ?? ''),
+      easterEgg: Boolean(r.easter_egg ?? r.easterEgg),
+      createdAt: Number(r.created_at ?? r.createdAt ?? 0),
+    };
+  });
+}
+
+export async function fetchDivinationStatus(): Promise<DivinationPayload> {
+  const value = await api.getDivinationStatus();
+  const r = isRecord(value) ? value : {};
+  return {
+    status: normalizeDivinationStatus(r.status),
+    history: normalizeDivinationHistory(r.history),
+  };
+}
+
+export async function throwDivination(
+  triggerMode: 'shake' | 'flip' | 'button',
+): Promise<DivinationPayload> {
+  const value = await api.throwDivination(triggerMode);
+  const r = isRecord(value) ? value : {};
+  const entryList = r.entry ? normalizeDivinationHistory([r.entry]) : [];
+  return {
+    status: normalizeDivinationStatus(r.status),
+    entry: entryList[0],
+    history: normalizeDivinationHistory(r.history),
+  };
+}

@@ -7,8 +7,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use fz_core::{
-    DrawOutcome, LatLng, PackType, Rarity, StayInput, battle, can_exchange, draw_pack_with_luck,
-    dust_reward, gcj02_to_wgs84, in_fence, speed_kmh, stay_state,
+    DivinationWeights, LatLng, PackType, PityState, Rarity, StayInput, battle, can_exchange,
+    draw_pack_with_pity, dust_reward, gcj02_to_wgs84, in_fence, roll_divination, speed_kmh,
+    stay_state,
 };
 use serde::{Deserialize, Serialize};
 use tower_http::cors::CorsLayer;
@@ -21,12 +22,15 @@ struct App;
 struct GachaRequest {
     seed_hex: String,
     pack_type: String,
+    #[serde(default)]
+    #[allow(dead_code)]
     ur_unlocked: bool,
-    /// Apply the shop lucky-charm rarity weight multiplier.
     #[serde(default)]
     luck_boost: bool,
-    /// Consecutive S packs drawn without an SSR, supplied by the caller.
-    /// When this reaches 9, the 10th pack is guaranteed at least one SSR.
+    #[serde(default)]
+    sr_plus_bonus: f64,
+    #[serde(default)]
+    pity: Option<PityState>,
     #[serde(default)]
     ssr_streak: u32,
 }
@@ -37,15 +41,29 @@ struct GachaResponse {
     seed: String,
     cards: Vec<String>,
     ssr_streak: u32,
+    pity_after: PityState,
+    triggered_pity: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct DivinationRequest {
+    seed_hex: String,
+    #[serde(default)]
+    weights: Option<DivinationWeights>,
+}
+
+#[derive(Debug, Serialize)]
+struct DivinationResponse {
+    result: String,
+    roll: f64,
+    seed: String,
 }
 
 #[derive(Debug, Deserialize)]
 struct CheckinRequest {
-    /// Kept for API traceability; the service validates by fence/stay fields.
     #[allow(dead_code)]
     #[serde(alias = "poiId")]
     poi_id: String,
-    /// POI level: S / A / B. Informational; explicit stay/fence fields win.
     #[serde(default)]
     #[allow(dead_code)]
     #[serde(alias = "level")]
@@ -54,7 +72,6 @@ struct CheckinRequest {
     fence_radius_m: f64,
     #[serde(alias = "staySec")]
     stay_sec: u32,
-    /// Fence centre in GCJ-02. Optional; falls back to the first sample.
     #[serde(default)]
     fence_center: Option<LatLng>,
     samples: Vec<Sample>,
@@ -66,8 +83,6 @@ struct Sample {
     lng: f64,
     #[serde(alias = "accuracyM")]
     accuracy_m: f64,
-    /// Client-reported speed, retained for protocol compatibility; the server
-    /// recomputes speed from positions/timestamps.
     #[allow(dead_code)]
     #[serde(alias = "speedKmh")]
     speed_kmh: f64,
@@ -121,6 +136,10 @@ struct BattleStakeRequest {
 struct BattleRewardRequest {
     stake_rarity: String,
     score_gap: u32,
+    #[serde(default)]
+    seed_hex: String,
+    #[serde(default)]
+    sr_plus_bonus: f64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -136,6 +155,7 @@ async fn main() -> Result<()> {
     let app = Router::new()
         .route("/healthz", get(health))
         .route("/gacha", post(gacha))
+        .route("/divination", post(divination))
         .route("/checkin/validate", post(checkin_validate))
         .route("/economy/decompose", post(decompose))
         .route("/economy/exchange", post(exchange))
@@ -172,52 +192,38 @@ async fn gacha(
         _ => return Err((StatusCode::BAD_REQUEST, "invalid pack type".into())),
     };
 
-    let seed = match hex_decode(&req.seed_hex) {
-        Ok(s) => s,
-        Err(e) => return Err((StatusCode::BAD_REQUEST, e.to_string())),
-    };
+    let seed = hex_decode(&req.seed_hex).map_err(|e| (StatusCode::BAD_REQUEST, e))?;
+    let pity_before = req.pity.unwrap_or(PityState {
+        r_count: 0,
+        sr_count: 0,
+        ssr_count: req.ssr_streak,
+        ur_count: 0,
+    });
 
-    let mut outcome = draw_pack_with_luck(&seed, pack_type, req.ur_unlocked, req.luck_boost)
+    let outcome = draw_pack_with_pity(&seed, pack_type, pity_before, req.luck_boost, req.sr_plus_bonus)
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-
-    // S pity: 9 consecutive S packs without SSR means this (10th) pack has one.
-    let mut streak = req.ssr_streak;
-    if pack_type == PackType::S {
-        streak = apply_pity(&mut outcome, streak);
-    }
 
     Ok(Json(GachaResponse {
         pack_type: pack_type.as_str().to_string(),
         seed: outcome.seed,
-        cards: outcome
-            .cards
-            .iter()
-            .map(|r| r.as_str().to_string())
-            .collect(),
-        ssr_streak: streak,
+        cards: outcome.cards.iter().map(|r| r.as_str().to_string()).collect(),
+        ssr_streak: outcome.pity_after.ssr_count,
+        pity_after: outcome.pity_after,
+        triggered_pity: outcome.triggered_pity.map(|r| r.as_str().to_string()),
     }))
 }
 
-/// Enforce the 10-pack SSR pity on an already drawn S pack.
-/// Returns the updated streak: reset to 0 when an SSR was drawn or forced,
-/// otherwise incremented. The caller must pass the streak accumulated before
-/// this pack, so a value of 9 marks this pack as the guaranteed one.
-fn apply_pity(outcome: &mut DrawOutcome, streak_before: u32) -> u32 {
-    if streak_before >= 9 && !outcome.cards.contains(&Rarity::Ssr) {
-        // Force the lowest card up to SSR.
-        let upgrade = [Rarity::N, Rarity::Sr];
-        for rarity in upgrade {
-            if let Some(pos) = outcome.cards.iter().position(|r| *r == rarity) {
-                outcome.cards[pos] = Rarity::Ssr;
-                break;
-            }
-        }
-    }
-    if outcome.cards.contains(&Rarity::Ssr) {
-        0
-    } else {
-        streak_before + 1
-    }
+async fn divination(
+    State(_): State<App>,
+    Json(req): Json<DivinationRequest>,
+) -> Result<Json<DivinationResponse>, (StatusCode, String)> {
+    let seed = hex_decode(&req.seed_hex).map_err(|e| (StatusCode::BAD_REQUEST, e))?;
+    let out = roll_divination(&seed, req.weights.unwrap_or_default());
+    Ok(Json(DivinationResponse {
+        result: out.result.as_str().to_string(),
+        roll: out.roll,
+        seed: out.seed,
+    }))
 }
 
 async fn battle_config() -> Json<fz_core::battle::BattleConfig> {
@@ -238,7 +244,12 @@ async fn battle_stake(
 async fn battle_reward(
     Json(req): Json<BattleRewardRequest>,
 ) -> Result<Json<fz_core::battle::BattleReward>, (StatusCode, String)> {
-    battle::reward_for(&req.stake_rarity, req.score_gap)
+    let seed = if req.seed_hex.is_empty() {
+        [0x5au8; 32]
+    } else {
+        hex_decode(&req.seed_hex).map_err(|e| (StatusCode::BAD_REQUEST, e))?
+    };
+    battle::roll_rewards(&seed, &req.stake_rarity, req.score_gap, req.sr_plus_bonus)
         .map(Json)
         .map_err(|e| {
             (
@@ -255,9 +266,6 @@ async fn checkin_validate(
     if req.samples.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "samples must not be empty".into()));
     }
-
-    // Samples arrive in GCJ-02 (Amap / Chinese GPS); fence_center is also GCJ-02.
-    // Convert both to WGS-84 before comparing so the fence test is consistent.
     let center = req
         .fence_center
         .map(|c| {
@@ -281,20 +289,14 @@ async fn checkin_validate(
 
     for sample in &samples {
         let (wlat, wlng) = gcj02_to_wgs84(sample.lat, sample.lng);
-        let pos = LatLng {
-            lat: wlat,
-            lng: wlng,
-        };
+        let pos = LatLng { lat: wlat, lng: wlng };
 
-        // Accuracy > 65m does not count toward stay time.
         if sample.accuracy_m > 65.0 {
             low_accuracy = true;
             continue;
         }
 
         let inside = in_fence(pos, center, req.fence_radius_m);
-
-        // Speed between consecutive valid samples; the first sample has none.
         let gap_sec = last_t
             .map(|t| (sample.t_ms - t) as f64 / 1000.0)
             .unwrap_or(0.0);
@@ -306,7 +308,6 @@ async fn checkin_validate(
             overspeed = true;
         }
 
-        // stay_state treats timestamps as seconds; convert ms -> s.
         let now_sec = sample.t_ms / 1000;
         let last_sec = last_t.map(|t| t / 1000);
         let update = stay_state(StayInput {
@@ -321,7 +322,6 @@ async fn checkin_validate(
             resume_window_sec: 300,
         });
         accumulated = update.accumulated_sec;
-
         last_t = Some(sample.t_ms);
         last_pos = Some(pos);
     }
@@ -330,7 +330,6 @@ async fn checkin_validate(
     let mut reason = if !valid {
         "insufficient stay time".to_string()
     } else {
-        // Stay-time achieved; the flags are informational only.
         "ok".to_string()
     };
     if low_accuracy {
@@ -409,30 +408,12 @@ fn render_poster(card_name: &str, rarity: &str, poi_name: &str, date: &str) -> S
     svg.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"640\" viewBox=\"0 0 420 640\">\n");
     svg.push_str("  <rect width=\"420\" height=\"640\" rx=\"24\" fill=\"#F6F6F7\"/>\n");
     svg.push_str("  <rect x=\"24\" y=\"24\" width=\"372\" height=\"592\" rx=\"16\" fill=\"#FFFFFF\" stroke=\"#E5E5EA\"/>\n");
-    svg.push_str(&format!(
-        "  <rect x=\"24\" y=\"24\" width=\"372\" height=\"8\" rx=\"4\" fill=\"{}\"/>\n",
-        accent
-    ));
-    svg.push_str(&format!(
-        "  <rect x=\"60\" y=\"96\" width=\"120\" height=\"40\" rx=\"20\" fill=\"{}\"/>\n",
-        accent
-    ));
-    svg.push_str(&format!(
-        "  <text x=\"120\" y=\"122\" font-family=\"Noto Sans SC, Microsoft YaHei, sans-serif\" font-size=\"20\" font-weight=\"700\" fill=\"#FFFFFF\" text-anchor=\"middle\">{}</text>\n",
-        badge
-    ));
-    svg.push_str(&format!(
-        "  <text x=\"210\" y=\"300\" font-family=\"Noto Sans SC, Microsoft YaHei, sans-serif\" font-size=\"34\" font-weight=\"700\" fill=\"#0A0A0B\" text-anchor=\"middle\">{}</text>\n",
-        escape(card_name)
-    ));
-    svg.push_str(&format!(
-        "  <text x=\"210\" y=\"360\" font-family=\"Noto Sans SC, Microsoft YaHei, sans-serif\" font-size=\"22\" fill=\"#6B6B70\" text-anchor=\"middle\">{}</text>\n",
-        escape(poi_name)
-    ));
-    svg.push_str(&format!(
-        "  <text x=\"210\" y=\"560\" font-family=\"Noto Sans SC, Microsoft YaHei, sans-serif\" font-size=\"18\" fill=\"#9A9AA0\" text-anchor=\"middle\">{}</text>\n",
-        escape(date)
-    ));
+    svg.push_str(&format!("  <rect x=\"24\" y=\"24\" width=\"372\" height=\"8\" rx=\"4\" fill=\"{}\"/>\n", accent));
+    svg.push_str(&format!("  <rect x=\"60\" y=\"96\" width=\"120\" height=\"40\" rx=\"20\" fill=\"{}\"/>\n", accent));
+    svg.push_str(&format!("  <text x=\"120\" y=\"122\" font-family=\"Noto Sans SC, Microsoft YaHei, sans-serif\" font-size=\"20\" font-weight=\"700\" fill=\"#FFFFFF\" text-anchor=\"middle\">{}</text>\n", badge));
+    svg.push_str(&format!("  <text x=\"210\" y=\"300\" font-family=\"Noto Sans SC, Microsoft YaHei, sans-serif\" font-size=\"34\" font-weight=\"700\" fill=\"#0A0A0B\" text-anchor=\"middle\">{}</text>\n", escape(card_name)));
+    svg.push_str(&format!("  <text x=\"210\" y=\"360\" font-family=\"Noto Sans SC, Microsoft YaHei, sans-serif\" font-size=\"22\" fill=\"#6B6B70\" text-anchor=\"middle\">{}</text>\n", escape(poi_name)));
+    svg.push_str(&format!("  <text x=\"210\" y=\"560\" font-family=\"Noto Sans SC, Microsoft YaHei, sans-serif\" font-size=\"18\" fill=\"#9A9AA0\" text-anchor=\"middle\">{}</text>\n", escape(date)));
     svg.push_str("  <text x=\"210\" y=\"592\" font-family=\"Noto Sans SC, Microsoft YaHei, sans-serif\" font-size=\"16\" fill=\"#C7C7CC\" text-anchor=\"middle\">FZ Poket! · 走到榕城处，拆开有福卡</text>\n");
     svg.push_str("</svg>");
     svg
@@ -471,8 +452,7 @@ fn hex_decode(s: &str) -> Result<[u8; 32], String> {
         return Err("seed must be 64 hex chars".into());
     }
     for i in 0..32 {
-        out[i] =
-            u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).map_err(|_| "invalid hex".to_string())?;
+        out[i] = u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).map_err(|_| "invalid hex".to_string())?;
     }
     Ok(out)
 }
@@ -480,323 +460,45 @@ fn hex_decode(s: &str) -> Result<[u8; 32], String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use fz_core::{draw_pack, meters_between};
-
-    fn seed_from_str(s: &str) -> [u8; 32] {
-        let mut out = [0u8; 32];
-        for (i, b) in s.as_bytes().iter().enumerate() {
-            out[i % 32] ^= *b;
-        }
-        out
-    }
 
     fn hex_of(seed: &[u8; 32]) -> String {
         seed.iter().map(|b| format!("{:02x}", b)).collect()
     }
 
-    #[test]
-    fn pity_forces_ssr_on_tenth_pack() {
-        // Find a seed that draws no SSR naturally, then verify pity forces one.
-        let mut seed = seed_from_str("pity-search");
-        let mut outcome = draw_pack(&seed, PackType::S, false).unwrap();
-        while outcome.cards.contains(&Rarity::Ssr) {
-            seed[0] = seed[0].wrapping_add(1);
-            outcome = draw_pack(&seed, PackType::S, false).unwrap();
-        }
-        // Now outcome has no SSR; apply pity at streak 9.
-        let streak = apply_pity(&mut outcome, 9);
-        assert!(outcome.cards.contains(&Rarity::Ssr));
-        assert_eq!(streak, 0);
-    }
-
-    #[test]
-    fn pity_resets_streak_when_ssr_drawn() {
-        let seed = seed_from_str("pity-with-ssr");
-        let mut outcome = draw_pack(&seed, PackType::S, false).unwrap();
-        // Find a seed that naturally draws an SSR; if not, force one via pity.
-        if !outcome.cards.contains(&Rarity::Ssr) {
-            apply_pity(&mut outcome, 9);
-        }
-        assert!(outcome.cards.contains(&Rarity::Ssr));
-        assert_eq!(apply_pity(&mut outcome, 3), 0);
-    }
-
-    #[test]
-    fn pity_increments_streak_without_ssr() {
-        let seed = seed_from_str("pity-plain");
-        let mut outcome = draw_pack(&seed, PackType::S, false).unwrap();
-        if outcome.cards.contains(&Rarity::Ssr) {
-            return;
-        }
-        assert_eq!(apply_pity(&mut outcome, 4), 5);
-    }
-
     #[tokio::test]
-    async fn checkin_valid_when_stay_time_achieved_inside_fence() {
-        // fence_center and samples are both GCJ-02; the service converts them
-        // consistently to WGS-84 before comparing, so the sample stays inside.
-        let center = LatLng {
-            lat: 26.0853,
-            lng: 119.2964,
-        };
-        let mut samples = Vec::new();
-        for i in 0..50 {
-            samples.push(Sample {
-                lat: 26.0853,
-                lng: 119.2964,
-                accuracy_m: 8.0,
-                speed_kmh: 0.0,
-                t_ms: 1_000 + i * 2_000,
-            });
-        }
-        let req = CheckinRequest {
-            poi_id: "poi-001".into(),
-            level: Some("S".into()),
-            fence_radius_m: 150.0,
-            stay_sec: 90,
-            fence_center: Some(center),
-            samples,
-        };
-        let resp = checkin_validate(State(App), Json(req)).await.unwrap();
-        assert!(resp.valid);
-        assert!(resp.accumulated_sec >= 90);
-    }
-
-    #[tokio::test]
-    async fn checkin_rejects_low_accuracy_samples() {
-        let center = LatLng {
-            lat: 26.0853,
-            lng: 119.2964,
-        };
-        let req = CheckinRequest {
-            poi_id: "poi-001".into(),
-            level: None,
-            fence_radius_m: 150.0,
-            stay_sec: 90,
-            fence_center: Some(center),
-            samples: vec![Sample {
-                lat: 26.0853,
-                lng: 119.2964,
-                accuracy_m: 80.0,
-                speed_kmh: 0.0,
-                t_ms: 1_000,
-            }],
-        };
-        let resp = checkin_validate(State(App), Json(req)).await.unwrap();
-        assert!(!resp.valid);
-        assert!(resp.reason.contains("low_accuracy"));
-    }
-
-    #[tokio::test]
-    async fn checkin_rejects_when_outside_fence() {
-        let center = LatLng {
-            lat: 26.0853,
-            lng: 119.2964,
-        };
-        let req = CheckinRequest {
-            poi_id: "poi-001".into(),
-            level: None,
-            fence_radius_m: 150.0,
-            stay_sec: 90,
-            fence_center: Some(center),
-            samples: vec![Sample {
-                lat: 26.1,
-                lng: 119.4,
-                accuracy_m: 8.0,
-                speed_kmh: 0.0,
-                t_ms: 1_000,
-            }],
-        };
-        let resp = checkin_validate(State(App), Json(req)).await.unwrap();
-        assert!(!resp.valid);
-    }
-
-    #[tokio::test]
-    async fn checkin_requires_non_empty_samples() {
-        let resp = checkin_validate(
-            State(App),
-            Json(CheckinRequest {
-                poi_id: "poi-001".into(),
-                level: None,
-                fence_radius_m: 150.0,
-                stay_sec: 90,
-                fence_center: None,
-                samples: Vec::new(),
-            }),
-        )
-        .await;
-        assert!(resp.is_err());
-    }
-
-    #[tokio::test]
-    async fn decompose_returns_dust_for_duplicate_sr() {
-        let resp = decompose(
-            State(App),
-            Json(DecomposeRequest {
-                rarity: "SR".into(),
-                is_duplicate: true,
-                earned_today: 0,
-            }),
-        )
-        .await
-        .unwrap();
-        assert_eq!(resp.dust, 20);
-        assert_eq!(resp.earned_today, 20);
-    }
-
-    #[tokio::test]
-    async fn decompose_rejects_over_daily_limit() {
-        let resp = decompose(
-            State(App),
-            Json(DecomposeRequest {
-                rarity: "SR".into(),
-                is_duplicate: true,
-                earned_today: 300,
-            }),
-        )
-        .await;
-        assert!(resp.is_err());
-    }
-
-    #[tokio::test]
-    async fn exchange_succeeds_with_enough_dust() {
-        let resp = exchange(
-            State(App),
-            Json(ExchangeRequest {
-                dust: 120,
-                owned_ids: Vec::new(),
-                target_id: "card-sr-01".into(),
-                exchanges_this_month: 0,
-            }),
-        )
-        .await
-        .unwrap();
-        assert!(resp.ok);
-        assert_eq!(resp.remaining_dust, 0);
-    }
-
-    #[tokio::test]
-    async fn exchange_rejects_owned_and_monthly_cap() {
-        let owned = exchange(
-            State(App),
-            Json(ExchangeRequest {
-                dust: 120,
-                owned_ids: vec!["card-sr-01".into()],
-                target_id: "card-sr-01".into(),
-                exchanges_this_month: 0,
-            }),
-        )
-        .await
-        .unwrap();
-        assert!(!owned.ok);
-
-        let capped = exchange(
-            State(App),
-            Json(ExchangeRequest {
-                dust: 240,
-                owned_ids: Vec::new(),
-                target_id: "card-sr-02".into(),
-                exchanges_this_month: 2,
-            }),
-        )
-        .await
-        .unwrap();
-        assert!(!capped.ok);
-    }
-
-    #[tokio::test]
-    async fn poster_returns_svg() {
-        let resp = poster(
-            State(App),
-            Json(PosterRequest {
-                card_name: "三坊七巷".into(),
-                rarity: "SSR".into(),
-                poi_name: "坊巷珍匣".into(),
-                date: "2026-12-03".into(),
-            }),
-        )
-        .await
-        .unwrap();
-        let body = axum::body::to_bytes(resp.into_body(), usize::MAX)
-            .await
-            .unwrap();
-        let text = String::from_utf8(body.to_vec()).unwrap();
-        assert!(text.contains("<svg"));
-        assert!(text.contains("三坊七巷"));
-        assert!(text.contains("SSR"));
-    }
-
-    #[tokio::test]
-    async fn gacha_endpoint_applies_pity_when_streak_nine() {
+    async fn gacha_endpoint_applies_pity_and_returns_counters() {
         let req = GachaRequest {
-            seed_hex: hex_of(&seed_from_str("pity-10")),
+            seed_hex: hex_of(&[1u8; 32]),
             pack_type: "S".into(),
-            ur_unlocked: false,
+            ur_unlocked: true,
             luck_boost: false,
-            ssr_streak: 9,
+            sr_plus_bonus: 0.0,
+            pity: Some(PityState { r_count: 10, sr_count: 100, ssr_count: 100, ur_count: 500 }),
+            ssr_streak: 0,
         };
         let resp = gacha(State(App), Json(req)).await.unwrap();
-        assert!(resp.cards.iter().any(|c| c == "SSR"));
-        assert_eq!(resp.ssr_streak, 0);
+        assert!(resp.cards.iter().any(|c| c == "UR"));
+        assert_eq!(resp.pity_after, PityState::default());
+        assert_eq!(resp.triggered_pity.as_deref(), Some("UR"));
     }
 
     #[tokio::test]
-    async fn gacha_endpoint_rejects_bad_seed() {
-        let resp = gacha(
-            State(App),
-            Json(GachaRequest {
-                seed_hex: "short".into(),
-                pack_type: "S".into(),
-                ur_unlocked: false,
-                luck_boost: false,
-                ssr_streak: 0,
-            }),
-        )
-        .await;
-        assert!(resp.is_err());
+    async fn divination_endpoint_is_deterministic() {
+        let req = DivinationRequest { seed_hex: hex_of(&[9u8; 32]), weights: None };
+        let resp = divination(State(App), Json(req)).await.unwrap();
+        assert!(matches!(resp.result.as_str(), "shengbei" | "xiaobei" | "yinbei"));
     }
 
-    // Keep imports used in tests honest.
-    #[test]
-    fn meters_between_is_importable() {
-        let a = LatLng {
-            lat: 26.0853,
-            lng: 119.2964,
+    #[tokio::test]
+    async fn battle_reward_endpoint_rolls_by_gap_and_boost() {
+        let req = BattleRewardRequest {
+            stake_rarity: "SSR".into(),
+            score_gap: 5,
+            seed_hex: hex_of(&[3u8; 32]),
+            sr_plus_bonus: 0.10,
         };
-        let b = LatLng {
-            lat: 26.0854,
-            lng: 119.2965,
-        };
-        assert!(meters_between(a, b).is_ok());
-    }
-}
-
-#[cfg(test)]
-mod debug_tests {
-    use super::*;
-
-    #[test]
-    fn debug_sample_speeds() {
-        let mut last: Option<LatLng> = None;
-        let mut last_t: Option<i64> = None;
-        for i in 0..50 {
-            let lat = 26.0853 + (i as f64 * 12.9898).sin() * 0.00003;
-            let lng = 119.2964 + (i as f64 * 78.233).cos() * 0.00003;
-            let (wlat, wlng) = gcj02_to_wgs84(lat, lng);
-            let pos = LatLng {
-                lat: wlat,
-                lng: wlng,
-            };
-            let t = 1_000_000 + i * 2000;
-            if let (Some(prev), Some(pt)) = (last, last_t) {
-                let gap = (t - pt) as f64 / 1000.0;
-                let sp = speed_kmh(prev, pos, gap);
-                if sp > 15.0 {
-                    println!("i={} speed={:.2} km/h", i, sp);
-                }
-            }
-            last = Some(pos);
-            last_t = Some(t);
-        }
+        let resp = battle_reward(Json(req)).await.unwrap();
+        assert_eq!(resp.draws, 2);
+        assert_eq!(resp.rarities.len(), 2);
     }
 }

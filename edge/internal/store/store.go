@@ -164,8 +164,47 @@ func (s *Store) migrate() error {
 			player_id TEXT NOT NULL REFERENCES players(id),
 			pack_type TEXT NOT NULL,
 			packs_since_ssr INTEGER NOT NULL DEFAULT 0,
+			r_count INTEGER NOT NULL DEFAULT 0,
+			sr_count INTEGER NOT NULL DEFAULT 0,
+			ssr_count INTEGER NOT NULL DEFAULT 0,
+			ur_count INTEGER NOT NULL DEFAULT 0,
+			total_draws INTEGER NOT NULL DEFAULT 0,
 			PRIMARY KEY (player_id, pack_type)
 		)`,
+		`CREATE TABLE IF NOT EXISTS gacha_logs (
+			id TEXT PRIMARY KEY,
+			player_id TEXT NOT NULL REFERENCES players(id),
+			pack_id TEXT NOT NULL,
+			pack_type TEXT NOT NULL,
+			draw_index INTEGER NOT NULL,
+			top_rarity TEXT NOT NULL,
+			card_ids_json TEXT NOT NULL,
+			triggered_pity TEXT NOT NULL DEFAULT '',
+			seed TEXT NOT NULL DEFAULT '',
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_gacha_logs_player ON gacha_logs(player_id, pack_type, created_at DESC)`,
+		`CREATE TABLE IF NOT EXISTS divination_state (
+			player_id TEXT PRIMARY KEY REFERENCES players(id),
+			last_day TEXT NOT NULL DEFAULT '',
+			last_result TEXT NOT NULL DEFAULT '',
+			streak_days INTEGER NOT NULL DEFAULT 0,
+			last_shengbei_day TEXT NOT NULL DEFAULT '',
+			easter_egg_day TEXT NOT NULL DEFAULT '',
+			updated_at INTEGER NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS divination_logs (
+			id TEXT PRIMARY KEY,
+			player_id TEXT NOT NULL REFERENCES players(id),
+			day TEXT NOT NULL,
+			result TEXT NOT NULL,
+			trigger_mode TEXT NOT NULL,
+			seed TEXT NOT NULL DEFAULT '',
+			reward_granted TEXT NOT NULL DEFAULT '',
+			easter_egg INTEGER NOT NULL DEFAULT 0,
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_divination_logs_player ON divination_logs(player_id, created_at DESC)`,
 		`CREATE TABLE IF NOT EXISTS checkins (
 			id TEXT PRIMARY KEY,
 			player_id TEXT NOT NULL REFERENCES players(id),
@@ -310,6 +349,11 @@ func (s *Store) migrate() error {
 		{"players", "avatar", "TEXT NOT NULL DEFAULT ''"},
 		{"user_cards", "decomposed", "INTEGER NOT NULL DEFAULT 0"},
 		{"user_cards", "decomposed_at", "INTEGER"},
+		{"pity", "r_count", "INTEGER NOT NULL DEFAULT 0"},
+		{"pity", "sr_count", "INTEGER NOT NULL DEFAULT 0"},
+		{"pity", "ssr_count", "INTEGER NOT NULL DEFAULT 0"},
+		{"pity", "ur_count", "INTEGER NOT NULL DEFAULT 0"},
+		{"pity", "total_draws", "INTEGER NOT NULL DEFAULT 0"},
 	} {
 		if err := s.ensureColumn(col.table, col.name, col.ddl); err != nil {
 			return fmt.Errorf("migrate %s.%s: %w", col.table, col.name, err)
@@ -355,6 +399,10 @@ func (s *Store) migrate() error {
 	// 对战入队日志：剧情对战步骤的服务端核验依据。
 	if err := s.migrateBattleQueueLogV1(); err != nil {
 		return fmt.Errorf("migrate battle queue log: %w", err)
+	}
+	// 四维保底表迁移 + 剧情 max_act_id 与第一章 500 粉尘老玩家补发。
+	if err := s.migratePityAndStoryV2(); err != nil {
+		return fmt.Errorf("migrate pity and story v2: %w", err)
 	}
 	return nil
 }

@@ -109,6 +109,9 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/records", h.withAuth(h.records))
 	mux.HandleFunc("GET /api/v1/odds", h.odds)
 	mux.HandleFunc("GET /api/v1/leaderboard", h.leaderboard)
+	// 每日掷圣杯祈福：状态查询与掷杯判定。
+	mux.HandleFunc("GET /api/v1/divination/status", h.withAuth(h.divinationStatus))
+	mux.HandleFunc("POST /api/v1/divination/throw", h.withCSRF(h.withAuth(h.divinationThrow)))
 	// 答题对战：SSE 推送房间状态，REST 提交匹配/答案/认输。
 	mux.HandleFunc("GET /api/v1/battle/config", h.withAuth(h.battleConfig))
 	mux.HandleFunc("GET /api/v1/battle/events", h.withAuth(h.battleEvents))

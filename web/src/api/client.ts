@@ -178,6 +178,9 @@ export const api = {
   getOdds: () => request<unknown>('/odds'),
   getRecords: () => request<unknown>('/records'),
   getLeaderboard: () => request<unknown>('/leaderboard'),
+  getDivinationStatus: () => request<unknown>('/divination/status'),
+  throwDivination: (triggerMode: 'shake' | 'flip' | 'button') =>
+    request<unknown>('/divination/throw', { method: 'POST', body: { trigger_mode: triggerMode } }),
   getGrowthConfig: () => request<GrowthConfig>('/growth/config'),
   getGrowthStatus: () => request<GrowthStatus>('/growth/status'),
   syncGrowth: () => request<GrowthSyncResult>('/growth/sync', { method: 'POST', body: {} }),
