@@ -268,7 +268,7 @@ function PrepScreen({
           <h2>选择你的伙伴</h2>
           <span className="battle-section-en">CHOOSE CHARACTER</span>
         </div>
-        <div className="battle-char-grid">
+        <div className="battle-char-grid" data-story-anchor="battle.char">
           {characters.map((character) => {
             const selected = character.id === characterId;
             return (

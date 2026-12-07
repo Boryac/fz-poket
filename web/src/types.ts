@@ -242,6 +242,9 @@ export type StoryBeatKind = 'narration' | 'say' | 'scene' | 'task';
 
 export type StoryWho = 'rongrong' | 'xiaofang' | 'xiangxiang' | 'qiqi' | 'yuwan' | 'fufu' | 'caizong' | 'you';
 
+/** 立绘表情：剧本 say beat 显式携带，决定用哪套差分。 */
+export type StoryMood = 'idle' | 'smug' | 'surprised';
+
 export interface StoryPackReward {
   packType: PackType;
   poiId: string;
@@ -261,6 +264,8 @@ export interface StoryBeat {
   kind: StoryBeatKind;
   text: string;
   who?: StoryWho;
+  /** kind === 'say' 时的表情；旧内容缺失时前端按文案特征兜底推断。 */
+  mood?: StoryMood;
   /** kind === 'task' 时指向本幕的 step id，剧情在此交接给新手模式。 */
   step?: string;
 }

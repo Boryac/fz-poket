@@ -35,6 +35,7 @@ export function DesktopNav() {
             <NavLink
               key={item.key}
               to={item.to}
+              data-story-anchor={`nav.${item.key}`}
               className={({ isActive }) => {
                 const active = forceActive || isActive;
                 return `relative flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-bold transition-colors ${

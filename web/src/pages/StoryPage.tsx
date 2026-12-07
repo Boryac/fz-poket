@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as sfx from '@/vendor/openpack/sfx';
 import { useStoryStore } from '@/store/useStoryStore';
 import { actBackground, actById, describeGranted, firstOpenStep, nextBeatIndex, completedSet, storyRoute, stepById } from '@/data/story';
-import type { StoryAct, StoryWho } from '@/types';
+import type { StoryAct, StoryMood, StoryWho } from '@/types';
 import { IconArrowLeft } from '@/components/ui/Icons';
 
 const CHAR_BASE = '/assets/story/char';
@@ -21,9 +21,9 @@ const SPEAKER_NAME: Record<StoryWho, string> = {
   you: '你',
 };
 
-type Mood = 'idle' | 'smug' | 'surprised';
+type Mood = StoryMood;
 
-/** 剧本没有显式情绪字段，按文案特征推断，让三套表情差分都用得上。 */
+/** 剧本 say beat 应显式带 mood；旧内容缺失时按文案特征兜底。 */
 function moodFor(text: string): Mood {
   if (text.includes('？') || text.includes('?')) return 'surprised';
   if (/[哈呵嘻哼]/.test(text)) return 'smug';
@@ -263,8 +263,9 @@ export default function StoryPage() {
 
   const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
   const showChar = currentBeat?.kind === 'say' && currentBeat.who;
-  const charSrc = showChar ? charArt(currentBeat.who as StoryWho, moodFor(currentBeat.text)) : null;
   const text = currentBeat?.text ?? '';
+  const mood = currentBeat?.mood ?? moodFor(text);
+  const charSrc = showChar ? charArt(currentBeat.who as StoryWho, mood) : null;
 
   return (
     <div className="story-page" onClick={handoff ? undefined : advance}>

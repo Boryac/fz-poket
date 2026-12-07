@@ -44,6 +44,7 @@ const VERIFY = new Set([
 const UNLOCKS = new Set(['open', 'collection', 'shop', 'exchange', 'battle', 'growth']);
 const BEAT_KINDS = new Set(['narration', 'say', 'scene', 'task']);
 const WHOS = new Set(['rongrong', 'xiaofang', 'xiangxiang', 'qiqi', 'yuwan', 'fufu', 'caizong', 'you']);
+const MOODS = new Set(['idle', 'smug', 'surprised']);
 
 test('story.json 两份副本深度相等', () => {
   assert.deepEqual(edge, shared);
@@ -93,8 +94,10 @@ test('对白类型与说话人合法', () => {
       assert.ok(beat.text.length > 0, `${beat.id} text`);
       if (beat.kind === 'say') {
         assert.ok(WHOS.has(beat.who), `${beat.id} who 不在白名单: ${beat.who}`);
+        assert.ok(MOODS.has(beat.mood), `${beat.id} say 缺 mood 或不在白名单: ${beat.mood}`);
       } else {
         assert.equal(beat.who, undefined, `${beat.id} 非 say 不应带 who`);
+        assert.equal(beat.mood, undefined, `${beat.id} 非 say 不应带 mood`);
       }
     }
   }

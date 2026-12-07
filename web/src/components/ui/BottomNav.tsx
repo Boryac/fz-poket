@@ -31,6 +31,7 @@ export function BottomNav({ hidden }: { hidden: boolean }) {
               to={item.to}
               aria-label={item.label}
               aria-current={forceActive ? 'page' : undefined}
+              data-story-anchor={`nav.${item.key}`}
               onClick={() => sfx.uiTap()}
               className={({ isActive }) => {
                 const active = forceActive || isActive;
