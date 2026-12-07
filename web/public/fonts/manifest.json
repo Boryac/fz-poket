@@ -1,66 +1,66 @@
 [
   {
     "family": "Alibaba PuHuiTi 2",
-    "file": "alibaba-first.54a462b5.woff2",
+    "file": "alibaba-first.abaeceb5.woff2",
     "slice": "first",
-    "bytes": 168656,
-    "chars": 1188,
+    "bytes": 171732,
+    "chars": 1214,
     "preload": true
   },
   {
     "family": "Alibaba PuHuiTi 2",
-    "file": "alibaba-cards.985bc780.woff2",
+    "file": "alibaba-cards.c9a88248.woff2",
     "slice": "cards",
-    "bytes": 72768,
-    "chars": 519,
+    "bytes": 71564,
+    "chars": 509,
     "preload": false
   },
   {
     "family": "Alibaba PuHuiTi 2",
-    "file": "alibaba-quiz.d9f400a1.woff2",
+    "file": "alibaba-quiz.07f3d86c.woff2",
     "slice": "quiz",
-    "bytes": 71024,
-    "chars": 492,
+    "bytes": 69772,
+    "chars": 483,
     "preload": false
   },
   {
     "family": "Alibaba PuHuiTi 2",
-    "file": "alibaba-cz.3f156a8c.woff2",
+    "file": "alibaba-cz.ee9115af.woff2",
     "slice": "cz",
-    "bytes": 18284,
-    "chars": 111,
+    "bytes": 17980,
+    "chars": 109,
     "preload": false
   },
   {
     "family": "Alimama ShuHeiTi",
-    "file": "alimama-first.22983392.woff2",
+    "file": "alimama-first.8eaba5b8.woff2",
     "slice": "first",
-    "bytes": 105592,
-    "chars": 1188,
+    "bytes": 107696,
+    "chars": 1214,
     "preload": true
   },
   {
     "family": "Alimama ShuHeiTi",
-    "file": "alimama-cards.7df07c7d.woff2",
+    "file": "alimama-cards.4229e977.woff2",
     "slice": "cards",
-    "bytes": 49356,
-    "chars": 519,
+    "bytes": 48696,
+    "chars": 509,
     "preload": false
   },
   {
     "family": "Alimama ShuHeiTi",
-    "file": "alimama-quiz.165cf31f.woff2",
+    "file": "alimama-quiz.1aae735c.woff2",
     "slice": "quiz",
-    "bytes": 46544,
-    "chars": 492,
+    "bytes": 45780,
+    "chars": 483,
     "preload": false
   },
   {
     "family": "Alimama ShuHeiTi",
-    "file": "alimama-cz.f3f7fe7c.woff2",
+    "file": "alimama-cz.d60538fd.woff2",
     "slice": "cz",
-    "bytes": 12900,
-    "chars": 111,
+    "bytes": 12696,
+    "chars": 109,
     "preload": false
   },
   {

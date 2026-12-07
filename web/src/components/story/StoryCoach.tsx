@@ -7,6 +7,7 @@ import { useGameStore } from '@/store/useGameStore';
 import { actById, actRequiredDone, completedSet, currentTask, glowAnchorFor, nextAct, optionalSteps, storyRoute } from '@/data/story';
 import { FULLSCREEN_PREFIXES } from '@/components/ui/nav';
 import { IconArrowRight, IconClose } from '@/components/ui/Icons';
+import { useCoachDisabled } from '@/game/coach';
 import { useStoryGlow } from './useStoryGlow';
 
 const SNOOZE_KEY = 'fz-coach';
@@ -34,10 +35,11 @@ export function StoryCoach() {
   const file = useStoryStore((s) => s.file);
   const progress = useStoryStore((s) => s.progress);
   const mode = useGameStore((s) => s.mode);
+  const coachOff = useCoachDisabled();
   const [snoozedAt, setSnoozedAt] = useState(readSnooze);
 
   const fullscreen = FULLSCREEN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-  const active = !fullscreen && mode !== 'demo' && file !== null && progress !== null && !progress.skipped;
+  const active = !coachOff && !fullscreen && mode !== 'demo' && file !== null && progress !== null && !progress.skipped;
 
   const task = active && file && progress ? currentTask(file, progress) : null;
   const act = active && file && progress?.actId ? actById(file, progress.actId) ?? null : null;

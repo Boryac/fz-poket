@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useGameStore } from '@/store/useGameStore';
 import { useStoryStore } from '@/store/useStoryStore';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ToggleRow } from '@/components/ui/ToggleRow';
 import { CaizongLinkCard } from '@/components/growth/CaizongLinkCard';
 import { AVATARS, avatarSrc } from '@/data/avatars';
+import { setCoachDisabled, useCoachDisabled } from '@/game/coach';
 import {
   IconArrowRight,
   IconBag,
@@ -23,6 +25,7 @@ export default function SettingsPage() {
   const dust = useGameStore((s) => s.getDust());
   const updateProfile = useGameStore((s) => s.updateProfile);
   const navigate = useNavigate();
+  const coachOff = useCoachDisabled();
   const [editing, setEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState(account?.displayName || account?.username || '');
   const [avatarDraft, setAvatarDraft] = useState(account?.avatar || '');
@@ -164,7 +167,7 @@ export default function SettingsPage() {
           <CaizongLinkCard />
           <section className="rounded-[22px] border border-[var(--line-200)] bg-[var(--surface-0)] p-2">
             <Link
-              to="/play/story"
+              to="/play/story?act=act1"
               className="flex items-center gap-3 rounded-[16px] px-3 py-3.5 transition-colors hover:bg-[var(--surface-50)] lg:px-4 lg:py-4"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-50)]" style={{ color: 'var(--gold)' }}>
@@ -173,11 +176,19 @@ export default function SettingsPage() {
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-bold lg:text-[15px]">剧情与新手引导</span>
                 <span className="mt-0.5 block text-[11px]" style={{ color: 'var(--ink-500)' }}>
-                  回看开场 · 查看当前任务
+                  重看第一幕
                 </span>
               </span>
               <IconArrowRight size={16} />
             </Link>
+            <div className="px-3 lg:px-4">
+              <ToggleRow
+                title="新手提示"
+                desc="任务线气泡与外发光"
+                value={!coachOff}
+                onChange={(value) => setCoachDisabled(!value)}
+              />
+            </div>
             <button
               type="button"
               className="flex w-full items-center gap-3 rounded-[16px] px-3 py-3.5 text-left transition-colors hover:bg-[var(--surface-50)] lg:px-4 lg:py-4"

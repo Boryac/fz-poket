@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useGameStore } from '@/store/useGameStore';
 import { readRecovery } from '@/api/endpoints';
 import { avatarSrc } from '@/data/avatars';
+import { ToggleRow } from '@/components/ui/ToggleRow';
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -206,9 +207,6 @@ export default function PreferencesPage() {
                 void playQuietCue('pearl', 0.25);
               }
             }} />
-            <p className="mt-2 px-1 text-[10px] leading-relaxed" style={{ color: 'var(--ink-300)' }}>
-              界面音效由 Quiet FX / SFXMint 角色映射与 Kenney CC0 采样组成；开包 BGM 仅在撕包至翻牌完成期间播放。
-            </p>
           </div>
         </section>
 
@@ -235,39 +233,5 @@ function LinkRow({ to, label, icon }: { to: string; label: string; icon: React.R
       <span className="flex-1">{label}</span>
       <IconArrowRight size={15} />
     </Link>
-  );
-}
-
-function ToggleRow({
-  title,
-  desc,
-  value,
-  onChange,
-}: {
-  title: string;
-  desc: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 border-b border-[var(--line-200)] py-3 last:border-b-0">
-      <div className="min-w-0">
-        <div className="text-[13px] font-bold">{title}</div>
-        <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ink-500)' }}>{desc}</div>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={value}
-          aria-label={title}
-          onClick={() => onChange(!value)}
-          className="relative h-7 w-12 rounded-full transition-colors"
-          style={{ background: value ? 'var(--teal)' : 'var(--ink-300)' }}
-        >
-          <span className="absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all" style={{ left: value ? 22 : 2 }} />
-        </button>
-      </div>
-    </div>
   );
 }
