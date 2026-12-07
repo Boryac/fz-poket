@@ -37,3 +37,10 @@ fzd.exe
 PROJECT_AUDIT_REPORT.md
 PROJECT_CLEAN_RELEASE.zip
 edge/zzst2-root.exe
+
+# 本地部署临时目录、工具目录与构建产物：不纳入 Git 仓库
+.tmpdeploy/
+.trae/
+edge/fzd-linux
+FZ-Poket-story-assets-v1/
+gushi.txt
