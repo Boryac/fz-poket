@@ -29,6 +29,30 @@ func TestStoryIndexIsPublic(t *testing.T) {
 	}
 }
 
+// 契约：say beat 必须显式携带 mood（idle/smug/surprised），非 say 不带；
+// 服务端解码-再编码不能把该字段丢掉。
+func TestStorySayBeatsCarryMood(t *testing.T) {
+	valid := map[string]bool{"idle": true, "smug": true, "surprised": true}
+	say := 0
+	for _, act := range StoryContent().Acts {
+		for _, beat := range act.Beats {
+			if beat.Kind != "say" {
+				if beat.Mood != "" {
+					t.Fatalf("%s 非 say 不应带 mood: %s", beat.ID, beat.Mood)
+				}
+				continue
+			}
+			say++
+			if !valid[beat.Mood] {
+				t.Fatalf("%s say 缺 mood 或不在白名单: %q", beat.ID, beat.Mood)
+			}
+		}
+	}
+	if say == 0 {
+		t.Fatal("剧情里没有 say beat")
+	}
+}
+
 func TestStoryEntryRewardGrantedOnce(t *testing.T) {
 	h := newTestHandler(t, &fakeEngine{})
 	cookie, csrf := sessionFlow(t, h)

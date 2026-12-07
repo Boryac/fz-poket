@@ -150,6 +150,7 @@ type StoryBeat struct {
 	Kind  string `json:"kind"`
 	Text  string `json:"text"`
 	Who   string `json:"who,omitempty"`
+	Mood  string `json:"mood,omitempty"`
 	Step  string `json:"step,omitempty"`
 }
 
