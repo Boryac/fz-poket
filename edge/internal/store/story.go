@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -94,6 +95,28 @@ func (s *Store) StoryCompleteStep(ctx context.Context, playerID, stepID string, 
 		return false, err
 	}
 	return true, nil
+}
+
+// StoryAllStepsDoneTx 报告玩家是否已完成给定的全部步骤。读取在同一事务内进行，
+// 能看到刚插入的当前步骤，供幕通关判定使用。
+func (s *Store) StoryAllStepsDoneTx(ctx context.Context, tx *sql.Tx, playerID string, stepIDs []string) (bool, error) {
+	if len(stepIDs) == 0 {
+		return false, nil
+	}
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(stepIDs)), ",")
+	args := make([]any, 0, len(stepIDs)+1)
+	args = append(args, playerID)
+	for _, id := range stepIDs {
+		args = append(args, id)
+	}
+	var done int
+	err := tx.QueryRowContext(ctx,
+		`SELECT COUNT(1) FROM story_steps WHERE player_id = ? AND step_id IN (`+placeholders+`)`,
+		args...).Scan(&done)
+	if err != nil {
+		return false, fmt.Errorf("story steps done: %w", err)
+	}
+	return done == len(stepIDs), nil
 }
 
 // StoryGrantTx 是幕入场奖励的幂等标记：INSERT OR IGNORE 成功（inserted=true）

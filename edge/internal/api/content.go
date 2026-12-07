@@ -179,8 +179,11 @@ type StoryAct struct {
 	Scene        StoryScene    `json:"scene"`
 	Unlocks      []string      `json:"unlocks"`
 	EntryRewards []StoryReward `json:"entryRewards"`
-	Beats        []StoryBeat   `json:"beats"`
-	Steps        []StoryStep   `json:"steps"`
+	// CompletionRewards 在一幕全部必做步骤完成后发放（每幕三包），
+	// 与入场奖励一样按 reward.id 写 story_grants 幂等标记，重复触发不重复发放。
+	CompletionRewards []StoryReward `json:"completionRewards,omitempty"`
+	Beats             []StoryBeat   `json:"beats"`
+	Steps             []StoryStep   `json:"steps"`
 }
 
 // storyIndex 是加载后的只读索引：step id → 定义，act id → 幕定义。
@@ -222,6 +225,9 @@ func storyIndexFrom(file StoryFile) *storyIndex {
 	for i := range file.Acts {
 		act := &file.Acts[i]
 		act.EntryRewards = normalizeStoryRewards(act.EntryRewards)
+		if len(act.CompletionRewards) > 0 {
+			act.CompletionRewards = normalizeStoryRewards(act.CompletionRewards)
+		}
 		for j := range act.Steps {
 			step := &act.Steps[j]
 			if step.Reward != nil {

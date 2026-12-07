@@ -153,3 +153,23 @@ export function glowAnchorFor(route: string): string | undefined {
       return undefined;
   }
 }
+
+/** 一次发放的多条奖励 → 一句界面文案（同类合并，避免「剧情卡包已放入开包页」重复三遍）。 */
+export function describeGranted(items: string[]): string {
+  let packs = 0;
+  let dust = 0;
+  let fragments = 0;
+  let cards = 0;
+  for (const item of items) {
+    if (item.startsWith('pack:')) packs += 1;
+    else if (item.startsWith('dust:')) dust += Number(item.slice(5)) || 0;
+    else if (item.startsWith('fragments:')) fragments += Number(item.slice(10)) || 0;
+    else if (item.startsWith('cards:')) cards += Number(item.slice(6)) || 0;
+  }
+  const parts: string[] = [];
+  if (packs > 0) parts.push(packs > 1 ? `${packs} 个剧情卡包已放入开包页` : '剧情卡包已放入开包页');
+  if (dust > 0) parts.push(`获得 ${dust} 点尘`);
+  if (fragments > 0) parts.push(`获得 ${fragments} 个碎片`);
+  if (cards > 0) parts.push(`获得 ${cards} 张卡牌`);
+  return parts.join(' · ') || '剧情奖励已到账';
+}

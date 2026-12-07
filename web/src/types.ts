@@ -292,6 +292,8 @@ export interface StoryAct {
   scene: { bg: string; tone: string };
   unlocks: StoryUnlockKey[];
   entryRewards: StoryReward[];
+  /** 本幕必做步骤全部完成后的通关奖励（每幕三个卡包）。 */
+  completionRewards?: StoryReward[];
   beats: StoryBeat[];
   steps: StoryStep[];
 }

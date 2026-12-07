@@ -25,7 +25,7 @@ interface StoryState {
   unlocks: () => StoryUnlockKey[];
 }
 
-function describeGranted(list: string[]): string[] {
+function cleanGranted(list: string[]): string[] {
   return list.filter(Boolean);
 }
 
@@ -68,7 +68,7 @@ export const useStoryStore = create<StoryState>((set, get) => ({
     if (useGameStore.getState().mode === 'demo') return;
     try {
       const result = await putStoryProgress(actId, beat);
-      set({ progress: result.story, granted: describeGranted(result.granted) });
+      set({ progress: result.story, granted: cleanGranted(result.granted) });
       // 入场奖励会改动服务端库存（卡包/尘/碎片/卡牌），刷新主数据让界面立刻可见。
       if (result.granted.length > 0) void useGameStore.getState().reloadData();
     } catch {
@@ -80,7 +80,7 @@ export const useStoryStore = create<StoryState>((set, get) => ({
     if (useGameStore.getState().mode === 'demo') return true;
     try {
       const result = await completeStoryStep(stepId);
-      set({ progress: result.story, granted: describeGranted(result.granted) });
+      set({ progress: result.story, granted: cleanGranted(result.granted) });
       if (result.granted.length > 0) void useGameStore.getState().reloadData();
       return true;
     } catch {
@@ -115,12 +115,3 @@ export const useStoryStore = create<StoryState>((set, get) => ({
     return deriveUnlocks(file, progress);
   },
 }));
-
-/** 奖励描述 → 界面文案（供 toast 使用）。 */
-export function describeReward(item: string): string {
-  if (item.startsWith('pack:')) return '剧情卡包已放入开包页';
-  if (item.startsWith('dust:')) return `获得 ${item.slice(5)} 点尘`;
-  if (item.startsWith('fragments:')) return `获得 ${item.slice(10)} 个碎片`;
-  if (item.startsWith('cards:')) return `获得 ${item.slice(6)} 张卡牌`;
-  return '剧情奖励已到账';
-}

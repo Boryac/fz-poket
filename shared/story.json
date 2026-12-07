@@ -29,6 +29,32 @@
      }
     }
    ],
+   "completionRewards": [
+    {
+     "id": "act1-complete-pack-1",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-sanfang",
+      "cards": []
+     }
+    },
+    {
+     "id": "act1-complete-pack-2",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-sanfang",
+      "cards": []
+     }
+    },
+    {
+     "id": "act1-complete-pack-3",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-sanfang",
+      "cards": []
+     }
+    }
+   ],
    "beats": [
     {
      "text": "巷口的石板还留着白天的热气。",
@@ -473,6 +499,32 @@
      "dust": 20
     }
    ],
+   "completionRewards": [
+    {
+     "id": "act2-complete-pack-1",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-shangxiahang",
+      "cards": []
+     }
+    },
+    {
+     "id": "act2-complete-pack-2",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-shangxiahang",
+      "cards": []
+     }
+    },
+    {
+     "id": "act2-complete-pack-3",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-shangxiahang",
+      "cards": []
+     }
+    }
+   ],
    "beats": [
     {
      "text": "骑楼下的阳光被切成一条一条，落在石板路上。",
@@ -852,6 +904,32 @@
     "exchange"
    ],
    "entryRewards": [],
+   "completionRewards": [
+    {
+     "id": "act3-complete-pack-1",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-yantai",
+      "cards": []
+     }
+    },
+    {
+     "id": "act3-complete-pack-2",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-yantai",
+      "cards": []
+     }
+    },
+    {
+     "id": "act3-complete-pack-3",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-yantai",
+      "cards": []
+     }
+    }
+   ],
    "beats": [
     {
      "text": "老洋楼的影子斜斜地铺在石阶上，风里有花的味道。",
@@ -1293,6 +1371,32 @@
      ]
     }
    ],
+   "completionRewards": [
+    {
+     "id": "act4-complete-pack-1",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-wuta",
+      "cards": []
+     }
+    },
+    {
+     "id": "act4-complete-pack-2",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-wuta",
+      "cards": []
+     }
+    },
+    {
+     "id": "act4-complete-pack-3",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-wuta",
+      "cards": []
+     }
+    }
+   ],
    "beats": [
     {
      "text": "塔影落在石板上，晨雾还没散，空气凉凉的。",
@@ -1703,6 +1807,32 @@
     {
      "id": "act5-entry-fragments",
      "fragments": 20
+    }
+   ],
+   "completionRewards": [
+    {
+     "id": "act5-complete-pack-1",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-zhongzhou",
+      "cards": []
+     }
+    },
+    {
+     "id": "act5-complete-pack-2",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-zhongzhou",
+      "cards": []
+     }
+    },
+    {
+     "id": "act5-complete-pack-3",
+     "pack": {
+      "packType": "S",
+      "poiId": "poi-zhongzhou",
+      "cards": []
+     }
     }
    ],
    "beats": [

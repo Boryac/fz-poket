@@ -6,6 +6,7 @@ import {
   completedSet,
   currentTask,
   deriveUnlocks,
+  describeGranted,
   firstOpenStep,
   glowAnchorFor,
   nextBeatIndex,
@@ -144,5 +145,24 @@ describe('句号推进', () => {
     expect(nextBeatIndex(file.acts[0], 0)).toBe(1);
     expect(nextBeatIndex(file.acts[0], 1)).toBe(2);
     expect(nextBeatIndex(file.acts[0], 2)).toBe(-1);
+  });
+});
+
+describe('奖励文案', () => {
+  it('多个卡包合并成一句，不重复三遍', () => {
+    expect(
+      describeGranted(['pack:a', 'pack:b', 'pack:c']),
+    ).toBe('3 个剧情卡包已放入开包页');
+    expect(describeGranted(['pack:a'])).toBe('剧情卡包已放入开包页');
+  });
+
+  it('同类货币累加，异类按序拼接', () => {
+    expect(describeGranted(['dust:20', 'pack:a', 'dust:30'])).toBe('剧情卡包已放入开包页 · 获得 50 点尘');
+    expect(describeGranted(['fragments:20', 'cards:6'])).toBe('获得 20 个碎片 · 获得 6 张卡牌');
+  });
+
+  it('空列表与未知条目回落到通用文案', () => {
+    expect(describeGranted([])).toBe('剧情奖励已到账');
+    expect(describeGranted(['unknown'])).toBe('剧情奖励已到账');
   });
 });

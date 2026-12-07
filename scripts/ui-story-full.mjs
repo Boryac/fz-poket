@@ -1,6 +1,7 @@
 // 剧情模式五幕全流程 E2E：验证每一步都能确定性完成、幕与幕之间不卡教程。
 // act1 走完整开包 UI；act2 起用确定性动作（API 开包/分解/兑换）+ 路由到达推进，
-// 对战步真实入队（battle_queued）。最后用 bootstrap 断言全部必做步骤完成、六项解锁全开。
+// 对战步真实入队（battle_queued）。最后用 bootstrap 断言全部必做步骤完成、六项解锁全开，
+// 并核对每幕通关奖励三个卡包（五幕共 15 个）且重复提交最后一步不增发。
 import { chromium } from '@playwright/test';
 import { DatabaseSync } from 'node:sqlite';
 import { tearPack } from './lib/seed-pack.mjs';
@@ -220,11 +221,29 @@ console.log(`  必做步骤 ${REQUIRED_STEPS.length} 个，完成 ${REQUIRED_STE
 if (missing.length) console.log('  未完成:', missing.join(', '));
 const unlocksOk = ['open', 'collection', 'shop', 'exchange', 'battle', 'growth'].every((k) => story?.unlocks?.includes(k));
 console.log('  六项解锁:', unlocksOk ? '全开' : '缺失');
+
+// ---------- 幕通关奖励：每幕三包、重复提交不增发 ----------
+const db = new DatabaseSync(DB_PATH);
+const row = db.prepare('SELECT player_id FROM accounts WHERE username = ?').get(USERNAME);
+const completionPackCount = () =>
+  db
+    .prepare(
+      `SELECT COUNT(1) AS n FROM packs
+       WHERE player_id = ? AND idempotency_key LIKE 'story:%:act%-complete-pack-%'`,
+    )
+    .get(row.player_id).n;
+const packsBefore = completionPackCount();
+const again = await api('POST', '/api/v1/story/steps/s5-2/complete');
+const packsAfter = completionPackCount();
+db.close();
+console.log(`  通关奖励包: ${packsBefore} 个（重复提交后 ${packsAfter} 个），重复返回: already=${again.data?.already} granted=${JSON.stringify(again.data?.granted ?? [])}`);
+const rewardsOk = packsBefore === 15 && packsAfter === 15 && again.data?.already === true && (again.data?.granted ?? []).length === 0;
+
 await page.screenshot({ path: `${OUT}/full-final.png` });
 
 await browser.close();
-if (!allOk || !unlocksOk) {
-  console.error('FAIL: 五幕流程存在未完成步骤');
+if (!allOk || !unlocksOk || !rewardsOk) {
+  console.error('FAIL: 五幕流程存在未完成步骤或通关奖励异常');
   process.exit(1);
 }
-console.log('PASS: 五幕全流程无硬限制，全部必做步骤完成');
+console.log('PASS: 五幕全流程无硬限制，必做步骤全完成，每幕三个通关卡包且不重复发放');

@@ -114,10 +114,10 @@ test('unlocks 单调不减且值合法', () => {
 });
 
 test('奖励引用的点位与卡牌都存在（含别名归一化）', () => {
-  const checkReward = (reward: { pack?: { poiId: string; cards: string[] }; cards?: string[] }, where: string) => {
+  const checkReward = (reward: { pack?: { poiId: string; cards?: string[] }; cards?: string[] }, where: string) => {
     if (reward.pack) {
       assert.ok(poiIds.has(resolve(reward.pack.poiId)), `${where} 点位不存在: ${reward.pack.poiId}`);
-      for (const cardId of reward.pack.cards) {
+      for (const cardId of reward.pack.cards ?? []) {
         assert.ok(cardIds.has(resolve(cardId)), `${where} 卡牌不存在: ${cardId}`);
       }
     }
@@ -131,8 +131,37 @@ test('奖励引用的点位与卡牌都存在（含别名归一化）', () => {
       assert.ok(reward.id, `${act.id} 入场奖励缺 id`);
       checkReward(reward, `${act.id} 入场奖励 ${reward.id}`);
     }
+    for (const reward of act.completionRewards ?? []) {
+      assert.ok(reward.id, `${act.id} 通关奖励缺 id`);
+      checkReward(reward, `${act.id} 通关奖励 ${reward.id}`);
+    }
     for (const step of act.steps) {
       if (step.reward) checkReward(step.reward, `${act.id} 步骤 ${step.id}`);
+    }
+  }
+});
+
+test('每幕通关奖励为三个卡包，奖励 id 全局唯一', () => {
+  const ids = new Set<string>();
+  const remember = (id: string, where: string) => {
+    assert.ok(id, `${where} 缺 id`);
+    assert.ok(!ids.has(id), `奖励 id 重复: ${id}`);
+    ids.add(id);
+  };
+  for (const act of shared.acts) {
+    const rewards = act.completionRewards ?? [];
+    assert.equal(rewards.length, 3, `${act.id} 通关奖励应为三个卡包`);
+    for (const reward of rewards) {
+      remember(reward.id, `${act.id} 通关奖励`);
+      assert.ok(reward.pack, `${reward.id} 应为卡包奖励`);
+      assert.ok(
+        ['S', 'A', 'B'].includes(reward.pack.packType),
+        `${reward.id} 包型非法: ${reward.pack.packType}`,
+      );
+    }
+    for (const reward of act.entryRewards) remember(reward.id, `${act.id} 入场奖励`);
+    for (const step of act.steps) {
+      if (step.reward) remember(step.reward.id, `${act.id} 步骤 ${step.id} 奖励`);
     }
   }
 });

@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as sfx from '@/vendor/openpack/sfx';
-import { useStoryStore, describeReward } from '@/store/useStoryStore';
-import { actBackground, actById, firstOpenStep, nextBeatIndex, completedSet, storyRoute, stepById } from '@/data/story';
+import { useStoryStore } from '@/store/useStoryStore';
+import { actBackground, actById, describeGranted, firstOpenStep, nextBeatIndex, completedSet, storyRoute, stepById } from '@/data/story';
 import type { StoryAct, StoryWho } from '@/types';
 import { IconArrowLeft } from '@/components/ui/Icons';
 
@@ -111,8 +111,7 @@ export default function StoryPage() {
   // 奖励提示。
   useEffect(() => {
     if (granted.length === 0) return;
-    const text = granted.map(describeReward).join(' · ');
-    setToast(text);
+    setToast(describeGranted(granted));
     const timer = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(timer);
   }, [granted]);

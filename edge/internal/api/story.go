@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"net/http"
 	"sort"
 	"time"
@@ -185,6 +186,46 @@ func (h *Handler) grantActEntry(ctx context.Context, playerID string, act *Story
 	return granted, nil
 }
 
+// grantActCompletionTx 在一幕的全部必做步骤完成后发放该幕的通关奖励（每幕三个卡包）。
+// 幂等：每个奖励 id 独立写 story_grants，重复触发或重入本幕都不会重复发放。
+func (h *Handler) grantActCompletionTx(ctx context.Context, tx *sql.Tx, playerID string, act *StoryAct) ([]string, error) {
+	if act == nil || len(act.CompletionRewards) == 0 {
+		return nil, nil
+	}
+	required := make([]string, 0, len(act.Steps))
+	for _, step := range act.Steps {
+		if !step.Optional {
+			required = append(required, step.ID)
+		}
+	}
+	if len(required) == 0 {
+		return nil, nil
+	}
+	done, err := h.store.StoryAllStepsDoneTx(ctx, tx, playerID, required)
+	if err != nil || !done {
+		return nil, err
+	}
+	granted := []string{}
+	for i := range act.CompletionRewards {
+		reward := act.CompletionRewards[i]
+		inserted, err := h.store.StoryGrantTx(ctx, tx, playerID, reward.ID)
+		if err != nil {
+			return nil, err
+		}
+		if !inserted {
+			continue
+		}
+		desc, err := h.grantStoryReward(ctx, tx, playerID, &reward)
+		if err != nil {
+			return nil, err
+		}
+		if desc != "" {
+			granted = append(granted, desc)
+		}
+	}
+	return granted, nil
+}
+
 // POST /api/v1/story/steps/{id}/complete —— 服务端核验后幂等完成一步并发放该步奖励。
 func (h *Handler) storyCompleteStep(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.playerFromRequest(r)
@@ -228,14 +269,28 @@ func (h *Handler) storyCompleteStep(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	desc := ""
+	granted := []string{}
 	inserted, err := h.store.StoryCompleteStep(r.Context(), p.ID, stepID, func(tx *sql.Tx) error {
-		if step.Reward == nil {
-			return nil
+		if step.Reward != nil {
+			desc, err := h.grantStoryReward(r.Context(), tx, p.ID, step.Reward)
+			if err != nil {
+				return err
+			}
+			if desc != "" {
+				granted = append(granted, desc)
+			}
 		}
-		var err error
-		desc, err = h.grantStoryReward(r.Context(), tx, p.ID, step.Reward)
-		return err
+		// 幕通关奖励：本步完成后重新检查每一幕的必做步骤，达成即发。
+		// 遍历全部幕而不是只看当前幕，让升级前已完成旧幕的玩家在下次完成步骤时
+		// 自然补领；story_grants 按奖励 id 幂等，重复触发不会重复发。
+		for _, act := range StoryActSeq() {
+			descs, err := h.grantActCompletionTx(r.Context(), tx, p.ID, act)
+			if err != nil {
+				return err
+			}
+			granted = append(granted, descs...)
+		}
+		return nil
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "story_reward_failed", err.Error())
@@ -249,7 +304,7 @@ func (h *Handler) storyCompleteStep(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"completed": inserted,
 		"already":   !inserted,
-		"granted":   []string{desc},
+		"granted":   granted,
 		"story":     view,
 	})
 }
@@ -408,7 +463,7 @@ func (h *Handler) grantStoryPack(ctx context.Context, tx *sql.Tx, playerID strin
 	if packReward == nil {
 		return errors.New("story reward missing pack")
 	}
-	cards := storyPackCards(packReward.PackType, packReward.Cards)
+	cards := storyPackCards(packReward.PackType, packReward.Cards, reward.ID)
 	if len(cards) == 0 {
 		return errors.New("story pack has no cards")
 	}
@@ -451,15 +506,22 @@ func (h *Handler) grantStoryCards(ctx context.Context, tx *sql.Tx, playerID stri
 	return nil
 }
 
-// storyPackCards 返回剧情包的卡 id：显式卡位在前，不足一包的卡位按开包规则补齐。
-func storyPackCards(packType string, explicit []string) []string {
+// storyPackRarities 是剧情包补齐卡位时的稀有度分布。剧情包不走概率抽卡，
+// 固定给一档均匀的分布，避免整包全是 N；显式卡位仍然优先。
+var storyPackRarities = map[string][]string{
+	"S": {"N", "R", "R", "SR"},
+	"A": {"N", "R", "SR"},
+	"B": {"N", "R"},
+}
+
+// storyPackCards 返回剧情包的卡 id：显式卡位在前，不足一包的卡位按稀有度分布补齐。
+// seed 用奖励 id 决定卡池轮转起点：同一幕的三个通关包内容不同，且同一奖励可复现。
+func storyPackCards(packType string, explicit []string, seed string) []string {
 	loadContent()
+	pattern := storyPackRarities[packType]
 	target := 4
-	switch packType {
-	case "A":
-		target = 3
-	case "B":
-		target = 2
+	if len(pattern) > 0 {
+		target = len(pattern)
 	}
 	seen := map[string]bool{}
 	out := []string{}
@@ -472,18 +534,21 @@ func storyPackCards(packType string, explicit []string) []string {
 	if len(out) >= target {
 		return out
 	}
-	// 按稀有度顺序取该包池里尚未使用的卡，保证确定性（不依赖 map 遍历顺序）。
 	pools := packCardPools[packType]
-	for _, rarity := range packRarityOrder {
-		for _, id := range pools[rarity] {
-			if len(out) >= target {
-				break
-			}
-			if !seen[id] {
-				seen[id] = true
-				out = append(out, id)
-			}
+	for slot := len(out); slot < target; slot++ {
+		id := ""
+		if len(pattern) > slot {
+			id = storyPickCard(pools, pattern[slot], seed, seen)
 		}
+		// 目标稀有度池取尽时，按标准稀有度顺序兜底。
+		for k := 0; id == "" && k < len(packRarityOrder); k++ {
+			id = storyPickCard(pools, packRarityOrder[k], seed, seen)
+		}
+		if id == "" {
+			break
+		}
+		seen[id] = true
+		out = append(out, id)
 	}
 	// 池子不够时退到任意未使用的已解锁卡。
 	if len(out) < target {
@@ -503,6 +568,30 @@ func storyPackCards(packType string, explicit []string) []string {
 		}
 	}
 	return out
+}
+
+// storyPackOffset 由 seed 算出卡池轮转起点（FNV-1a），保证确定性。
+func storyPackOffset(seed string) int {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(seed))
+	return int(h.Sum32() % 1_000_003)
+}
+
+// storyPickCard 从指定稀有度池里取第一张未使用的卡。起点由 seed+稀有度算出，
+// 同一包内不同稀有度互不相关，同一奖励可复现。
+func storyPickCard(pools map[string][]string, rarity, seed string, used map[string]bool) string {
+	ids := pools[rarity]
+	if len(ids) == 0 {
+		return ""
+	}
+	offset := storyPackOffset(seed + ":" + rarity)
+	for k := 0; k < len(ids); k++ {
+		id := ids[(offset+k)%len(ids)]
+		if !used[id] {
+			return id
+		}
+	}
+	return ""
 }
 
 // timeNowUnix 供发卡时间戳使用。
