@@ -1,4 +1,4 @@
-// App 层特性 Sheet 宿主：所有特性弹层在此统一挂载（同一时刻只开一个），避免嵌套遮罩。
+// App 层特性 Sheet 宿主：统一挂载手账 Hub 与各特性弹层，去除冗长 hint 副文，只展示有真实 Sheet 的有效入口。
 import type { ComponentType } from 'react';
 import { create } from 'zustand';
 import { Sheet } from './Sheet';
@@ -31,7 +31,7 @@ export const useFeatureSheets = create<FeatureSheetState>()((set) => ({
 const HUB_ICON: Record<string, ComponentType<{ size?: number }>> = {
   titles: StarIcon,
   lottery: TicketIcon,
-  orders: ReceiptIcon,
+  taste: ReceiptIcon,
   wall: PinIcon,
   passport: PassportStampIcon,
   review: CalendarIcon,
@@ -50,28 +50,24 @@ export function FeatureSheetHost({ notify }: Props) {
   const close = useFeatureSheets((s) => s.close);
   const open = useFeatureSheets((s) => s.open);
 
-  const hubEntries = getHub();
+  // 只展示已注册对应 Sheet 的有效入口，彻底杜绝无响应死按钮
+  const hubEntries = getHub().filter((h) => !!getSheet(h.id));
   const entry = openId && openId !== 'hub' ? getSheet(openId) : null;
 
   return (
     <>
-      <Sheet open={openId === 'hub'} onClose={close} title="小院手账">
-        {hubEntries.length === 0 ? (
-          <p className="empty-note">小院还在慢慢布置。</p>
-        ) : (
-          <div className="feature-hub">
-            {hubEntries.map((h) => {
-              const Icon = HUB_ICON[h.id] ?? StarIcon;
-              return (
-                <button key={h.id} className="feature-hub-item" onClick={() => open(h.id)}>
-                  <span className="feature-hub-icon"><Icon size={24} /></span>
-                  <b>{h.label}</b>
-                  {h.hint && <small>{h.hint}</small>}
-                </button>
-              );
-            })}
-          </div>
-        )}
+      <Sheet open={openId === 'hub'} onClose={close} title="手账">
+        <div className="feature-hub">
+          {hubEntries.map((h) => {
+            const Icon = HUB_ICON[h.id] ?? StarIcon;
+            return (
+              <button type="button" key={h.id} className="feature-hub-item" onClick={() => open(h.id)}>
+                <span className="feature-hub-icon"><Icon size={22} /></span>
+                <b>{h.label}</b>
+              </button>
+            );
+          })}
+        </div>
         <Slot name="homePanel" notify={notify} />
       </Sheet>
       {entry && (

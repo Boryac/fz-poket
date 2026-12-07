@@ -2,7 +2,6 @@ import { COMMON_CARD_BY_ID, FRIENDS, ITEMS, POSTCARD_BY_ID, SPECIAL_NOTE_BY_ID }
 import type { Journey, LootEntry, MailDelivery } from '../game/types';
 import { Sheet } from './Sheet';
 import { RarityTag } from './RarityTag';
-import { InfoTip } from './InfoTip';
 import { BookIcon, DustIcon, FragmentIcon } from './Icons';
 
 interface Props {
@@ -18,17 +17,17 @@ export function ReturnSheet({ open, loot, journey, mail, onClose }: Props) {
   return (
     <Sheet open={open} onClose={onClose} title="菜总回来啦" wide>
       <div className="return-head">
-        <img src="assets/characters/caizong-front.webp" alt="菜总" draggable={false} />
+        <img src="assets/caizong-v1/character/caizong_return.webp" alt="菜总" draggable={false} />
       </div>
 
-      {journey && (
+      {journey && journey.steps.length > 0 && (
         <section className="return-journey">
           <div className="section-title">
-            <b>旅途手记</b>
+            <b>手记</b>
             <span>
-              {journey.reached ? '走到了目的地' : '半路折返'}
-              {journey.companionId ? ` · 与${FRIENDS[journey.companionId].name}同行` : ''}
-              {journey.soaked ? ' · 淋了雨' : ''}
+              {journey.reached ? '抵达' : '折返'}
+              {journey.companionId ? ` · ${FRIENDS[journey.companionId].name}` : ''}
+              {journey.soaked ? ' · 遇雨' : ''}
             </span>
           </div>
           <ol className="journey-timeline">
@@ -48,8 +47,8 @@ export function ReturnSheet({ open, loot, journey, mail, onClose }: Props) {
       {letters.length > 0 && (
         <section className="return-mail">
           <div className="section-title">
-            <b>途中寄回</b>
-            <span>{letters.length} 张明信片</span>
+            <b>寄回</b>
+            <span>{letters.length} 张</span>
           </div>
           <div className="return-mail-list">
             {letters.map((letter) => {
@@ -60,7 +59,7 @@ export function ReturnSheet({ open, loot, journey, mail, onClose }: Props) {
                   <img className="loot-mail-img" src={`assets/postcards/thumbs/${card.id}.webp`} alt={card.title} draggable={false} />
                   <div className="loot-main">
                     <b>{card.title}</b>
-                    <small>{card.region} · 途中寄回</small>
+                    <small>{card.region}</small>
                   </div>
                   <div className="loot-side"><RarityTag rarity={card.rarity} /></div>
                 </div>
@@ -92,16 +91,16 @@ export function ReturnSheet({ open, loot, journey, mail, onClose }: Props) {
           if (entry.kind === 'dust') {
             return (
               <div className="loot-item" key={i}>
-                <span className="loot-icon"><DustIcon size={26} /></span>
-                <div className="loot-main"><b>特产</b></div>
-                <div className="loot-side"><b>+{entry.amount} 尘</b></div>
+                <span className="loot-icon"><DustIcon size={24} /></span>
+                <div className="loot-main"><b>坊巷尘</b></div>
+                <div className="loot-side"><b>+{entry.amount}</b></div>
               </div>
             );
           }
           if (entry.kind === 'fragment') {
             return (
               <div className="loot-item" key={i}>
-                <span className="loot-icon"><FragmentIcon size={24} /></span>
+                <span className="loot-icon"><FragmentIcon size={22} /></span>
                 <div className="loot-main"><b>碎片</b></div>
                 <div className="loot-side"><b>+{entry.amount}</b></div>
               </div>
@@ -113,16 +112,15 @@ export function ReturnSheet({ open, loot, journey, mail, onClose }: Props) {
             return (
               <div className="loot-item" key={i}>
                 <img className="loot-card-img" src={card.img} alt={card.name} draggable={false} />
-                <div className="loot-main"><b>普通卡 · {card.name}</b></div>
+                <div className="loot-main"><b>{card.name}</b></div>
               </div>
             );
           }
           if (entry.kind === 'item' && entry.itemId) {
             return (
               <div className="loot-item" key={i}>
-                <span className="loot-icon"><BookIcon size={24} /></span>
+                <span className="loot-icon"><BookIcon size={22} /></span>
                 <div className="loot-main"><b>{ITEMS[entry.itemId].name}</b></div>
-                <InfoTip text={ITEMS[entry.itemId].desc} label={ITEMS[entry.itemId].name} />
                 <div className="loot-side"><span className="new-chip">新</span></div>
               </div>
             );
@@ -130,8 +128,8 @@ export function ReturnSheet({ open, loot, journey, mail, onClose }: Props) {
           if (entry.kind === 'diary') {
             return (
               <div className="loot-item diary-loot" key={i}>
-                <span className="loot-icon"><BookIcon size={24} /></span>
-                <div className="loot-main"><b>旅行日记</b><small>{entry.diaryText}</small></div>
+                <span className="loot-icon"><BookIcon size={22} /></span>
+                <div className="loot-main"><b>日记</b><small>{entry.diaryText}</small></div>
               </div>
             );
           }
@@ -140,8 +138,8 @@ export function ReturnSheet({ open, loot, journey, mail, onClose }: Props) {
             if (!note) return null;
             return (
               <div className="loot-item diary-loot special-note-loot" key={i}>
-                <span className="loot-icon"><BookIcon size={24} /></span>
-                <div className="loot-main"><b>奇遇笔记 · {note.title}</b><small>{note.text}</small></div>
+                <span className="loot-icon"><BookIcon size={22} /></span>
+                <div className="loot-main"><b>{note.title}</b><small>{note.text}</small></div>
                 <div className="loot-side"><span className="new-chip">新</span></div>
               </div>
             );
@@ -150,7 +148,7 @@ export function ReturnSheet({ open, loot, journey, mail, onClose }: Props) {
         })}
       </div>
 
-      <button className="btn primary big" onClick={onClose}>收下</button>
+      <button type="button" className="btn primary big" onClick={onClose}>收下</button>
     </Sheet>
   );
 }

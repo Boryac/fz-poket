@@ -42,10 +42,10 @@
 
 .cz-home-frame img {
   display: block;
-  width: 62px;
+  width: 44px;
   aspect-ratio: 3 / 2;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: 3px;
   background: #efe7cc;
 }
 

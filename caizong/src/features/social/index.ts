@@ -1,12 +1,4 @@
-// 社交模块入口：注册 Hub / Sheet / 首页角标。
-// 社交数据由本模块 store 管理，不进 SaveData。
-import { registerHub, registerSheet, registerSlot } from '../slots';
-import { SocialSheet } from './SocialSheet';
-import { VisitBadge } from './VisitBadge';
+// 社交模块入口：好友/串门统一由「菜单 → 小院（OnlineSheet）」承载，未读计数聚合到顶栏手账红点，去除重复浮标。
 import './social.css';
-
-registerHub({ id: 'social', label: '好友串门', hint: '加好友 · 串门留言 · 互寄明信片' });
-registerSheet({ id: 'social', title: '好友串门', wide: true, component: SocialSheet });
-registerSlot('home', 50, VisitBadge);
 
 export { useSocial } from './store';

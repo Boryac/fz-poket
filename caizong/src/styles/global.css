@@ -45,40 +45,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
 img { display: block; max-width: 100%; }
 
-/* ---------------- 手机框 ---------------- */
+/* ---------------- 全屏容器（嵌入主程序与独立访问统一全出血） ---------------- */
 .app-bg {
   height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 18px;
+  width: 100vw;
+  padding: 0;
+  overflow: hidden;
 }
 .phone {
   position: relative;
-  width: min(calc(100vw - 36px), 460px);
-  height: min(calc(100dvh - 36px), 920px);
-  border-radius: 34px;
-  border: 3px solid #5c4a32;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  border: none;
   background: var(--bg);
-  box-shadow: 0 30px 60px rgba(35, 44, 24, 0.45), 0 4px 0 rgba(40, 32, 20, 0.3);
   overflow: hidden;
 }
 .phone-inner {
   position: relative;
+  width: 100%;
   height: 100%;
   overflow: hidden;
   background:
-    radial-gradient(rgba(255, 255, 255, 0.45) 0.7px, transparent 0.9px),
+    radial-gradient(rgba(255, 255, 255, 0.42) 0.7px, transparent 0.9px),
     var(--bg);
   background-size: 16px 16px;
-}
-@media (max-width: 560px) {
-  .app-bg { padding: 0; }
-  .phone {
-    width: 100vw;
-    height: 100dvh;
-    border-radius: 0;
-    border: none;
-  }
 }
 
 /* ---------------- 顶栏 ---------------- */
@@ -185,6 +176,9 @@ img { display: block; max-width: 100%; }
 }
 .screen::-webkit-scrollbar { display: none; }
 .with-topbar { padding-top: 84px; }
+.with-subbar {
+  padding: calc(env(safe-area-inset-top, 0px) + 66px) 16px calc(28px + env(safe-area-inset-bottom, 0px));
+}
 .screen-head { padding: 6px 18px 2px; }
 .screen-head h1 {
   margin: 0;
@@ -1183,157 +1177,34 @@ img { display: block; max-width: 100%; }
 .gift-row { display: flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1.5px solid var(--wood-line-soft); border-radius: 10px; background: var(--paper-2); font-size: 11.5px; }
 .gift-icon { color: var(--wood-line); display: inline-flex; }
 
-/* ---------------- 横屏桌面端 ---------------- */
+/* ---------------- 横屏桌面端（无左侧边栏，首页全屏、子页居中舒展） ---------------- */
 @media (min-width: 900px) and (min-aspect-ratio: 4/3) {
-  .app-bg { padding: 0; }
-  .phone {
-    width: 100vw;
-    height: 100dvh;
-    max-width: none;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
+  .with-subbar {
+    padding: 76px max(28px, calc((100vw - 880px) / 2)) 36px;
   }
 
-  /* 左侧竖排导航 */
-  .bottom-nav {
-    position: absolute;
-    top: 0; bottom: 0; left: 0; right: auto;
-    width: 92px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 10px;
-    padding: 80px 10px 24px;
-    border-top: none;
-    border-right: 2px solid var(--wood-line);
-    background: linear-gradient(to right, #ead9b4, #ddc99d);
-    box-shadow: 3px 0 0 rgba(107, 74, 42, 0.16);
-  }
-  .nav-item { padding: 12px 4px 13px; font-size: 12px; gap: 4px; }
-  .nav-item.active { box-shadow: 0 3px 0 rgba(107, 74, 42, 0.25); }
-
-  .screen { left: 92px; padding-bottom: 28px; }
-  .topbar { left: 92px; padding: 16px 24px 10px; }
-  .with-topbar { padding-top: 88px; }
-  .screen-head { padding: 4px 0 0; }
-  .screen-head h1 { font-size: 32px; }
-
-  /* 店铺：左侧场景 + 右侧信息面板 */
-  .home-screen { padding: 0; }
-  .home-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 6px 36px;
-    padding: 76px 36px 30px 28px;
-    height: 100%;
-  }
-  .home-heading { grid-column: 1; grid-row: 1; justify-self: start; }
-  .home-title { font-size: 30px; }
-  .home-stage { grid-column: 1; grid-row: 2; min-height: 0; justify-content: center; }
-  .cat-button { width: min(300px, 32vw); }
-  .home-panel {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    align-self: center;
-    margin-top: 0;
-    padding: 18px;
-    border: 2px solid var(--wood-line);
-    border-radius: 20px;
-    background: rgba(251, 245, 223, 0.94);
-    box-shadow: 0 6px 0 rgba(107, 74, 42, 0.18);
-  }
-  .home-vignette {
-    background:
-      linear-gradient(to right, rgba(251, 245, 223, 0) 0%, rgba(251, 245, 223, 0) 60%, rgba(251, 245, 223, 0.5) 100%),
-      linear-gradient(to bottom, rgba(75, 58, 34, 0.2) 0%, transparent 24%, rgba(251, 245, 223, 0) 58%, rgba(251, 245, 223, 0.85) 100%);
-  }
-
-  /* 出行：左侧目的地 + 右侧装包栏 */
-  .trip-screen:not(.trip-away) { padding: 72px 36px 28px 28px; }
   .trip-columns {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 390px;
-    column-gap: 32px;
+    grid-template-columns: 380px minmax(0, 1fr);
+    column-gap: 28px;
     align-items: start;
   }
-  .trip-side { display: flex; flex-direction: column; }
-  .trip-screen .screen-head { margin-bottom: 10px; }
-  .trip-range { padding: 0; }
-  .trip-range .section-title { justify-content: flex-start; gap: 14px; }
-  .trip-range .tier-row { gap: 12px; }
-  .trip-range .tier-card { padding: 18px 16px; }
-  .trip-range .tier-card b { font-size: 20px; }
-  .trip-packing {
-    padding: 16px;
-    background: var(--paper);
-    border: 2px solid var(--wood-line);
-    border-radius: 16px 16px 0 0;
-    border-bottom: none;
-  }
-  .trip-duration {
-    padding: 14px 16px 16px;
-    background: var(--paper);
-    border: 2px solid var(--wood-line);
-    border-top: none;
-    border-radius: 0 0 16px 16px;
-  }
-  .trip-cta { padding: 14px 0 0; }
-  .trip-destinations .dest-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .dest-card { padding: 11px 13px 10px; }
-  .dest-name { font-size: 16px; }
-  .trip-away { padding: 72px 36px 28px 28px; }
+  .trip-side { display: flex; flex-direction: column; gap: 14px; }
   .trip-away .travel-card { max-width: 680px; margin: 0 auto; }
   .trip-away .btn.primary.big { display: flex; max-width: 680px; margin: 20px auto 0; }
 
-  /* 菜园：三块地放大 */
-  .garden-screen { padding: 72px 36px 28px 28px; }
-  .garden-plots { padding: 8px 0 0; gap: 16px; max-width: 820px; }
-  .garden-plot { min-height: 220px; }
-  .garden-shop { padding: 18px 0 0; max-width: 820px; }
+  .garden-plots { gap: 16px; }
+  .garden-plot { min-height: 170px; }
 
-  /* 图鉴：更宽的收藏墙 */
-  .album-screen { padding: 72px 36px 28px 28px; }
-  .album-summary { margin: 0; }
-  .seg-tabs { padding: 12px 0 10px; }
-  .postcard-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px 14px; padding: 6px 0 12px; }
-  .diary-list { padding: 4px 0 12px; }
+  .postcard-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 12px; }
+  .shop-shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-  /* 背包：道具与普通卡双栏（.bag-body 作为网格容器） */
-  .bag-screen {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 32px;
-    align-content: start;
-    padding: 72px 36px 28px 28px;
-  }
-  .bag-screen .screen-head { grid-column: 1 / -1; }
-  .bag-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto;
-    grid-template-areas:
-      'res res'
-      'exchange exchange'
-      'shop cards'
-      'build build';
-    gap: 14px 32px;
-    padding: 0;
-  }
-  .bag-res { grid-area: res; max-width: 520px; }
-  .bag-exchange { grid-area: exchange; max-width: 640px; }
-  .bag-shop { grid-area: shop; }
-  .bag-cards { grid-area: cards; }
-  .build-strip { grid-area: build; width: 100%; }
+  .sheet { max-width: 540px; }
+  .sheet-wide { max-width: 780px; }
 
-  /* 弹层已在基础样式里固定并居中，横屏只放宽宽度 */
-  .sheet { max-width: 560px; }
-  .sheet-wide { max-width: 820px; }
-
-  /* info 气泡在右侧元素上改为右对齐，避免被裁切 */
   .shop-item .info-tip::after,
-  .loot-item .info-tip::after {
+  .loot-item .info-tip::after,
+  .shelf-card .info-tip::after {
     left: auto;
     right: 0;
     transform: scale(0.96);
@@ -1343,7 +1214,10 @@ img { display: block; max-width: 100%; }
   .shop-item .info-tip:active::after,
   .loot-item .info-tip:hover::after,
   .loot-item .info-tip:focus-visible::after,
-  .loot-item .info-tip:active::after { transform: scale(1); }
+  .loot-item .info-tip:active::after,
+  .shelf-card .info-tip:hover::after,
+  .shelf-card .info-tip:focus-visible::after,
+  .shelf-card .info-tip:active::after { transform: scale(1); }
 }
 
 /* ---------------- 减少动态 ---------------- */
@@ -1723,3 +1597,525 @@ img { display: block; max-width: 100%; }
 .feature-hub-item b { font-size: 12.5px; }
 .feature-hub-item small { font-size: 10px; color: var(--ink-faint); }
 .home-quick { flex-wrap: wrap; }
+
+/* ==========================================================================
+   手绘重构新增样式：启动卡片 / 菜单格 / 木质弹层 / 货架 / 菜园 / 行囊 / 精简设置
+   ========================================================================== */
+
+.boot-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+
+.boot-card {
+  width: 100%;
+  max-width: 320px;
+  padding: 24px 20px;
+  border: 2.5px solid #5c4328;
+  border-radius: 18px;
+  background: var(--paper-2);
+  box-shadow: 0 0 0 3px rgba(255, 253, 245, 0.9), 0 6px 0 rgba(92, 67, 40, 0.22);
+  text-align: center;
+}
+
+.boot-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--ink-faint);
+}
+
+.boot-card h1 {
+  margin: 10px 0 6px;
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.boot-card p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.boot-actions {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 弹层手绘木框化 */
+.sheet {
+  border: 2.5px solid #5c4328;
+  box-shadow: 0 0 0 3px rgba(255, 253, 245, 0.85), 0 12px 32px rgba(45, 32, 16, 0.35);
+}
+
+.wood-close-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid #5c4328;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #f6e7c0 0%, #e4c88b 100%);
+  color: #4b3a22;
+  box-shadow: 0 2px 0 rgba(92, 67, 40, 0.24);
+}
+
+.wood-close-btn:active {
+  transform: translateY(1.5px);
+  box-shadow: none;
+}
+
+/* 菜单 2×3 手绘木牌格 */
+.menu-wood-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.menu-wood-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px 12px;
+  border: 2px solid #5c4328;
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(180deg, rgba(176, 138, 86, 0.08) 0 4px, transparent 4px 8px),
+    linear-gradient(180deg, #fffdf2 0%, #f1e3be 100%);
+  color: #4b3a22;
+  box-shadow: 0 3px 0 rgba(92, 67, 40, 0.2);
+}
+
+.menu-wood-card:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.menu-wood-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(143, 191, 77, 0.16);
+  color: #5c4328;
+}
+
+.menu-wood-card b {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.menu-wood-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 6px 2px;
+  border-radius: 999px;
+  background: rgba(92, 67, 40, 0.12);
+  color: #5c4328;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-wood-badge.is-alert {
+  background: var(--danger);
+  color: #fff8e7;
+}
+
+.menu-wood-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #5c4328;
+  background: #c8bfa8;
+}
+
+.menu-wood-dot.online {
+  background: #77b944;
+}
+
+/* 菜园：石边土地 + 图形化配方 + 种子三列格 */
+.garden-plot {
+  min-height: 132px;
+  border: 2.5px solid #6b563c;
+  background: linear-gradient(180deg, #b89469 0%, #9b774e 100%);
+  color: #fff8e7;
+  box-shadow: inset 0 3px 0 rgba(255, 245, 220, 0.25), 0 3px 0 rgba(92, 67, 40, 0.24);
+}
+
+.garden-plot.empty {
+  background: linear-gradient(180deg, #dfd2ab 0%, #d2c191 100%);
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+
+.garden-plot.planted.ready {
+  border-color: #4f772d;
+  background: linear-gradient(180deg, #a7cf6a 0%, #7da645 100%);
+  animation: plot-ready 2s ease-in-out infinite;
+}
+
+@keyframes plot-ready {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+.plot-plus {
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--wood-line);
+}
+
+.garden-plot.planted .plot-title { color: #fffdf3; }
+.garden-plot.planted .plot-sub { color: rgba(255, 253, 243, 0.9); }
+.garden-plot.planted .plot-sub.ready {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fffdf3;
+  color: #4f772d;
+  font-weight: 900;
+}
+
+.meal-row {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+}
+
+.meal-recipe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+}
+
+.recipe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px 2px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 999px;
+  background: #f5edd6;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.recipe-chip.ok {
+  border-color: #6b943e;
+  background: #e5f2c6;
+  color: #456822;
+}
+
+.recipe-fx {
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.seed-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.seed-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px 10px;
+  border: 2px solid var(--wood-line-soft);
+  border-radius: 14px;
+  background: var(--paper-2);
+  text-align: center;
+}
+
+.seed-card-count {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink-faint);
+}
+
+.seed-card b { font-size: 13px; color: var(--ink); }
+.seed-card small { font-size: 10.5px; color: var(--ink-faint); }
+.seed-card .btn.tiny { width: 100%; margin-top: 4px; }
+.seed-pick-qty { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+
+/* 出行：次数圆点 + 行囊角标 + 步行菜总 */
+.trip-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.trip-dots i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--wood-line);
+  background: transparent;
+}
+
+.trip-dots i.on {
+  background: var(--leaf);
+}
+
+.slot {
+  position: relative;
+}
+
+.slot-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: #fff;
+}
+
+.travel-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 16px;
+  border: 2.5px solid #5c4328;
+  border-radius: 18px;
+  background: var(--paper-2);
+  box-shadow: 0 4px 0 rgba(92, 67, 40, 0.2);
+}
+
+.travel-cat {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+}
+
+.travel-cat.is-walking {
+  animation: cz-walk-bob 0.6s ease-in-out infinite;
+}
+
+.travel-info {
+  width: 100%;
+  text-align: center;
+}
+
+.travel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.mini-chip {
+  padding: 2px 9px 3px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* 背包：钱袋合并 + 旅行青蛙式 2 列木质货架 */
+.bag-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+}
+
+.bag-purse {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid #5c4328;
+  border-radius: 16px;
+  background: var(--paper-2);
+  box-shadow: 0 3px 0 rgba(92, 67, 40, 0.16);
+}
+
+.bag-res {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.bag-res-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.bag-res-card img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.bag-res-card span {
+  font-size: 12px;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.bag-res-card b {
+  margin-left: auto;
+  font-size: 18px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.bag-exchange-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.shop-shelf {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.shelf-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 10px 12px;
+  border: 2px solid #5c4328;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf2 0%, #f4e7c6 100%);
+  box-shadow: 0 3px 0 rgba(92, 67, 40, 0.18);
+}
+
+.shelf-qty {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-faint);
+}
+
+.shelf-tip {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+}
+
+.shelf-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(196, 154, 96, 0.16);
+  color: #5c4328;
+}
+
+.shelf-name {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.shelf-buy {
+  width: 100%;
+  margin-top: 2px;
+}
+
+/* 设置精简 KV 列表 + 成就进度条 + 访客对话泡 */
+.settings-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 12px;
+  background: var(--paper-2);
+}
+
+.settings-kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+
+.settings-kv span { color: var(--ink-soft); }
+.settings-kv b { color: var(--ink); }
+.settings-kv b.is-ok { color: var(--leaf-deep); }
+.settings-kv b.is-off { color: var(--danger); }
+
+.achievement-bar {
+  flex: 1;
+  height: 10px;
+  border: 1.5px solid var(--wood-line);
+  border-radius: 999px;
+  background: var(--bg-deep);
+  overflow: hidden;
+}
+
+.achievement-bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #9ac855, #699635);
+}
+
+.visitor-speech {
+  margin: 0;
+  padding: 7px 12px;
+  border: 1.5px solid var(--wood-line-soft);
+  border-radius: 12px;
+  background: var(--paper-2);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.visitor-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--danger);
+  vertical-align: middle;
+}
+
+.toast {
+  max-width: calc(100% - 32px);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.4;
+}

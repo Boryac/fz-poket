@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AchievementsSheet } from './components/AchievementsSheet';
-import { BottomNav, type TabKey } from './components/BottomNav';
+import type { TabKey } from './components/BottomNav';
 import { BuildSheet } from './components/BuildSheet';
 import { FeatureSheetHost } from './components/FeatureSheetHost';
 import { FurnitureSheet } from './components/FurnitureSheet';
+import { MailSheet } from './components/MailSheet';
+import { MenuSheet } from './components/MenuSheet';
 import { NewbieGiftSheet } from './components/NewbieGiftSheet';
 import { OnlineSheet } from './components/OnlineSheet';
 import { ReturnSheet } from './components/ReturnSheet';
@@ -42,8 +44,6 @@ function notifyParent(message: unknown): void {
   window.parent.postMessage(message, parentOrigin());
 }
 
-// 成就公告标记：记录本机已弹过的成就，保证「首次获取才弹一次」。
-// 这是 UI 公告状态而非存档数据，与服务端权威存档不冲突；同源 iframe 重载共享。
 const ANNOUNCED_KEY = 'cz-ach-announced';
 
 function loadAnnounced(): string[] {
@@ -59,7 +59,7 @@ function saveAnnounced(ids: string[]): void {
   try {
     localStorage.setItem(ANNOUNCED_KEY, JSON.stringify(ids));
   } catch {
-    /* 隐私模式等场景下退化为仅会话内生效 */
+    /* ignore */
   }
 }
 
@@ -73,6 +73,8 @@ export default function App() {
   const checkVisitor = useGame((s) => s.checkVisitor);
   const featureTick = useGame((s) => s.featureTick);
   const [tab, setTab] = useState<TabKey>('home');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mailOpen, setMailOpen] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
   const [furnitureOpen, setFurnitureOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -93,7 +95,6 @@ export default function App() {
     boot();
   }, [boot]);
 
-  // 账号/存档必须先由主程序会话确认，再渲染游戏；本机不做任何存档持久化。
   useEffect(() => {
     let cancelled = false;
     setBootPhase('connecting');
@@ -103,10 +104,8 @@ export default function App() {
         if (!cancelled) setBootPhase('error');
         return;
       }
-      // session 已带回主程序快照与联动目录，直接落地，不再额外请求。
       if (session.linkSnapshot) applyLinkSnapshot(session.linkSnapshot as LinkSnapshot);
       if (cancelled) return;
-      // 存档已随 session 拿到，界面不必等落盘；主程序要等落盘完成后再拉联动数字。
       setBootPhase('ready');
       void flushNow().then(() => {
         if (!cancelled) notifyParent({ type: 'caizong:ready', dust: useGame.getState().dust });
@@ -117,7 +116,6 @@ export default function App() {
     };
   }, [bootAttempt]);
 
-  // 主程序退出前会请求一次 flush，拿到 synced 再拉取联动快照。
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source !== window.parent) return;
@@ -131,7 +129,6 @@ export default function App() {
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  // 来信和访客都按真实时间推进：全部在 App 里统一轮询，切到任何页都不会停
   useEffect(() => {
     const tick = () => {
       checkMail();
@@ -157,17 +154,16 @@ export default function App() {
     const fresh = achievements.filter((id) => !seenAchievements.current.includes(id));
     if (fresh.length > 0) {
       const names = ACHIEVEMENTS.filter((a) => fresh.includes(a.id)).map((a) => a.name);
-      notify(`解锁成就：${names.join('、')}`);
+      if (names.length > 0) {
+        notify(names.length <= 2 ? `解锁成就：${names.join('、')}` : `解锁 ${names.length} 项成就`);
+      }
     }
-    // 空档首渲染（hydration 之前）既不覆盖基线也不回写：否则会清掉公告标记，
-    // 导致每次重载 iframe 都把服务端已有成就当成新解锁重复弹窗。
     if (achievements.length > 0) {
       seenAchievements.current = achievements;
       saveAnnounced(achievements);
     }
   }, [achievements, notify]);
 
-  // 新到一封途中来信：轻提示；SSR/UR 顺手上全服动态
   useEffect(() => {
     const seen = seenMail.current;
     if (!seen) {
@@ -184,8 +180,8 @@ export default function App() {
     if (cards.length === 0) return;
     notify(
       cards.length === 1
-        ? `菜总寄回一张明信片《${cards[0].title}》`
-        : `菜总寄回了 ${cards.length} 张明信片`,
+        ? `收到明信片《${cards[0].title}》`
+        : `收到 ${cards.length} 张明信片`,
     );
     for (const card of cards) {
       if (card.rarity === 'SSR' || card.rarity === 'UR') {
@@ -198,7 +194,7 @@ export default function App() {
     const state = useGame.getState();
     const result = state.claimTrip();
     if (!result) {
-      notify('菜总还没回来呢，再等等。');
+      notify('还在路上');
       return;
     }
     const ret = useGame.getState().lastReturn;
@@ -215,32 +211,29 @@ export default function App() {
   if (bootPhase !== 'ready') {
     const loginRequired = blockCode === 'login_required';
     const title = bootPhase === 'connecting'
-      ? '正在连接主程序…'
+      ? '连接小店中…'
       : loginRequired
         ? '请先登录主程序'
-        : '主程序连线中断';
+        : '连线中断';
     const copy = bootPhase === 'connecting'
-      ? '正在读取主程序账号与小店存档。'
+      ? '正在读取存档'
       : loginRequired
-        ? '菜总出门依附主程序账号，登录后直接回到这家小店。'
-        : (onlineError || '请回到主程序后重试。');
+        ? '登录后回到菜总的小店'
+        : (onlineError || '请回到主程序重试');
     return (
       <div className="app-bg">
         <div className="phone">
-          <div className="phone-inner" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-            <div style={{ width: '100%', maxWidth: 320, textAlign: 'center' }}>
-              <div className="text-[11px] font-bold tracking-[2px]" style={{ color: 'var(--ink-500)' }}>FZ POKET!</div>
-              <h1 className="font-display" style={{ margin: '10px 0 8px', fontSize: 22, fontWeight: 900 }}>
-                {title}
-              </h1>
-              <p style={{ margin: 0, fontSize: 12, lineHeight: 1.7, color: 'var(--ink-500)' }}>
-                {copy}
-              </p>
+          <div className="phone-inner boot-center">
+            <div className="boot-card">
+              <div className="boot-kicker">FZ POKET!</div>
+              <h1 className="font-display">{title}</h1>
+              <p>{copy}</p>
               {bootPhase !== 'connecting' && (
-                <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="boot-actions">
                   {loginRequired ? (
                     <button
                       type="button"
+                      className="btn primary big"
                       onClick={() => {
                         const login = '/play/login?return=/play/growth';
                         if (window.parent !== window) {
@@ -249,37 +242,27 @@ export default function App() {
                           window.location.assign(login);
                         }
                       }}
-                      style={{
-                        height: 44, borderRadius: 999, border: 'none', background: 'var(--ink-900)',
-                        color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer',
-                      }}
                     >
                       去登录
                     </button>
                   ) : (
                     <button
                       type="button"
+                      className="btn primary big"
                       onClick={() => setBootAttempt((n) => n + 1)}
-                      style={{
-                        height: 44, borderRadius: 999, border: 'none', background: 'var(--ink-900)',
-                        color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer',
-                      }}
                     >
                       重新连接
                     </button>
                   )}
                   <button
                     type="button"
+                    className="btn big"
                     onClick={() => {
                       if (window.parent !== window) {
                         window.parent.postMessage({ type: 'caizong:back-to-main' }, parentOrigin());
                       } else {
                         window.location.assign(mainUrl());
                       }
-                    }}
-                    style={{
-                      height: 44, borderRadius: 999, border: '1px solid var(--line-200)', background: 'transparent',
-                      color: 'var(--ink-900)', fontSize: 14, fontWeight: 700, cursor: 'pointer',
                     }}
                   >
                     返回主程序
@@ -299,9 +282,8 @@ export default function App() {
         <div className="phone-inner">
           {tab === 'home' && (
             <HomeScreen
-              onGoTrip={() => setTab('trip')}
-              onOpenBuild={() => setBuildOpen(true)}
-              onOpenFurniture={() => setFurnitureOpen(true)}
+              onNavigate={setTab}
+              onOpenMail={() => setMailOpen(true)}
               onOpenReturn={claim}
               notify={notify}
             />
@@ -312,15 +294,27 @@ export default function App() {
           {tab === 'bag' && <BagScreen notify={notify} onOpenBuild={() => setBuildOpen(true)} />}
 
           <TopBar
-            onSettings={() => setSettingsOpen(true)}
-            onOnline={() => setOnlineOpen(true)}
-            onAchievements={() => setAchievementsOpen(true)}
-            onBack={exitToMain}
+            tab={tab}
+            onBackHome={() => setTab('home')}
+            onBackMain={exitToMain}
+            onOpenMenu={() => setMenuOpen(true)}
+            onOpenExchange={() => setTab('bag')}
+            notify={notify}
           />
-          <BottomNav tab={tab} onChange={setTab} />
 
           {toast && <div className="toast">{toast}</div>}
 
+          <MenuSheet
+            open={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            onOpenMail={() => setMailOpen(true)}
+            onOpenFurniture={() => setFurnitureOpen(true)}
+            onOpenBuild={() => setBuildOpen(true)}
+            onOpenAchievements={() => setAchievementsOpen(true)}
+            onOpenOnline={() => setOnlineOpen(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+          <MailSheet open={mailOpen} onClose={() => setMailOpen(false)} />
           <BuildSheet open={buildOpen} onClose={() => setBuildOpen(false)} notify={notify} />
           <FurnitureSheet open={furnitureOpen} onClose={() => setFurnitureOpen(false)} notify={notify} />
           <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} notify={notify} />
@@ -338,7 +332,7 @@ export default function App() {
             open={!newbieGiftClaimed}
             onAccept={() => {
               claimNewbieGift();
-              notify('收下了菜总的新人礼包');
+              notify('已收下新人礼包');
             }}
           />
         </div>

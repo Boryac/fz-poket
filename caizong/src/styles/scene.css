@@ -1,4 +1,14 @@
-/* 场景层：纸质米黄 + 2–3px 木线描边，圆角；无渐变装饰、无卡片堆叠。 */
+/* ==========================================================================
+   全出血手绘场景 + 菜总深度融入动效 + 旅行青蛙式四角白边木牌 HUD
+   ========================================================================== */
+
+.home-screen {
+  position: absolute;
+  inset: 0;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
 .scene-stage {
   position: absolute;
   inset: 0;
@@ -6,429 +16,731 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 22px;
   background: var(--bg);
 }
-/* 背景图 contain 后的精确矩形：所有场景坐标都相对它定位。 */
+
+/* cover 等比撑满后的画布框：内部背景图与百分比坐标像素级锁定 */
 .scene-frame {
   position: relative;
   flex: 0 0 auto;
   overflow: hidden;
-  border-radius: 22px;
   background: var(--bg);
 }
-.scene-stage.orientation-landscape .scene-frame { border-radius: 0; }
+
 .scene-bg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
-  animation: scene-bg-in 0.5s ease both;
+  animation: scene-bg-in 0.35s ease both;
   pointer-events: none;
+  user-select: none;
 }
+
 @keyframes scene-bg-in {
-  from { opacity: 0; }
+  from { opacity: 0.25; }
   to { opacity: 1; }
 }
+
 .scene-overlay {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   pointer-events: none;
   mix-blend-mode: multiply;
-  opacity: 0.35;
+  opacity: 0.32;
 }
-.scene-furniture,
-.scene-hotspots,
-.scene-foreground {
+
+/* ---------------- 场景自然热点 ---------------- */
+.scene-hotspots {
   position: absolute;
   inset: 0;
   pointer-events: none;
-}
-.scene-hotspots { pointer-events: auto; }
-.scene-prop {
-  position: absolute;
-  pointer-events: none;
-  filter: drop-shadow(0 6px 8px rgba(74, 58, 42, 0.18));
-}
-.scene-prop-stone-house {
-  width: 42%;
-  left: 0;
-  top: 2%;
-}
-.scene-prop-round-table {
-  width: 26%;
-  left: 34%;
-  top: 30%;
-}
-.scene-prop-bamboo {
-  width: 36%;
-  left: -6%;
-  top: 0;
-}
-.scene-leaf-left {
-  width: 34%;
-  left: -8%;
-  bottom: -6%;
   z-index: 4;
 }
-.scene-leaf-right {
-  width: 34%;
-  right: -8%;
-  bottom: -6%;
-  z-index: 4;
-}
-.scene-stones {
-  width: 30%;
-  left: 34%;
-  bottom: -4%;
-  z-index: 4;
-}
-.scene-foreground { z-index: 5; }
 
-/* 热点：透明热区 + 底部木牌标签，命中即响应 */
 .scene-hotspot {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 15%;
+  width: 14%;
   height: 12%;
-  min-width: 56px;
+  min-width: 52px;
   min-height: 44px;
   padding: 0;
   border: none;
-  background: transparent;
   border-radius: 999px;
+  background: transparent;
+  pointer-events: auto;
   cursor: pointer;
 }
-.scene-hotspot::after {
-  content: '';
-  position: absolute;
-  inset: 22%;
-  border: 2px dashed rgba(255, 248, 231, 0.0);
-  border-radius: 999px;
-  transition: border-color 0.15s ease;
-}
-.scene-hotspot:hover::after,
-.scene-hotspot:focus-visible::after {
-  border-color: rgba(255, 248, 231, 0.85);
-}
-.scene-hotspot-label {
-  position: absolute;
-  left: 50%;
-  bottom: -22px;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 3px 9px 4px;
-  border: 2px solid var(--wood-line);
-  border-radius: 999px;
-  background: var(--paper-2);
-  color: var(--ink);
-  font-size: 10.5px;
-  font-weight: 700;
-  box-shadow: 0 2px 0 rgba(107, 74, 42, 0.28);
-  opacity: 0;
-  transition: opacity 0.15s ease;
-  pointer-events: none;
-}
-.scene-hotspot:hover .scene-hotspot-label,
-.scene-hotspot:focus-visible .scene-hotspot-label {
-  opacity: 1;
+
+.scene-hotspot.hotspot-garden {
+  width: 44%;
+  height: 18%;
+  border-radius: 50%;
 }
 
-/* 角色：锚点定位，微动作常开；影子独立图层 */
-.caizong-char {
+.scene-hotspot:focus-visible {
+  outline: 2px dashed rgba(255, 253, 245, 0.9);
+  outline-offset: 2px;
+}
+
+.hotspot-cue {
   position: absolute;
-  left: var(--char-x, 50%);
-  top: var(--char-y, 72%);
-  transform: translate(-50%, -100%);
-  z-index: 6;
-  width: 30%;
-  max-width: 240px;
-  min-width: 120px;
-  animation: caizong-bob 6s ease-in-out infinite;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
   pointer-events: none;
 }
+
+.hotspot-cue.is-mail {
+  top: 12%;
+  width: 30px;
+  height: 30px;
+  animation: cue-bounce 1.8s ease-in-out infinite;
+}
+
+.hotspot-cue.is-mail img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 2px rgba(255, 253, 245, 0.95)) drop-shadow(0 2px 4px rgba(75, 58, 34, 0.3));
+}
+
+.hotspot-cue.is-garden {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #5c4328;
+  background: #fff7d6;
+  color: #5e8434;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 0 0 2px rgba(255, 253, 245, 0.9), 0 2px 5px rgba(75, 58, 34, 0.25);
+  animation: cue-bounce 2.2s ease-in-out infinite;
+}
+
+@keyframes cue-bounce {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+  50% { transform: translate(-50%, -50%) translateY(-5px); }
+}
+
+/* ---------------- 菜总角色深度融入与活灵活现动效 ---------------- */
+.caizong-char {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  z-index: 6;
+  min-width: 78px;
+  max-width: 196px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: left 0.45s ease, top 0.45s ease, width 0.35s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.caizong-char.is-walking {
+  transition: left 4.2s linear, top 4.2s linear, width 0.35s ease;
+}
+
+.caizong-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  transform-origin: 50% 94%;
+  animation: cz-breathe 4.6s ease-in-out infinite;
+}
+
+.caizong-char.is-flipped .caizong-sprite {
+  transform: scaleX(-1);
+}
+
+.caizong-char.action-walk_side .caizong-body,
+.caizong-char.action-walk_front .caizong-body {
+  animation: cz-walk-bob 0.56s ease-in-out infinite;
+}
+
+.caizong-char.action-sleep .caizong-body {
+  animation: cz-sleep-breath 3.8s ease-in-out infinite;
+}
+
+.caizong-char.action-read .caizong-body,
+.caizong-char.action-write .caizong-body,
+.caizong-char.action-eat .caizong-body {
+  animation: cz-cozy-sway 3.2s ease-in-out infinite;
+}
+
+.caizong-char.action-return .caizong-body {
+  animation: cz-happy-hop 1.4s ease-in-out infinite;
+}
+
+.caizong-body[data-poked='1'] {
+  animation: cz-poke-squash 0.44s cubic-bezier(0.22, 1, 0.36, 1) 1, cz-breathe 4.6s ease-in-out 0.44s infinite;
+}
+
 .caizong-sprite {
   position: relative;
+  display: block;
   width: 100%;
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 10px 10px rgba(74, 58, 42, 0.22));
+  z-index: 2;
+  transition: filter 0.6s ease;
 }
-/* 640×640 的 walk_out/return 按 80% 宽渲染，与 800×800 的动作保持同角色尺寸 */
+
 .caizong-char.is-small-canvas .caizong-sprite {
-  width: 80%;
+  width: 82%;
   margin-inline: auto;
 }
-.caizong-char.is-small-canvas .caizong-shadow {
-  width: 50%;
-}
+
+/* 接地柔影：暖棕乘算，贴脚不悬浮 */
 .caizong-shadow {
   position: absolute;
   left: 50%;
-  bottom: -2%;
-  width: 62%;
+  bottom: 2%;
+  width: 60%;
   transform: translateX(-50%);
-  opacity: 0.9;
-  z-index: 0;
-}
-@keyframes caizong-bob {
-  0%, 100% { translate: 0 0; rotate: -0.2deg; }
-  50% { translate: 0 -1px; rotate: 0.2deg; }
-}
-/* 菜总本体命中区：与角色同锚点，覆盖站立包围盒，点击触发 poke */
-.char-hit {
-  position: absolute;
-  left: var(--char-x, 50%);
-  top: var(--char-y, 72%);
-  transform: translate(-50%, -100%);
-  width: 30%;
-  height: 28%;
-  z-index: 6;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
-@media (prefers-reduced-motion: reduce) {
-  .caizong-char { animation: none; }
-  .scene-bg { animation: none; }
-}
-
-/* 横屏：场景铺满，角色锚点略低 */
-.orientation-landscape .scene-stage,
-.scene-stage.orientation-landscape {
-  border-radius: 0;
-}
-.scene-stage.orientation-landscape .caizong-char {
-  width: 22%;
-  max-width: 200px;
-  min-width: 100px;
-}
-.scene-stage.orientation-landscape .scene-prop-stone-house { width: 38%; }
-.scene-stage.orientation-landscape .scene-prop-round-table { width: 22%; left: 38%; top: 34%; }
-.scene-stage.orientation-landscape .scene-prop-bamboo { width: 30%; }
-
-.scene-away-pill {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 7;
-  padding: 6px 12px 7px;
-  border: 2px solid var(--wood-line);
-  border-radius: 999px;
-  background: var(--paper-2);
-  color: var(--ink);
-  font-size: 11.5px;
-  font-weight: 700;
-  box-shadow: 0 2px 0 rgba(107, 74, 42, 0.28);
-}
-
-/* 场景菜单：贴边吸附的细条，不遮挡画面主体。
-   竖屏贴右缘，横屏贴底缘；无底板、无描边，按钮半透明。 */
-.scene-menu {
-  position: absolute;
-  z-index: 8;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 6px 4px;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-}
-.scene-menu-yard {
-  top: 16%;
-  right: 0;
-}
-.scene-menu-indoor {
-  top: 16%;
-  right: 0;
-}
-.scene-menu-btn {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 3px 5px 4px;
-  border: none;
-  background: rgba(255, 253, 242, 0.55);
-  cursor: pointer;
-  border-radius: 10px;
-  transition: background 0.12s ease;
-}
-.scene-menu-btn:hover { background: rgba(255, 253, 242, 0.85); }
-.scene-menu-img {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
+  mix-blend-mode: multiply;
+  opacity: 0.42;
+  filter: sepia(0.65) hue-rotate(-12deg) blur(1px);
+  z-index: 1;
   pointer-events: none;
 }
-.scene-menu-label {
-  font-size: 9px;
-  font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
+
+.caizong-char.is-small-canvas .caizong-shadow {
+  width: 48%;
 }
-.scene-menu-btn.is-scene-toggle .scene-menu-label {
-  border: 1px solid var(--wood-line);
+
+/* 环境色温同步：让角色与庭院/小屋处于同一束光下 */
+.caizong-char.tint-day .caizong-sprite {
+  filter: saturate(0.97) contrast(0.98);
+}
+
+.caizong-char.tint-dusk .caizong-sprite {
+  filter: sepia(0.14) saturate(1.06) brightness(0.96);
+}
+
+.caizong-char.tint-night .caizong-sprite {
+  filter: brightness(0.84) saturate(0.92) hue-rotate(-6deg);
+}
+
+.caizong-char.tint-rain .caizong-sprite {
+  filter: brightness(0.92) saturate(0.88) hue-rotate(4deg);
+}
+
+@keyframes cz-breathe {
+  0%, 100% { transform: scaleX(1) scaleY(1); }
+  50% { transform: scaleX(1.016) scaleY(0.984); }
+}
+
+@keyframes cz-sleep-breath {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.03, 0.96); }
+}
+
+@keyframes cz-cozy-sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+
+@keyframes cz-walk-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.6deg); }
+  50% { transform: translateY(-4px) rotate(1.6deg); }
+}
+
+@keyframes cz-happy-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-7px) scale(0.96, 1.05); }
+  65% { transform: translateY(0) scale(1.05, 0.95); }
+}
+
+@keyframes cz-poke-squash {
+  0% { transform: scale(1, 1); }
+  25% { transform: scale(1.13, 0.86); }
+  55% { transform: scale(0.93, 1.09) translateY(-6px); }
+  80% { transform: scale(1.04, 0.97); }
+  100% { transform: scale(1, 1); }
+}
+
+/* 角色头顶轻盈视觉符号气泡（替代大段散文） */
+.cz-emote {
+  position: absolute;
+  left: 56%;
+  top: -8%;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.cz-emote-pop {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 2px solid #5c4328;
   border-radius: 999px;
-  padding: 0 5px 1px;
-  background: var(--bg);
+  background: #fffdf3;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 0 0 2px rgba(255, 253, 245, 0.85), 0 2px 4px rgba(75, 58, 34, 0.22);
+  animation: cz-emote-float 2s ease-in-out infinite;
 }
 
-@media (min-aspect-ratio: 4/3) {
-  .scene-menu {
-    flex-direction: row;
-    top: auto;
-    right: auto;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    gap: 6px;
-    padding: 4px 6px;
-  }
-  .scene-menu-yard,
-  .scene-menu-indoor { top: auto; right: auto; }
-  .scene-menu-img { width: 30px; height: 30px; }
-  .scene-menu-label { font-size: 8.5px; }
+.cz-emote-pop.is-heart { color: #d65b5b; }
+.cz-emote-pop.is-music { color: #5e8434; }
+.cz-emote-pop.is-sparkle { color: #d4942a; }
+
+.cz-emote-zzz {
+  display: flex;
+  gap: 2px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: #5c7fa3;
+  text-shadow: 0 0 4px rgba(255, 253, 245, 0.95);
 }
 
-@media (min-aspect-ratio: 4/3) {
-  /* 横屏：命中区缩小，避免宽屏上热点重叠 */
-  .scene-hotspot { width: 10%; height: 10%; min-width: 44px; min-height: 36px; }
-
-  /* 横屏：dock 移到左侧，顶栏下方 */
-  .scene-dock {
-    top: calc(env(safe-area-inset-top, 0px) + 64px);
-    left: 12px;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .scene-dock .dust-pill,
-  .scene-dock .mail-pill { padding: 4px 8px 5px; font-size: 10px; }
-
-  /* 横屏：CTA 移到右侧，菜单上方 */
-  .scene-cta {
-    left: auto;
-    right: 16px;
-    bottom: 64px;
-    transform: none;
-    width: 160px;
-  }
-  .scene-cta:active { transform: translateY(3px); }
-
-  /* 横屏：poke 按钮紧贴角色头顶，缩小 */
-  .scene-poke { padding: 3px 8px 4px; font-size: 9.5px; }
+.cz-emote-zzz i {
+  font-style: normal;
+  font-size: 11px;
+  animation: cz-zzz-drift 2.4s ease-in-out infinite;
 }
-/* 顶栏：纸质米黄 + 木线描边，安全区适配 */
-.scene-topbar {
+
+.cz-emote-zzz i:nth-child(2) { font-size: 13px; animation-delay: 0.4s; }
+.cz-emote-zzz i:nth-child(3) { font-size: 16px; animation-delay: 0.8s; }
+
+.cz-emote-steam {
+  display: flex;
+  gap: 4px;
+}
+
+.cz-emote-steam i {
+  display: block;
+  width: 5px;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 245, 0.85);
+  animation: cz-zzz-drift 2s ease-in-out infinite;
+}
+
+.cz-emote-steam i:nth-child(2) { animation-delay: 0.35s; }
+.cz-emote-steam i:nth-child(3) { animation-delay: 0.7s; }
+
+@keyframes cz-emote-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.06); }
+}
+
+@keyframes cz-zzz-drift {
+  0% { opacity: 0; transform: translate(0, 4px) scale(0.8); }
+  45% { opacity: 1; }
+  100% { opacity: 0; transform: translate(6px, -12px) scale(1.1); }
+}
+
+/* ==========================================================================
+   四角悬浮手绘木牌 HUD（严格复刻参考图质感）
+   ========================================================================== */
+
+.hud-topbar {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 9;
+  z-index: 30;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px;
-  background: var(--paper-2);
-  border-bottom: 2px solid var(--wood-line);
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px 0;
+  pointer-events: none;
 }
-.scene-topbar-btn {
-  display: flex;
-  flex-direction: column;
+
+.hud-currency-wrap {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 5px 8px 6px;
-  border: 2px solid var(--wood-line);
-  border-radius: 13px;
-  background: var(--paper-2);
-  color: var(--ink);
-  cursor: pointer;
-  box-shadow: 0 2.5px 0 rgba(107, 74, 42, 0.28);
+  pointer-events: auto;
 }
-.scene-topbar-btn:active { transform: translateY(1.5px); box-shadow: 0 1px 0 rgba(107, 74, 42, 0.24); }
-.scene-topbar-img { width: 26px; height: 26px; object-fit: contain; pointer-events: none; }
-.scene-topbar-label { font-size: 10px; font-weight: 700; white-space: nowrap; }
-.scene-topbar-resources { display: flex; gap: 6px; }
+
+.hud-currency-bar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 132px;
+  height: 36px;
+  padding: 0 22px 0 10px;
+  border: 2px solid #5c4328;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f8f1d4 0%, #ede3be 82%, #ffffff 82%, #ffffff 100%);
+  color: #4b3a22;
+  box-shadow:
+    0 0 0 2.5px rgba(255, 253, 245, 0.9),
+    0 3px 6px rgba(68, 48, 24, 0.24);
+  transition: transform 0.12s ease;
+}
+
+.hud-currency-bar:active {
+  transform: translateY(1.5px);
+}
+
+.hud-currency-bar.has-jar {
+  animation: jar-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes jar-pulse {
+  0%, 100% { box-shadow: 0 0 0 2.5px rgba(255, 253, 245, 0.92), 0 3px 6px rgba(68, 48, 24, 0.24); }
+  50% { box-shadow: 0 0 0 3.5px rgba(255, 232, 130, 0.95), 0 4px 10px rgba(180, 130, 40, 0.35); }
+}
+
 .scene-res-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 9px 6px;
-  border: 2px solid var(--wood-line);
-  border-radius: 999px;
-  background: var(--paper-2);
+  font-size: 15px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #44331e;
+}
+
+.scene-res-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex: none;
+}
+
+.hud-frag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 7px;
+  border-left: 1.5px solid rgba(92, 67, 40, 0.22);
   font-size: 12px;
-  font-weight: 700;
-  color: var(--ink);
-  box-shadow: 0 2px 0 rgba(107, 74, 42, 0.24);
+  font-weight: 800;
+  color: #745d3f;
+  font-variant-numeric: tabular-nums;
 }
-.scene-res-icon { width: 18px; height: 18px; object-fit: contain; }
-.scene-topbar-actions { display: flex; gap: 6px; }
-.scene-topbar-btn.is-online .scene-topbar-label { color: var(--leaf-deep); }
-.scene-topbar-btn.is-connecting .scene-topbar-label { color: var(--ink-soft); }
 
-/* 逗一逗菜总：场景里的轻量热区，不抢角色视觉 */
-.scene-poke {
-  position: absolute;
-  left: calc(var(--char-x, 50%) + 12%);
-  top: calc(var(--char-y, 72%) - 10%);
-  transform: translate(-50%, -50%);
-  z-index: 7;
-  padding: 4px 10px 5px;
-  border: 2px solid var(--wood-line);
-  border-radius: 999px;
-  background: var(--paper-2);
-  color: var(--ink);
-  font-size: 10.5px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 2px 0 rgba(107, 74, 42, 0.28);
+.hud-frag-chip .scene-res-icon {
+  width: 14px;
+  height: 14px;
 }
-.scene-poke:active { transform: translate(-50%, -50%) translateY(1.5px); }
 
-/* 场景工具条与出行主按钮：浮在场景上，不参与旧 home-panel 布局 */
-.scene-dock {
+.hud-jar-gain {
   position: absolute;
-  z-index: 8;
-  top: calc(env(safe-area-inset-top, 0px) + 78px);
   left: 10px;
-  display: flex;
-  gap: 6px;
+  bottom: -15px;
+  padding: 1px 7px 2px;
+  border: 1.5px solid #5c4328;
+  border-radius: 999px;
+  background: #ffe98a;
+  color: #4b3a22;
+  font-size: 10px;
+  font-weight: 900;
+  box-shadow: 0 1px 3px rgba(68, 48, 24, 0.22);
 }
-.scene-cta {
-  position: absolute;
-  z-index: 8;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
-  transform: translateX(-50%);
-  width: min(68%, 300px);
-  padding: 11px 16px;
-  font-size: 14px;
-}
-.scene-cta:active { transform: translateX(-50%) translateY(3px); }
 
-@media (min-width: 900px) and (min-aspect-ratio: 4/3) {
-  /* 左侧导航栏占 92px：顶栏与工具条让位，避免主程序按钮被压在栏下 */
-  .scene-topbar {
-    left: 92px;
-    padding: 16px 24px 10px;
+.hud-plus-btn {
+  position: absolute;
+  right: -11px;
+  bottom: -9px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  filter: drop-shadow(0 0 2px rgba(255, 253, 245, 0.95)) drop-shadow(0 2px 3px rgba(68, 48, 24, 0.28));
+  transition: transform 0.12s ease;
+}
+
+.hud-plus-btn:active {
+  transform: scale(0.92);
+}
+
+.hud-plus-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 右上 3 格白边木牌 */
+.hud-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+/* 通用手绘方形木牌按钮（右上 3 格 & 右下竖列共用） */
+.wood-tile-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 52px;
+  height: 54px;
+  padding: 3px 2px 3px;
+  border: 2px solid #5c4328;
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(176, 138, 86, 0.1) 0 4px,
+      transparent 4px 8px
+    ),
+    linear-gradient(180deg, #fcf5df 0%, #eeddb6 100%);
+  color: #4b3a22;
+  box-shadow:
+    0 0 0 2.5px rgba(255, 253, 245, 0.94),
+    0 3px 6px rgba(68, 48, 24, 0.28);
+  transition: transform 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wood-tile-btn:active {
+  transform: translateY(1.5px) scale(0.96);
+}
+
+.wood-tile-btn.is-scene-switch {
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(154, 114, 62, 0.13) 0 4px,
+      transparent 4px 8px
+    ),
+    linear-gradient(180deg, #f5e2b5 0%, #e4c686 100%);
+}
+
+/* 复用素材包内带手绘图标的图时轻度裁剪外部白空，避免双边框 */
+.wood-tile-art {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.wood-tile-svg {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: #5c4328;
+}
+
+.wood-tile-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #4b3a22;
+  white-space: nowrap;
+}
+
+.wood-red-dot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #fffdf5;
+  border-radius: 50%;
+  background: #e05344;
+  box-shadow: 0 1px 3px rgba(75, 58, 34, 0.35);
+  pointer-events: none;
+}
+
+/* 左下：木质横牌主按钮（1.A：参考图「准备」） */
+.wood-cta-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 112px;
+  height: 46px;
+  padding: 0 18px 0 14px;
+  border: 2.5px solid #5c4328;
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(130, 88, 40, 0.1) 0 4px,
+      transparent 4px 9px
+    ),
+    linear-gradient(180deg, #f0d492 0%, #d8ae62 100%);
+  color: #3f2d18;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 250, 226, 0.72),
+    0 0 0 2.5px rgba(255, 253, 245, 0.94),
+    0 4px 8px rgba(68, 48, 24, 0.3);
+  transition: transform 0.12s ease;
+}
+
+.wood-cta-btn:active {
+  transform: translateY(1.5px) scale(0.97);
+}
+
+.wood-cta-btn.is-away {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #f7eed1 0%, #e6d7ad 100%);
+}
+
+.wood-cta-btn.is-ready {
+  background: linear-gradient(180deg, #cde29a 0%, #98be57 100%);
+  animation: cta-ready-hop 2s ease-in-out infinite;
+}
+
+@keyframes cta-ready-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.wood-cta-icon {
+  display: inline-grid;
+  place-items: center;
+  color: #5c4328;
+}
+
+.hud-corner-bl {
+  position: absolute;
+  left: 14px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  z-index: 25;
+}
+
+.hud-corner-br {
+  position: absolute;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   子页面极简木质返回顶栏（3.A）
+   ========================================================================== */
+.subpage-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 35;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px;
+  background: linear-gradient(180deg, #f6edd0 0%, #ecdfba 100%);
+  border-bottom: 2px solid #5c4328;
+  box-shadow: 0 2px 0 rgba(92, 67, 40, 0.14);
+}
+
+.wood-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 34px;
+  padding: 0 12px 1px 8px;
+  border: 2px solid #5c4328;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffdf2 0%, #f1e3bc 100%);
+  color: #4b3a22;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(92, 67, 40, 0.22);
+}
+
+.wood-back-btn:active {
+  transform: translateY(1.5px);
+  box-shadow: none;
+}
+
+.wood-back-arrow {
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.subpage-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: #4b3a22;
+  letter-spacing: 0.06em;
+}
+
+.scene-topbar-resources.is-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 2px solid #5c4328;
+  border-radius: 999px;
+  background: #fffdf2;
+}
+
+.scene-topbar-resources.is-compact .scene-res-pill {
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.scene-topbar-resources.is-compact .scene-res-icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* 横屏/桌面微调：保持四角宽松、按钮适度放大 */
+@media (min-aspect-ratio: 4/3) {
+  .hud-topbar {
+    padding: 16px 20px 0;
   }
-  .scene-dock { top: calc(env(safe-area-inset-top, 0px) + 94px); left: 104px; }
-  .scene-cta {
-    left: auto;
-    right: 24px;
-    bottom: 24px;
-    transform: none;
-    width: 240px;
+  .hud-corner-bl {
+    left: 20px;
+    bottom: 20px;
   }
-  .scene-cta:active { transform: translateY(3px); }
+  .hud-corner-br {
+    right: 20px;
+    bottom: 20px;
+    gap: 10px;
+  }
+  .wood-tile-btn {
+    width: 56px;
+    height: 58px;
+  }
+  .caizong-char {
+    max-width: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caizong-body,
+  .scene-bg,
+  .hotspot-cue,
+  .cz-emote-pop,
+  .cz-emote-zzz i,
+  .cz-emote-steam i,
+  .hud-currency-bar.has-jar,
+  .wood-cta-btn.is-ready {
+    animation: none !important;
+  }
 }
