@@ -9,6 +9,7 @@ export const FULLSCREEN_PREFIXES = [
   '/play/poi',
   '/play/result',
   '/play/login',
+  '/play/privacy',
   '/play/settings/preferences',
   '/play/shop',
   '/play/share',

@@ -2,6 +2,7 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { POI_CENTER as CENTER } from './lib/seed-pack.mjs';
+import { acceptPrivacy, registerTestAccount, skipStoryViaApi } from './lib/session.mjs';
 
 const OUT = '.integration-logs/ui';
 mkdirSync(OUT, { recursive: true });
@@ -16,6 +17,9 @@ const ctx = await browser.newContext({
   locale: 'zh-CN',
 });
 const page = await ctx.newPage();
+await acceptPrivacy(ctx);
+await registerTestAccount(page.context().request, BASE);
+await skipStoryViaApi(page.context().request, BASE);
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));

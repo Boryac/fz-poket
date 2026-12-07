@@ -1,11 +1,12 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BottomNav } from './components/ui/BottomNav';
 import { DesktopNav } from './components/ui/DesktopNav';
 import { AudioBridge } from './components/ui/AudioBridge';
 import { CaizongFrame } from './components/growth/CaizongFrame';
 import { StoryCoach } from './components/story/StoryCoach';
 import { StoryGate } from './components/story/StoryGate';
+import { useOnboardingGate } from './components/OnboardingGate';
 import { FULLSCREEN_PREFIXES } from './components/ui/nav';
 import { useGameStore } from './store/useGameStore';
 import { useStoryStore } from './store/useStoryStore';
@@ -26,6 +27,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const PreferencesPage = lazy(() => import('./pages/PreferencesPage'));
 const GrowthPage = lazy(() => import('./pages/GrowthPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const OddsPage = lazy(() => import('./pages/OddsPage'));
 const ShopPage = lazy(() => import('./pages/ShopPage'));
 const ResultPage = lazy(() => import('./pages/ResultPage'));
@@ -37,32 +39,6 @@ function Loading() {
       加载中…
     </div>
   );
-}
-
-/**
- * 新账号首次进入地图时自动拉进第一幕开场剧情。
- * 只在 /play/map 且无深链、本会话未入场时触发一次；进入过某一幕（actId 非空）或已跳过则不再强拉。
- */
-function useStoryAutoEntry() {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const [searchParams] = useSearchParams();
-  const progress = useStoryStore((s) => s.progress);
-  const loaded = useStoryStore((s) => s.loaded);
-
-  useEffect(() => {
-    if (!loaded || !progress) return;
-    if (progress.skipped || progress.actId) return;
-    if (pathname !== '/play/map') return;
-    if (searchParams.get('poi')) return;
-    try {
-      if (window.sessionStorage.getItem('fz-story-entered')) return;
-      window.sessionStorage.setItem('fz-story-entered', '1');
-    } catch {
-      return;
-    }
-    navigate('/play/story?act=act1', { replace: true });
-  }, [loaded, progress, pathname, searchParams, navigate]);
 }
 
 /**
@@ -100,7 +76,7 @@ export default function App() {
     void loadStory();
   }, [loadStory]);
 
-  useStoryAutoEntry();
+  useOnboardingGate();
   useStoryArrivalProgress();
 
   return (
@@ -126,6 +102,7 @@ export default function App() {
             <Route path="/play/settings" element={<SettingsPage />} />
             <Route path="/play/settings/preferences" element={<PreferencesPage />} />
             <Route path="/play/login" element={<LoginPage />} />
+            <Route path="/play/privacy" element={<PrivacyPage />} />
             <Route path="/play/odds" element={<StoryGate unlock="shop"><OddsPage /></StoryGate>} />
             <Route path="/play/shop" element={<StoryGate unlock="shop"><ShopPage /></StoryGate>} />
             <Route path="/play/share/:id" element={<SharePage />} />

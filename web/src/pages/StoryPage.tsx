@@ -63,6 +63,13 @@ export default function StoryPage() {
   const [skipOpen, setSkipOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  // 门禁回访带 resume=1：从上次读到的句子继续，不把整幕对白重播一遍。
+  const resume = searchParams.get('resume') === '1';
+  const progressRef = useRef(progress);
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+
   const enteredActRef = useRef<string>('');
   const saveTimer = useRef<number | null>(null);
   const reducedRef = useRef(prefersReduced());
@@ -72,18 +79,24 @@ export default function StoryPage() {
   // 进入一幕：归位句号、播该幕 BGM、发入场奖励、亮章节条。
   useEffect(() => {
     if (!act) return;
-    setBeat(0);
+    if (enteredActRef.current === act.id) return;
+    enteredActRef.current = act.id;
+    const saved = progressRef.current;
+    const sameAct = saved?.actId === act.id;
+    const start =
+      resume && sameAct
+        ? Math.min(Math.max(0, saved?.beat ?? 0), Math.max(0, act.beats.length - 1))
+        : 0;
+    setBeat(start);
     setRevealed(0);
     setHandoff(false);
     setChapterShown(true);
+    // 只有真正进入新幕才改写阅读位置；回看同一幕或 resume 时不覆盖。
+    if (!sameAct) void putPointer(act.id, 0);
+    void sfx.kickAudio().then(() => sfx.playStoryMusic(act.no));
     const timer = window.setTimeout(() => setChapterShown(false), 1700);
-    if (enteredActRef.current !== act.id) {
-      enteredActRef.current = act.id;
-      void putPointer(act.id, 0);
-      void sfx.kickAudio().then(() => sfx.playStoryMusic(act.no));
-    }
     return () => window.clearTimeout(timer);
-  }, [act?.id, act?.no, putPointer]);
+  }, [act, resume, putPointer]);
 
   // 离场停 BGM。
   useEffect(() => {

@@ -1,6 +1,7 @@
 // ui-desktop.mjs — 横版大屏布局回归：导航、横向溢出、截图（需 edge :8080）。
 import { chromium } from '@playwright/test';
 import { seedPack } from './lib/seed-pack.mjs';
+import { acceptPrivacy, registerTestAccount, skipStoryViaApi } from './lib/session.mjs';
 
 const BASE = process.env.UI_BASE ?? 'http://127.0.0.1:8080';
 const OUT = '.integration-logs/ui';
@@ -14,6 +15,9 @@ async function run(viewport, suffix) {
     locale: 'zh-CN',
   });
   const page = await ctx.newPage();
+  await acceptPrivacy(ctx);
+  await registerTestAccount(page.context().request, BASE);
+  await skipStoryViaApi(page.context().request, BASE);
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(`${suffix}: ${msg.text()}`);
   });
@@ -46,7 +50,7 @@ async function run(viewport, suffix) {
       const nav = page.getByRole('navigation', { name: '主导航' });
       const visible = await nav.count();
       if (visible !== 1) errors.push(`${suffix}/${name}: desktop nav count ${visible}`);
-      if ((await nav.getByRole('link').count()) !== 5) errors.push(`${suffix}/${name}: nav link count`);
+      if ((await nav.getByRole('link').count()) !== 6) errors.push(`${suffix}/${name}: nav link count`);
     }
     await page.screenshot({ path: `${OUT}/desktop-${name}-${suffix}.png` });
     console.log(`[${suffix}] ${name} overflow=${overflow}`);

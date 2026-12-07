@@ -5,6 +5,7 @@
 import { chromium } from '@playwright/test';
 import { DatabaseSync } from 'node:sqlite';
 import { tearPack } from './lib/seed-pack.mjs';
+import { acceptPrivacy } from './lib/session.mjs';
 
 const BASE = process.env.STORY_BASE ?? 'http://127.0.0.1:8080';
 const OUT = '.integration-logs/ui';
@@ -22,6 +23,7 @@ const REQUIRED_STEPS = [
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'zh-CN' });
+await acceptPrivacy(ctx);
 const page = await ctx.newPage();
 
 /** 在同源页面上下文里调 API（自带会话 cookie 与 CSRF）。 */

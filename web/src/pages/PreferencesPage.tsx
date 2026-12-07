@@ -104,7 +104,7 @@ export default function PreferencesPage() {
                   绑定账号后，换设备登录可继续使用同一进度。
                 </div>
               </div>
-              <Link to="/play/login" className="shrink-0 text-[11px] font-bold" style={{ color: 'var(--teal)' }}>
+              <Link to="/play/login?return=/play/settings/preferences" className="shrink-0 text-[11px] font-bold" style={{ color: 'var(--teal)' }}>
                 去登录
               </Link>
             </div>

@@ -3,6 +3,7 @@
 // 修复前：空档基线 → 全量成就都被判为新解锁 → 每次进入都弹。
 // 修复后：localStorage 公告标记记录已弹过的成就 → 仅首次弹，重进不再弹。
 import { chromium } from '@playwright/test';
+import { acceptPrivacy } from './lib/session.mjs';
 
 const BASE = process.env.STORY_BASE ?? 'http://127.0.0.1:8080';
 const USER = process.env.CZ_USER;
@@ -16,6 +17,7 @@ if (!USER) {
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'zh-CN' });
 const page = await ctx.newPage();
+await acceptPrivacy(ctx);
 
 await page.goto(`${BASE}/play/settings`, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(900);

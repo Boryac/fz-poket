@@ -4,6 +4,7 @@
 // 3) 剧情页确认背景可加载、立绘与对白框不重叠。
 // 用法：先注册账号并让菜总首次 boot 落档，再执行 `python 补丁`（见 README 步骤），然后 node 本脚本。
 import { chromium } from '@playwright/test';
+import { acceptPrivacy } from './lib/session.mjs';
 
 const BASE = process.env.STORY_BASE ?? 'http://127.0.0.1:8080';
 const USER = process.env.CZ_USER;
@@ -18,6 +19,7 @@ if (!USER) {
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'zh-CN' });
 const page = await ctx.newPage();
+await acceptPrivacy(ctx);
 
 // ---------- 登录 ----------
 await page.goto(`${BASE}/play/settings`, { waitUntil: 'domcontentloaded' });

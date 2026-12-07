@@ -2,12 +2,14 @@
 // → 门禁断言 → 跳过路径全解锁。
 import { chromium } from '@playwright/test';
 import { tearPack } from './lib/seed-pack.mjs';
+import { acceptPrivacy } from './lib/session.mjs';
 
 const BASE = process.env.STORY_BASE ?? 'http://127.0.0.1:8080';
 const OUT = '.integration-logs/ui';
 const browser = await chromium.launch();
 
 async function register(ctx) {
+  await acceptPrivacy(ctx);
   const page = await ctx.newPage();
   const username = `st${Date.now().toString().slice(-7)}`;
   await page.goto(`${BASE}/play/settings`, { waitUntil: 'domcontentloaded' });

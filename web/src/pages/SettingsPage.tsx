@@ -11,6 +11,7 @@ import {
   IconCards,
   IconDiamond,
   IconSettings,
+  IconShield,
   IconWallet,
 } from '@/components/ui/Icons';
 
@@ -98,7 +99,7 @@ export default function SettingsPage() {
               </button>
             ) : (
               <Link
-                to="/play/login"
+                to="/play/login?return=/play/settings"
                 className="shrink-0 rounded-full bg-[var(--ink-900)] px-3 py-2 text-[12px] font-bold text-white"
               >
                 登录
@@ -209,6 +210,24 @@ export default function SettingsPage() {
                 <span className="block text-[14px] font-bold lg:text-[15px]">设置</span>
                 <span className="mt-0.5 block text-[11px]" style={{ color: 'var(--ink-500)' }}>
                   账号与安全 · 音效 · 记录与公示
+                </span>
+              </span>
+              <IconArrowRight size={16} />
+            </Link>
+          </section>
+
+          <section className="rounded-[22px] border border-[var(--line-200)] bg-[var(--surface-0)] p-2">
+            <Link
+              to="/play/privacy"
+              className="flex items-center gap-3 rounded-[16px] px-3 py-3.5 transition-colors hover:bg-[var(--surface-50)] lg:px-4 lg:py-4"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-50)]" style={{ color: 'var(--ink-500)' }}>
+                <IconShield size={19} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-bold lg:text-[15px]">隐私政策</span>
+                <span className="mt-0.5 block text-[11px]" style={{ color: 'var(--ink-500)' }}>
+                  数据收集范围 · 打卡定位用途 · 删除账号
                 </span>
               </span>
               <IconArrowRight size={16} />
