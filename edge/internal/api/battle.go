@@ -52,6 +52,7 @@ type queueEntry struct {
 type activeRoom struct {
 	room       *battle.Room
 	players    [2]string
+	bot        *battle.BotController
 	settled    bool
 	result     [2]battleResultView
 	finishedAt time.Time
@@ -68,6 +69,9 @@ type activeRoom struct {
 // who closed the page mid-match.
 const battleDisconnectGrace = 20 * time.Second
 
+// battleDefaultBotTimeout is how long a player waits in queue before an AI opponent steps in.
+const battleDefaultBotTimeout = 30 * time.Second
+
 // 结算兜底：引擎/落库每次调用 3 秒超时，连续 3 次失败强制放弃对局并释放赌注，
 // 避免内存房间、playerRoom、DB playing 行与 battle_stakes 被永久占用。
 const (
@@ -82,11 +86,13 @@ type battleHub struct {
 	bank   *battle.QuestionBank
 	rng    *rand.Rand
 
-	config   *engineclient.BattleConfig
-	configAt time.Time
+	config     *engineclient.BattleConfig
+	configAt   time.Time
+	botTimeout time.Duration
 
 	clients    map[string]*battleClient
-	queue      []*queueEntry
+	queue      map[string][]*queueEntry // bucketed by stake.Rarity
+	inFlight   map[string]bool          // players transitioning from queue pop to room creation
 	rooms      map[string]*activeRoom
 	playerRoom map[string]string
 	// questionHistory 记录每个玩家历史用过的题（内存级）：跨局优先抽未用题。
@@ -99,7 +105,10 @@ func newBattleHub(s *store.Store, engine *engineclient.Client, bank *battle.Ques
 		engine:          engine,
 		bank:            bank,
 		rng:             rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), uint64(time.Now().UnixNano()>>1))),
+		botTimeout:      battleDefaultBotTimeout,
 		clients:         map[string]*battleClient{},
+		queue:           map[string][]*queueEntry{},
+		inFlight:        map[string]bool{},
 		rooms:           map[string]*activeRoom{},
 		playerRoom:      map[string]string{},
 		questionHistory: map[string]map[string]bool{},
@@ -118,24 +127,55 @@ func (h *battleHub) run() {
 
 func (h *battleHub) tick(now time.Time) {
 	h.mu.Lock()
-	defer h.mu.Unlock()
+	// 1. Check 30s queue timeout -> spawn AI opponent outside lock.
+	var timedOut []*queueEntry
+	for rarity, bucket := range h.queue {
+		kept := bucket[:0]
+		for _, entry := range bucket {
+			if now.Sub(entry.joinedAt) >= h.botTimeout && !h.inFlight[entry.playerID] {
+				h.inFlight[entry.playerID] = true
+				timedOut = append(timedOut, entry)
+			} else {
+				kept = append(kept, entry)
+			}
+		}
+		if len(kept) == 0 {
+			delete(h.queue, rarity)
+		} else {
+			h.queue[rarity] = kept
+		}
+	}
+
+	// 2. Drive active rooms, disconnects, bot answers, and GC.
 	for _, ar := range h.rooms {
 		if ar.settled {
 			if !ar.finishedAt.IsZero() && now.Sub(ar.finishedAt) > 10*time.Minute {
 				delete(h.rooms, ar.room.ID)
 				for _, id := range ar.players {
-					delete(h.playerRoom, id)
+					if h.playerRoom[id] == ar.room.ID {
+						delete(h.playerRoom, id)
+					}
 				}
 			}
 			continue
 		}
 		if !ar.room.Finished {
-			for i := range ar.players {
+			for i, pid := range ar.players {
+				if battle.IsBotPlayerID(pid) {
+					continue
+				}
 				if !ar.disconnectedAt[i].IsZero() && now.Sub(ar.disconnectedAt[i]) > battleDisconnectGrace {
 					ar.room.Forfeit(i, now)
 					ar.disconnectedAt[i] = time.Time{}
 					h.broadcastRoomLocked(ar)
 					break
+				}
+			}
+		}
+		if ar.bot != nil && !ar.room.Finished {
+			if shouldAnswer, opt := ar.bot.Step(ar.room, now, h.rng); shouldAnswer && ar.room.Current != nil {
+				if err := ar.room.Answer(ar.bot.BotIndex, ar.room.Current.Question.ID, opt, now); err == nil {
+					h.broadcastRoomLocked(ar)
 				}
 			}
 		}
@@ -147,6 +187,11 @@ func (h *battleHub) tick(now time.Time) {
 			ar.settling = true
 			go h.settleRoomAsync(ar)
 		}
+	}
+	h.mu.Unlock()
+
+	for _, entry := range timedOut {
+		go h.startBotMatch(context.Background(), entry)
 	}
 }
 
@@ -228,8 +273,39 @@ func resolveStake(input []battleStakeInput, cfg *engineclient.BattleConfig) (bat
 	return battle.Stake{Cards: cards, Rarity: rule.Rarity, Copies: total, Draws: rule.Draws}, nil
 }
 
-// JoinQueue validates the player's wager and either pairs with a random
-// waiting player or joins the single queue.
+func (h *battleHub) findQueueEntryLocked(playerID string) *queueEntry {
+	for _, bucket := range h.queue {
+		for _, item := range bucket {
+			if item.playerID == playerID {
+				return item
+			}
+		}
+	}
+	return nil
+}
+
+func (h *battleHub) removeQueueEntryLocked(playerID string) bool {
+	removed := false
+	for rarity, bucket := range h.queue {
+		next := bucket[:0]
+		for _, item := range bucket {
+			if item.playerID == playerID {
+				removed = true
+			} else {
+				next = append(next, item)
+			}
+		}
+		if len(next) == 0 {
+			delete(h.queue, rarity)
+		} else {
+			h.queue[rarity] = next
+		}
+	}
+	return removed
+}
+
+// JoinQueue validates the player's wager and either pairs with a waiting player
+// in the same stake-rarity bucket or joins the bucket queue.
 func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string, input []battleStakeInput) error {
 	cfg, err := h.Config(ctx)
 	if err != nil {
@@ -243,7 +319,7 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 	if err != nil {
 		return err
 	}
-	owned, err := h.store.OwnedCardDefs(ctx, playerID)
+	owned, err := h.store.AvailableStakeCards(ctx, playerID)
 	if err != nil {
 		return err
 	}
@@ -262,31 +338,40 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 		h.mu.Unlock()
 		return newBattleError(http.StatusConflict, "battle_not_connected", "请先连接对战服务")
 	}
+	if h.inFlight[playerID] {
+		h.mu.Unlock()
+		return newBattleError(http.StatusConflict, "battle_already_in_match", "正在进入对局")
+	}
 	if matchID, inRoom := h.playerRoom[playerID]; inRoom {
 		ar := h.rooms[matchID]
-		if ar != nil && !ar.settled && !ar.room.Finished {
+		if ar != nil && !ar.settled {
 			h.mu.Unlock()
 			return newBattleError(http.StatusConflict, "battle_already_in_match", "你已在对局中")
 		}
-		// Finished rooms are kept briefly for the result screen; a new queue
-		// request releases the old mapping.
 		delete(h.playerRoom, playerID)
 	}
-	for _, item := range h.queue {
-		if item.playerID == playerID {
-			h.mu.Unlock()
-			return newBattleError(http.StatusConflict, "battle_already_in_queue", "你已在匹配队列中")
-		}
+	if h.findQueueEntryLocked(playerID) != nil {
+		h.mu.Unlock()
+		return newBattleError(http.StatusConflict, "battle_already_in_queue", "你已在匹配队列中")
 	}
+
 	entry := &queueEntry{playerID: playerID, name: name, characterID: character.ID, stake: stake, joinedAt: time.Now()}
+	bucket := h.queue[stake.Rarity]
 	var opponent *queueEntry
-	if len(h.queue) > 0 {
-		// 随机匹配：从队列中随机取一名等待者，不按入队先后（FIFO）。
-		idx := h.rng.IntN(len(h.queue))
-		opponent = h.queue[idx]
-		h.queue = append(h.queue[:idx], h.queue[idx+1:]...)
+	if len(bucket) > 0 {
+		// 同档位随机匹配
+		idx := h.rng.IntN(len(bucket))
+		opponent = bucket[idx]
+		bucket = append(bucket[:idx], bucket[idx+1:]...)
+		if len(bucket) == 0 {
+			delete(h.queue, stake.Rarity)
+		} else {
+			h.queue[stake.Rarity] = bucket
+		}
+		h.inFlight[opponent.playerID] = true
+		h.inFlight[entry.playerID] = true
 	} else {
-		h.queue = append(h.queue, entry)
+		h.queue[stake.Rarity] = append(bucket, entry)
 		h.sendToLocked(playerID, "queue", map[string]any{
 			"inQueue":     true,
 			"since":       entry.joinedAt.UnixMilli(),
@@ -294,21 +379,19 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 			"stake":       stake,
 		})
 		h.mu.Unlock()
-		// 入队即留痕：剧情 battle_queued 步骤的服务端核验依据；日志失败不阻断匹配。
 		_ = h.store.LogBattleQueueJoin(ctx, playerID)
 		return nil
 	}
 	h.mu.Unlock()
-	// 已配对同样视为入队成功，留痕同上。
 	_ = h.store.LogBattleQueueJoin(ctx, playerID)
 
-	// Engine and store work stays outside the hub lock.
 	if err := h.startMatch(ctx, cfg, opponent, entry); err != nil {
 		h.mu.Lock()
-		// Put the innocent waiting player back at the front if possible.
-		if opponent != nil {
-			h.queue = append([]*queueEntry{opponent}, h.queue...)
-			h.sendToLocked(opponent.playerID, "error", map[string]any{"code": "battle_match_failed", "message": "匹配失败，请重试"})
+		delete(h.inFlight, opponent.playerID)
+		delete(h.inFlight, entry.playerID)
+		if h.clients[opponent.playerID] != nil {
+			h.queue[opponent.stake.Rarity] = append([]*queueEntry{opponent}, h.queue[opponent.stake.Rarity]...)
+			h.sendToLocked(opponent.playerID, "error", map[string]any{"code": "battle_match_failed", "message": "匹配失败，已重新入队"})
 		}
 		h.sendToLocked(entry.playerID, "error", map[string]any{"code": "battle_match_failed", "message": err.Error()})
 		h.mu.Unlock()
@@ -335,29 +418,24 @@ func (h *battleHub) startMatch(ctx context.Context, cfg *engineclient.BattleConf
 		StakeB:     storeCards(b.stake),
 		CreatedAt:  time.Now().Unix(),
 	}
-	if err := h.store.CreateBattleMatch(ctx, m); err != nil {
-		return err
-	}
-	if err := h.store.ReserveBattleStakes(ctx, matchID, a.playerID, m.StakeA); err != nil {
-		_ = h.store.AbandonBattleMatch(ctx, matchID)
-		return fmt.Errorf("锁定 %s 的赌注失败", a.name)
-	}
-	if err := h.store.ReserveBattleStakes(ctx, matchID, b.playerID, m.StakeB); err != nil {
-		_ = h.store.AbandonBattleMatch(ctx, matchID)
-		return fmt.Errorf("锁定 %s 的赌注失败", b.name)
+	if err := h.store.CreateMatchAndReserveStakesTx(ctx, m, true, true); err != nil {
+		return fmt.Errorf("锁定赌注失败: %w", err)
 	}
 	players := [2]*battle.Player{
 		battlePlayer(cfg, a),
 		battlePlayer(cfg, b),
 	}
 	rng := rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), uint64(time.Now().UnixNano()>>1)))
-	// 用双方历史题集合作为本局种子：跨局优先抽该用户未用过的题。
+
+	h.mu.Lock()
 	seeded := map[string]bool{}
 	for _, pid := range []string{a.playerID, b.playerID} {
 		for id := range h.questionHistory[pid] {
 			seeded[id] = true
 		}
 	}
+	h.mu.Unlock()
+
 	room, err := battle.NewRoom(matchID, ruleSetFromConfig(cfg), h.bank, players, rng.IntN(2), rng, time.Now(), seeded)
 	if err != nil {
 		_ = h.store.AbandonBattleMatch(ctx, matchID)
@@ -365,6 +443,8 @@ func (h *battleHub) startMatch(ctx context.Context, cfg *engineclient.BattleConf
 	}
 	ar := &activeRoom{room: room, players: [2]string{a.playerID, b.playerID}}
 	h.mu.Lock()
+	delete(h.inFlight, a.playerID)
+	delete(h.inFlight, b.playerID)
 	h.rooms[matchID] = ar
 	h.playerRoom[a.playerID] = matchID
 	h.playerRoom[b.playerID] = matchID
@@ -379,6 +459,88 @@ func (h *battleHub) startMatch(ctx context.Context, cfg *engineclient.BattleConf
 	h.sendToLocked(b.playerID, "matched", map[string]any{"matchId": matchID, "room": room.Snapshot(1, now), "opponent": opponentView(room, 1)})
 	h.mu.Unlock()
 	return nil
+}
+
+func (h *battleHub) startBotMatch(ctx context.Context, human *queueEntry) {
+	cfg, err := h.Config(ctx)
+	if err != nil {
+		h.mu.Lock()
+		delete(h.inFlight, human.playerID)
+		h.sendToLocked(human.playerID, "error", map[string]any{"code": "battle_match_failed", "message": "匹配超时，请重试"})
+		h.mu.Unlock()
+		return
+	}
+	suffix, err := auth.NewPlayerID()
+	if err != nil {
+		h.mu.Lock()
+		delete(h.inFlight, human.playerID)
+		h.mu.Unlock()
+		return
+	}
+	matchID := "bt-" + suffix
+	rng := rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), uint64(time.Now().UnixNano()>>1)))
+	botPlayer := battle.NewBotPlayer(cfg, human.stake, rng)
+
+	m := &store.BattleMatch{
+		ID:         matchID,
+		PlayerA:    human.playerID,
+		PlayerB:    botPlayer.ID,
+		NameA:      human.name,
+		NameB:      botPlayer.Name,
+		CharacterA: human.characterID,
+		CharacterB: botPlayer.CharacterID,
+		StakeA:     storeCards(human.stake),
+		StakeB:     storeCards(human.stake),
+		CreatedAt:  time.Now().Unix(),
+	}
+	if err := h.store.CreateMatchAndReserveStakesTx(ctx, m, true, false); err != nil {
+		h.mu.Lock()
+		delete(h.inFlight, human.playerID)
+		h.sendToLocked(human.playerID, "error", map[string]any{"code": "battle_match_failed", "message": "锁定赌注失败"})
+		h.mu.Unlock()
+		return
+	}
+
+	h.mu.Lock()
+	seeded := map[string]bool{}
+	for id := range h.questionHistory[human.playerID] {
+		seeded[id] = true
+	}
+	h.mu.Unlock()
+
+	players := [2]*battle.Player{
+		battlePlayer(cfg, human),
+		botPlayer,
+	}
+	room, err := battle.NewRoom(matchID, ruleSetFromConfig(cfg), h.bank, players, rng.IntN(2), rng, time.Now(), seeded)
+	if err != nil {
+		_ = h.store.AbandonBattleMatch(ctx, matchID)
+		h.mu.Lock()
+		delete(h.inFlight, human.playerID)
+		h.mu.Unlock()
+		return
+	}
+
+	ar := &activeRoom{
+		room:    room,
+		players: [2]string{human.playerID, botPlayer.ID},
+		bot:     &battle.BotController{BotIndex: 1},
+	}
+	h.mu.Lock()
+	delete(h.inFlight, human.playerID)
+	h.rooms[matchID] = ar
+	h.playerRoom[human.playerID] = matchID
+	now := time.Now()
+	if h.clients[human.playerID] == nil {
+		ar.disconnectedAt[0] = now
+	}
+	h.sendToLocked(human.playerID, "matched", map[string]any{
+		"matchId":  matchID,
+		"room":     room.Snapshot(0, now),
+		"opponent": opponentView(room, 0),
+		"isBot":    true,
+	})
+	h.mu.Unlock()
 }
 
 func battlePlayer(cfg *engineclient.BattleConfig, entry *queueEntry) *battle.Player {
@@ -434,13 +596,7 @@ func opponentView(room *battle.Room, you int) map[string]any {
 func (h *battleHub) CancelQueue(playerID string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	next := h.queue[:0]
-	for _, item := range h.queue {
-		if item.playerID != playerID {
-			next = append(next, item)
-		}
-	}
-	h.queue = next
+	h.removeQueueEntryLocked(playerID)
 	h.sendToLocked(playerID, "queue", map[string]any{"inQueue": false})
 }
 
@@ -522,17 +678,18 @@ type battleRewardView struct {
 }
 
 type battleResultView struct {
-	MatchID   string               `json:"matchId"`
-	Outcome   string               `json:"outcome"` // win | lose | draw | cancelled | abandoned
-	WinnerID  string               `json:"winnerId,omitempty"`
-	Scores    [2]int               `json:"scores"`
-	Rounds    []battle.RoundResult `json:"rounds"`
-	Rewards   []battleRewardView   `json:"rewards"`
-	LostStake []battle.StakeCard   `json:"lostStake"`
+	MatchID       string               `json:"matchId"`
+	Outcome       string               `json:"outcome"` // win | lose | draw | cancelled | abandoned
+	WinnerID      string               `json:"winnerId,omitempty"`
+	Scores        [2]int               `json:"scores"`
+	Rounds        []battle.RoundResult `json:"rounds"`
+	Rewards       []battleRewardView   `json:"rewards"`
+	LostStake     []battle.StakeCard   `json:"lostStake"`
+	RewardBoosted bool                 `json:"rewardBoosted,omitempty"`
 }
 
 // settleRoomAsync 调度一次结算：锁内取对局状态，锁外调引擎 HTTP，
-// 再锁内落库与广播。引擎调用不持锁，不阻塞其他对局。
+// 再重新加锁落库与广播。引擎调用不持锁，不阻塞其他对局。
 func (h *battleHub) settleRoomAsync(ar *activeRoom) {
 	h.mu.Lock()
 	if ar.settled || !ar.room.Finished {
@@ -550,6 +707,7 @@ func (h *battleHub) settleRoomAsync(ar *activeRoom) {
 	}
 	gap := 0
 	stakeRarity := ""
+	winnerID := ""
 	if winnerIndex >= 0 {
 		scoreA := room.Players[0].Score
 		scoreB := room.Players[1].Score
@@ -561,40 +719,61 @@ func (h *battleHub) settleRoomAsync(ar *activeRoom) {
 			gap = 1
 		}
 		stakeRarity = room.Players[winnerIndex].Stake.Rarity
+		winnerID = room.Players[winnerIndex].ID
 	}
 	h.mu.Unlock()
 
-	// 锁外调引擎：引擎不可用时用缓存规则表兜底，不阻塞锁内的其他对局。
+	// 锁外调引擎：AI 获胜不发卡；人类获胜检查圣杯对战加成并按分差概率表 roll 卡。
 	var rule *engineclient.BattleReward
-	if winnerIndex >= 0 {
+	rewardBoosted := false
+	if winnerIndex >= 0 && !battle.IsBotPlayerID(winnerID) {
+		srPlusBonus := 0.0
+		if inv, err := h.store.GetInventory(context.Background(), winnerID); err == nil && inv["shengbei-battle-boost"] > 0 {
+			srPlusBonus = 0.10
+			rewardBoosted = true
+		}
+		seedHex, _ := newSeedHex()
 		var err error
-		rule, err = h.engine.BattleReward(stakeRarity, gap)
+		rule, err = h.engine.BattleReward(stakeRarity, gap, seedHex, srPlusBonus)
 		if err != nil {
-			rule = fallbackReward(h.config, stakeRarity, gap)
+			rule = fallbackReward(h.config, stakeRarity, gap, srPlusBonus)
 		}
 	}
-	h.settleRoomLocked(ar, time.Now(), status, winnerIndex, gap, rule)
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.settleRoomLocked(ar, time.Now(), status, winnerIndex, gap, rule, rewardBoosted)
 }
 
-func (h *battleHub) settleRoomLocked(ar *activeRoom, now time.Time, status string, winnerIndex, gap int, rule *engineclient.BattleReward) {
+func (h *battleHub) settleRoomLocked(ar *activeRoom, now time.Time, status string, winnerIndex, gap int, rule *engineclient.BattleReward, rewardBoosted bool) {
 	if ar.settled {
 		return
 	}
 	room := ar.room
 	scoreA := room.Players[0].Score
 	scoreB := room.Players[1].Score
+	winnerID := room.WinnerID()
 	var rewardCards []store.BattleRewardCard
 	var rewardViews []battleRewardView
-	if winnerIndex >= 0 {
+	if winnerIndex >= 0 && !battle.IsBotPlayerID(winnerID) {
 		draws := 1
-		if rule != nil {
+		if rule != nil && rule.Draws > 0 {
 			draws = rule.Draws
 		}
-		if rule == nil || rule.Rarity == "" {
-			rule = &engineclient.BattleReward{Rarity: "R", Draws: draws}
+		var rarities []string
+		if rule != nil && len(rule.Rarities) > 0 {
+			rarities = rule.Rarities
+		} else {
+			r := "R"
+			if rule != nil && rule.Rarity != "" {
+				r = rule.Rarity
+			}
+			for i := 0; i < draws; i++ {
+				rarities = append(rarities, r)
+			}
 		}
-		owned, _ := h.store.OwnedCardDefs(context.Background(), room.Players[winnerIndex].ID)
-		rewardCards = pickBattleRewards(rule.Rarity, draws)
+		owned, _ := h.store.OwnedCardDefs(context.Background(), winnerID)
+		rewardCards = pickBattleRewardsList(rarities, h.rng)
 		seenRewards := map[string]bool{}
 		for _, card := range rewardCards {
 			def := cardsByID[card.CardDefID]
@@ -610,13 +789,14 @@ func (h *battleHub) settleRoomLocked(ar *activeRoom, now time.Time, status strin
 	}
 	roundsJSON, _ := json.Marshal(room.RoundScores)
 	result := store.BattleSettlement{
-		MatchID:    room.ID,
-		Status:     status,
-		WinnerID:   room.WinnerID(),
-		ScoreA:     scoreA,
-		ScoreB:     scoreB,
-		RoundsJSON: string(roundsJSON),
-		Rewards:    rewardCards,
+		MatchID:            room.ID,
+		Status:             status,
+		WinnerID:           winnerID,
+		ScoreA:             scoreA,
+		ScoreB:             scoreB,
+		RoundsJSON:         string(roundsJSON),
+		Rewards:            rewardCards,
+		ConsumeBattleBoost: rewardBoosted,
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), battleSettleTimeout)
 	defer cancel()
@@ -655,8 +835,11 @@ func (h *battleHub) settleRoomLocked(ar *activeRoom, now time.Time, status strin
 	ar.settleFails = 0
 	ar.settling = false
 	ar.settled = true
-	// 本局用过的题并入双方历史：跨局优先抽该用户未用过的题。
+	// 本局用过的题并入人类玩家历史：跨局优先抽该用户未用过的题。
 	for _, pid := range ar.players {
+		if battle.IsBotPlayerID(pid) {
+			continue
+		}
 		if h.questionHistory[pid] == nil {
 			h.questionHistory[pid] = map[string]bool{}
 		}
@@ -674,6 +857,9 @@ func (h *battleHub) settleRoomLocked(ar *activeRoom, now time.Time, status strin
 		LostStake: []battle.StakeCard{},
 	}
 	for i, playerID := range ar.players {
+		if battle.IsBotPlayerID(playerID) {
+			continue
+		}
 		view := base
 		switch {
 		case status == "cancelled":
@@ -683,6 +869,7 @@ func (h *battleHub) settleRoomLocked(ar *activeRoom, now time.Time, status strin
 		case i == winnerIndex:
 			view.Outcome = "win"
 			view.Rewards = rewardViews
+			view.RewardBoosted = rewardBoosted
 		default:
 			view.Outcome = "lose"
 			view.LostStake = room.Players[i].Stake.Cards
@@ -692,48 +879,96 @@ func (h *battleHub) settleRoomLocked(ar *activeRoom, now time.Time, status strin
 	}
 }
 
-func fallbackReward(cfg *engineclient.BattleConfig, rarity string, gap int) *engineclient.BattleReward {
-	if cfg == nil {
-		return nil
-	}
-	var tierRarity string
-	for _, tier := range cfg.GapTiers {
-		if gap >= tier.MinGap && gap <= tier.MaxGap {
-			tierRarity = tier.Rarity
-			break
-		}
-	}
-	if tierRarity == "" {
-		tierRarity = "UR"
-	}
+func fallbackReward(cfg *engineclient.BattleConfig, rarity string, gap int, srPlusBonus float64) *engineclient.BattleReward {
 	draws := 1
-	for _, rule := range cfg.StakeRules {
-		if strings.EqualFold(rule.Rarity, rarity) {
-			draws = rule.Draws
-			break
-		}
-	}
-	return &engineclient.BattleReward{Rarity: tierRarity, Draws: draws}
-}
-
-func pickBattleRewards(rarity string, count int) []store.BattleRewardCard {
-	loadContent()
-	pool := make([]CardDef, 0)
-	for _, def := range cardsByID {
-		if def.Unlocked && def.Rarity == rarity {
-			pool = append(pool, def)
-		}
-	}
-	if len(pool) == 0 {
-		for _, def := range cardsByID {
-			if def.Unlocked && def.Rarity == "R" {
-				pool = append(pool, def)
+	if cfg != nil {
+		for _, rule := range cfg.StakeRules {
+			if strings.EqualFold(rule.Rarity, rarity) {
+				draws = rule.Draws
+				break
 			}
 		}
 	}
-	out := make([]store.BattleRewardCard, 0, count)
-	for i := 0; i < count && len(pool) > 0; i++ {
-		def := pool[rand.IntN(len(pool))]
+	// Fallback probability table aligned with fz-core/src/battle.rs
+	type rw struct {
+		r string
+		w float64
+	}
+	var weights []rw
+	switch {
+	case gap <= 3:
+		weights = []rw{{"N", 0.50}, {"R", 0.35}, {"SR", 0.13}, {"SSR", 0.015}, {"UR", 0.005}}
+	case gap <= 6:
+		weights = []rw{{"N", 0.35}, {"R", 0.38}, {"SR", 0.22}, {"SSR", 0.04}, {"UR", 0.01}}
+	case gap <= 8:
+		weights = []rw{{"N", 0.20}, {"R", 0.35}, {"SR", 0.33}, {"SSR", 0.09}, {"UR", 0.03}}
+	default:
+		weights = []rw{{"N", 0.10}, {"R", 0.25}, {"SR", 0.42}, {"SSR", 0.17}, {"UR", 0.06}}
+	}
+	if srPlusBonus > 0 {
+		srPlusSum := 0.0
+		lowSum := 0.0
+		for _, it := range weights {
+			if it.r == "SR" || it.r == "SSR" || it.r == "UR" {
+				srPlusSum += it.w
+			} else {
+				lowSum += it.w
+			}
+		}
+		if srPlusSum > 0 && lowSum > 0 {
+			add := srPlusBonus
+			if add > lowSum*0.95 {
+				add = lowSum * 0.95
+			}
+			for i := range weights {
+				if weights[i].r == "SR" || weights[i].r == "SSR" || weights[i].r == "UR" {
+					weights[i].w += add * (weights[i].w / srPlusSum)
+				} else {
+					weights[i].w -= add * (weights[i].w / lowSum)
+				}
+			}
+		}
+	}
+	rarities := make([]string, 0, draws)
+	top := "N"
+	rank := map[string]int{"N": 1, "R": 2, "SR": 3, "SSR": 4, "UR": 5}
+	for i := 0; i < draws; i++ {
+		roll := rand.Float64()
+		acc := 0.0
+		picked := "N"
+		for _, it := range weights {
+			acc += it.w
+			if roll <= acc {
+				picked = it.r
+				break
+			}
+		}
+		rarities = append(rarities, picked)
+		if rank[picked] > rank[top] {
+			top = picked
+		}
+	}
+	return &engineclient.BattleReward{Rarity: top, Draws: draws, Rarities: rarities}
+}
+
+func pickBattleRewardsList(rarities []string, rng *rand.Rand) []store.BattleRewardCard {
+	loadContent()
+	byRarity := make(map[string][]CardDef)
+	for _, def := range cardsByID {
+		if def.Unlocked {
+			byRarity[def.Rarity] = append(byRarity[def.Rarity], def)
+		}
+	}
+	out := make([]store.BattleRewardCard, 0, len(rarities))
+	for _, r := range rarities {
+		pool := byRarity[r]
+		if len(pool) == 0 {
+			pool = byRarity["R"]
+		}
+		if len(pool) == 0 {
+			continue
+		}
+		def := pool[rng.IntN(len(pool))]
 		out = append(out, store.BattleRewardCard{CardDefID: def.ID, PoiID: def.PoiID, Rarity: def.Rarity})
 	}
 	return out
@@ -762,15 +997,7 @@ func (h *battleHub) Attach(playerID string) (*battleClient, func()) {
 		if h.clients[playerID] == client {
 			delete(h.clients, playerID)
 			// A player who drops while waiting should not stay in the queue.
-			if len(h.queue) > 0 {
-				next := h.queue[:0]
-				for _, item := range h.queue {
-					if item.playerID != playerID {
-						next = append(next, item)
-					}
-				}
-				h.queue = next
-			}
+			h.removeQueueEntryLocked(playerID)
 			if matchID, ok := h.playerRoom[playerID]; ok {
 				if ar := h.rooms[matchID]; ar != nil && !ar.settled {
 					for i, id := range ar.players {
@@ -805,17 +1032,15 @@ func (h *battleHub) SnapshotFor(playerID string) map[string]any {
 			return out
 		}
 	}
-	for _, item := range h.queue {
-		if item.playerID == playerID {
-			return map[string]any{
-				"kind": "queue",
-				"queue": map[string]any{
-					"inQueue":     true,
-					"since":       item.joinedAt.UnixMilli(),
-					"characterId": item.characterID,
-					"stake":       item.stake,
-				},
-			}
+	if item := h.findQueueEntryLocked(playerID); item != nil {
+		return map[string]any{
+			"kind": "queue",
+			"queue": map[string]any{
+				"inQueue":     true,
+				"since":       item.joinedAt.UnixMilli(),
+				"characterId": item.characterID,
+				"stake":       item.stake,
+			},
 		}
 	}
 	return map[string]any{"kind": "idle"}
@@ -837,9 +1062,8 @@ func (h *battleHub) sendJSONLocked(client *battleClient, eventType string, data 
 	select {
 	case client.ch <- payload:
 	default:
-		// Slow client: drop the connection rather than block the room.
+		// Slow client: close channel to unblock writer so defer detach() runs cleanup.
 		client.close()
-		delete(h.clients, client.playerID)
 	}
 }
 

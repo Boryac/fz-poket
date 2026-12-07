@@ -41,13 +41,122 @@ type BattleRewardCard struct {
 
 // BattleSettlement is the final, idempotent settlement payload.
 type BattleSettlement struct {
-	MatchID    string
-	Status     string // settled | draw | cancelled
-	WinnerID   string
-	ScoreA     int
-	ScoreB     int
-	RoundsJSON string // [{"round":1,"scores":[6,5]}]
-	Rewards    []BattleRewardCard
+	MatchID            string
+	Status             string // settled | draw | cancelled
+	WinnerID           string
+	ScoreA             int
+	ScoreB             int
+	RoundsJSON         string // [{"round":1,"scores":[6,5]}]
+	Rewards            []BattleRewardCard
+	ConsumeBattleBoost bool
+}
+
+// AvailableStakeCards returns the player's settled, non-decomposed, unlocked card
+// counts available to wager in a battle.
+func (s *Store) AvailableStakeCards(ctx context.Context, playerID string) (map[string]int, error) {
+	rows, err := s.DB.QueryContext(ctx,
+		`SELECT card_def_id, COUNT(*) FROM user_cards
+		 WHERE player_id = ? AND settled = 1 AND decomposed = 0
+		   AND id NOT IN (SELECT user_card_id FROM battle_stakes)
+		 GROUP BY card_def_id`, playerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[string]int)
+	for rows.Next() {
+		var id string
+		var cnt int
+		if err := rows.Scan(&id, &cnt); err != nil {
+			return nil, err
+		}
+		out[id] = cnt
+	}
+	return out, rows.Err()
+}
+
+// CreateMatchAndReserveStakesTx creates the match header and reserves human
+// player stakes in a single atomic transaction.
+func (s *Store) CreateMatchAndReserveStakesTx(ctx context.Context, m *BattleMatch, reserveA, reserveB bool) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	stakeA, err := json.Marshal(m.StakeA)
+	if err != nil {
+		return err
+	}
+	stakeB, err := json.Marshal(m.StakeB)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO battle_matches
+		 (id, status, player_a, player_b, name_a, name_b, character_a, character_b,
+		  stake_a_json, stake_b_json, created_at)
+		 VALUES (?, 'playing', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		m.ID, m.PlayerA, m.PlayerB, m.NameA, m.NameB, m.CharacterA, m.CharacterB,
+		string(stakeA), string(stakeB), m.CreatedAt,
+	); err != nil {
+		return fmt.Errorf("insert battle match: %w", err)
+	}
+
+	reserve := func(playerID string, cards []BattleStakeCard) error {
+		for _, card := range cards {
+			if card.Copies <= 0 {
+				return ErrNotEnoughBattleCards
+			}
+			rows, err := tx.QueryContext(ctx,
+				`SELECT id FROM user_cards
+				 WHERE player_id = ? AND card_def_id = ? AND settled = 1 AND decomposed = 0
+				   AND id NOT IN (SELECT user_card_id FROM battle_stakes)
+				 ORDER BY obtained_at ASC LIMIT ?`,
+				playerID, card.CardDefID, card.Copies)
+			if err != nil {
+				return fmt.Errorf("select battle stake rows: %w", err)
+			}
+			var ids []string
+			for rows.Next() {
+				var id string
+				if err := rows.Scan(&id); err != nil {
+					rows.Close()
+					return err
+				}
+				ids = append(ids, id)
+			}
+			if err := rows.Err(); err != nil {
+				rows.Close()
+				return err
+			}
+			rows.Close()
+			if len(ids) < card.Copies {
+				return ErrNotEnoughBattleCards
+			}
+			for _, id := range ids {
+				if _, err := tx.ExecContext(ctx,
+					`INSERT INTO battle_stakes (match_id, player_id, user_card_id, card_def_id)
+					 VALUES (?, ?, ?, ?)`,
+					m.ID, playerID, id, card.CardDefID); err != nil {
+					return fmt.Errorf("insert battle stake: %w", err)
+				}
+			}
+		}
+		return nil
+	}
+
+	if reserveA {
+		if err := reserve(m.PlayerA, m.StakeA); err != nil {
+			return err
+		}
+	}
+	if reserveB {
+		if err := reserve(m.PlayerB, m.StakeB); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 // CreateBattleMatch persists a room header before any stake rows are locked.
@@ -194,6 +303,9 @@ func (s *Store) SettleBattle(ctx context.Context, result BattleSettlement) error
 			if err := insertBattleRewardTx(ctx, tx, result.WinnerID, reward); err != nil {
 				return err
 			}
+		}
+		if result.ConsumeBattleBoost {
+			_, _ = s.ConsumeItemTx(ctx, tx, result.WinnerID, "shengbei-battle-boost")
 		}
 	}
 

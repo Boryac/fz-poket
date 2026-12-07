@@ -113,6 +113,7 @@ export interface BattleResultView {
     isNew: boolean;
   }>;
   lostStake: BattleStakeCard[];
+  rewardBoosted?: boolean;
 }
 
 export interface BattleSnapshotEvent {

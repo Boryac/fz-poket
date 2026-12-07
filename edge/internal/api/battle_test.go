@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -474,5 +475,103 @@ func TestQueueMatchesRandomly(t *testing.T) {
 	}
 	if len(matched) < 2 {
 		t.Fatalf("24 次匹配只命中一个对手（仍是 FIFO）: %v", matched)
+	}
+}
+
+func TestBattleConcurrentJoinQueueRace(t *testing.T) {
+	h := newBattleTestHandler(t, &fakeEngine{})
+	const n = 6
+	cookies := make([]string, n)
+	csrfs := make([]string, n)
+	ids := make([]string, n)
+	for i := 0; i < n; i++ {
+		cookies[i], csrfs[i] = sessionFlow(t, h)
+		ids[i] = playerIDForCookie(t, h, cookies[i])
+		addBattleCard(t, h, ids[i], fmt.Sprintf("uc-conc-%d", i))
+		_, detach := h.battleHub.Attach(ids[i])
+		defer detach()
+	}
+
+	payload := map[string]any{
+		"characterId": "rongrong",
+		"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			rr := do(t, h, "POST", "/api/v1/battle/queue", payload, cookies[idx], csrfs[idx])
+			if rr.Code != http.StatusOK {
+				t.Errorf("player %d queue status=%d body=%s", idx, rr.Code, rr.Body.String())
+			}
+		}(i)
+	}
+	wg.Wait()
+
+	h.battleHub.mu.Lock()
+	roomCount := len(h.battleHub.rooms)
+	mappedCount := len(h.battleHub.playerRoom)
+	h.battleHub.mu.Unlock()
+	if roomCount != n/2 || mappedCount != n {
+		t.Fatalf("expected %d rooms and %d mapped players, got rooms=%d mapped=%d", n/2, n, roomCount, mappedCount)
+	}
+}
+
+func TestBattleBotTimeoutAndNoDBPollution(t *testing.T) {
+	h := newBattleTestHandler(t, &fakeEngine{})
+	h.battleHub.mu.Lock()
+	h.battleHub.botTimeout = 150 * time.Millisecond
+	h.battleHub.mu.Unlock()
+
+	cookie, csrf := sessionFlow(t, h)
+	pid := playerIDForCookie(t, h, cookie)
+	addBattleCard(t, h, pid, "uc-bot-1")
+	_, detach := h.battleHub.Attach(pid)
+	defer detach()
+
+	payload := map[string]any{
+		"characterId": "rongrong",
+		"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
+	}
+	rr := do(t, h, "POST", "/api/v1/battle/queue", payload, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("queue status=%d body=%s", rr.Code, rr.Body.String())
+	}
+
+	deadline := time.Now().Add(3 * time.Second)
+	var matchID string
+	for time.Now().Before(deadline) {
+		h.battleHub.mu.Lock()
+		matchID = h.battleHub.playerRoom[pid]
+		h.battleHub.mu.Unlock()
+		if matchID != "" {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if matchID == "" {
+		t.Fatal("expected AI bot match after timeout")
+	}
+
+	h.battleHub.mu.Lock()
+	ar := h.battleHub.rooms[matchID]
+	hasBot := ar != nil && ar.bot != nil && strings.HasPrefix(ar.players[1], "bot-")
+	botID := ""
+	if ar != nil {
+		botID = ar.players[1]
+	}
+	h.battleHub.mu.Unlock()
+	if !hasBot {
+		t.Fatalf("expected bot room, got ar=%+v", ar)
+	}
+
+	// Verify bot was never inserted into players or battle_stakes
+	var cnt int
+	if err := h.store.DB.QueryRow(`SELECT COUNT(*) FROM players WHERE id = ?`, botID).Scan(&cnt); err != nil || cnt != 0 {
+		t.Fatalf("bot should not exist in players table: cnt=%d err=%v", cnt, err)
+	}
+	if err := h.store.DB.QueryRow(`SELECT COUNT(*) FROM battle_stakes WHERE player_id = ?`, botID).Scan(&cnt); err != nil || cnt != 0 {
+		t.Fatalf("bot should not exist in battle_stakes table: cnt=%d err=%v", cnt, err)
 	}
 }

@@ -366,6 +366,7 @@ function QueueScreen({ config, serverNow, onCancel }: { config: BattleConfig | n
       <h1>正在寻找对手</h1>
       <div className="battle-queue-wait">{wait} 秒</div>
       <div className="battle-queue-summary"><span>{character?.name ?? '你的伙伴'} · {character?.categoryLabel ?? '综合'}</span><span>赌注 {total} 张</span></div>
+      <p className="text-[11px] text-[var(--ink-500)] mt-1">若 30 秒内暂无玩家匹配，将自动安排 AI 陪练对战</p>
       <button type="button" className="battle-text-btn" onClick={onCancel}>取消匹配</button>
     </main>
   );
@@ -519,6 +520,11 @@ function ResultScreen({ result, onAgain, onHome }: { result: BattleResultView; o
       <div className={`battle-result-mark ${copy.cls}`}>{copy.mark}</div>
       <p className="battle-result-score">{result.scores[0]} <em>:</em> {result.scores[1]}</p>
       <p className="battle-result-sub">{copy.sub}</p>
+      {win && result.rewardBoosted && (
+        <div className="mx-auto mb-2 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+          连续三日圣杯彩蛋生效 · SR+ 综合概率 +10%
+        </div>
+      )}
 
       {win && (
         <div className="battle-reward-grid">
