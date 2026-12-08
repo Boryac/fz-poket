@@ -313,9 +313,27 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 	if err != nil {
 		return err
 	}
-	character := characterByID(cfg, characterID)
-	if character == nil {
-		return newBattleError(http.StatusBadRequest, "battle_invalid_character", "角色不存在")
+	characterID = strings.TrimSpace(characterID)
+	if characterID == "none" {
+		characterID = ""
+	}
+	var characterName string
+	if characterID != "" {
+		character := characterByID(cfg, characterID)
+		if character == nil {
+			return newBattleError(http.StatusBadRequest, "battle_invalid_character", "角色不存在")
+		}
+		inv, err := h.store.GetInventory(ctx, playerID)
+		if err != nil {
+			return err
+		}
+		if inv["partner-"+character.ID] <= 0 {
+			return newBattleError(http.StatusForbidden, "battle_character_locked", "需先在商店兑换该伙伴")
+		}
+		characterID = character.ID
+		characterName = character.Name
+	} else {
+		characterName = "全题库"
 	}
 	stake, err := resolveStake(input, cfg)
 	if err != nil {
@@ -357,7 +375,7 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 		return newBattleError(http.StatusConflict, "battle_already_in_queue", "你已在匹配队列中")
 	}
 
-	entry := &queueEntry{playerID: playerID, name: name, characterID: character.ID, stake: stake, loadoutCardIDs: loadoutCardIDs, loadoutTags: loadoutTags, joinedAt: time.Now()}
+	entry := &queueEntry{playerID: playerID, name: name, characterID: characterID, stake: stake, loadoutCardIDs: loadoutCardIDs, loadoutTags: loadoutTags, joinedAt: time.Now()}
 	bucket := h.queue[stake.Rarity]
 	var opponent *queueEntry
 	if len(bucket) > 0 {
@@ -377,7 +395,8 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 		h.sendToLocked(playerID, "queue", map[string]any{
 			"inQueue":     true,
 			"since":       entry.joinedAt.UnixMilli(),
-			"characterId": character.ID,
+			"characterId": characterID,
+			"characterName": characterName,
 			"stake":       stake,
 		})
 		h.mu.Unlock()
@@ -546,7 +565,6 @@ func (h *battleHub) startBotMatch(ctx context.Context, human *queueEntry) {
 }
 
 func battlePlayer(cfg *engineclient.BattleConfig, entry *queueEntry) *battle.Player {
-	character := characterByID(cfg, entry.characterID)
 	p := &battle.Player{
 		ID:             entry.playerID,
 		Name:           entry.name,
@@ -555,7 +573,13 @@ func battlePlayer(cfg *engineclient.BattleConfig, entry *queueEntry) *battle.Pla
 		LoadoutCardIDs: entry.loadoutCardIDs,
 		LoadoutTags:    entry.loadoutTags,
 	}
-	if character != nil {
+	if entry.characterID == "" {
+		p.CharacterName = "全题库"
+		p.Category = ""
+		p.CategoryLabel = "全题库"
+		return p
+	}
+	if character := characterByID(cfg, entry.characterID); character != nil {
 		p.CharacterName = character.Name
 		p.Category = character.Category
 		p.CategoryLabel = character.CategoryLabel
@@ -1114,9 +1138,20 @@ func (h *Handler) battleConfig(w http.ResponseWriter, r *http.Request) {
 			"minGap": t.MinGap, "maxGap": t.MaxGap, "rarity": t.Rarity,
 		})
 	}
+	unlockedCharacters := make([]string, 0)
+	if p, ok := h.playerFromRequest(r); ok {
+		if inv, err := h.store.GetInventory(r.Context(), p.ID); err == nil {
+			for _, c := range cfg.Characters {
+				if inv["partner-"+c.ID] > 0 {
+					unlockedCharacters = append(unlockedCharacters, c.ID)
+				}
+			}
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"configVersion":      cfg.ConfigVersion,
 		"characters":         characters,
+		"unlockedCharacters": unlockedCharacters,
 		"stakeRules":         stakeRules,
 		"gapTiers":           gapTiers,
 		"questionSeconds":    cfg.QuestionSeconds,

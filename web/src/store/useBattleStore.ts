@@ -49,6 +49,7 @@ interface BattleState {
   setCharacter: (id: string) => void;
   setStakeRarity: (rarity: BattleStakeRarity) => void;
   toggleStakeCard: (cardDefId: string, owned: number, required: number) => void;
+  adjustStakeCard: (cardDefId: string, delta: number, owned: number, required: number) => void;
   clearStake: () => void;
   loadLoadout: () => Promise<void>;
   toggleLoadoutCard: (cardDefId: string) => void;
@@ -100,13 +101,14 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   ...initial,
 
   loadConfig: async () => {
-    if (get().config) return;
     try {
       const config = await fetchBattleConfig();
+      const unlocked = new Set(config.unlockedCharacters ?? []);
+      const cur = get().characterId;
       set({
         config,
         configError: null,
-        characterId: get().characterId || config.characters[0]?.id || '',
+        characterId: cur && unlocked.has(cur) ? cur : '',
       });
     } catch (error) {
       set({ configError: errorMessage(error) });
@@ -211,7 +213,23 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     }
     const used = Object.values(current).reduce((sum, value) => sum + value, 0);
     if (used >= required || owned <= 0) return;
-    next[cardDefId] = Math.min(owned, required - used);
+    next[cardDefId] = Math.min(1, owned, required - used);
+    set({ stake: next });
+  },
+
+  adjustStakeCard: (cardDefId, delta, owned, required) => {
+    const current = get().stake;
+    const next = { ...current };
+    const curVal = next[cardDefId] ?? 0;
+    const usedOthers = Object.entries(current).reduce(
+      (sum, [id, value]) => (id === cardDefId ? sum : sum + value),
+      0,
+    );
+    const maxAllowed = Math.min(owned, Math.max(0, required - usedOthers));
+    const target = Math.max(0, Math.min(maxAllowed, curVal + delta));
+    if (target === curVal) return;
+    if (target <= 0) delete next[cardDefId];
+    else next[cardDefId] = target;
     set({ stake: next });
   },
 

@@ -70,6 +70,21 @@ func (h *Handler) battleLoadoutGet(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "db_error", err.Error())
 		return
 	}
+	// 自动过滤已分解或对战消耗导致持有量归零的卡牌，确保阵型仅含图鉴已解锁卡牌。
+	if len(ids) > 0 {
+		if owned, err := h.store.OwnedCardDefs(r.Context(), p.ID); err == nil {
+			filtered := make([]string, 0, len(ids))
+			for _, id := range ids {
+				if owned[id] > 0 {
+					filtered = append(filtered, id)
+				}
+			}
+			if len(filtered) != len(ids) {
+				ids = filtered
+				_ = h.store.SaveBattleLoadout(r.Context(), p.ID, ids)
+			}
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"cardIds": ids})
 }
 

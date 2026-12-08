@@ -1,10 +1,12 @@
 package api
 
 import (
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -146,8 +148,55 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("GET /s/{id}", h.sharePage)
 
 	// rate limits: writes 20/min, API reads 300/min; static assets are exempt
-	return securityHeaders(h.static(withRecoverer(rateLimit(
-		writeAware(mux), 300))))
+	return gzipMiddleware(securityHeaders(h.static(withRecoverer(rateLimit(
+		writeAware(mux), 300)))))
+}
+
+type gzipResponseWriter struct {
+	http.ResponseWriter
+	gz *gzip.Writer
+}
+
+func (g *gzipResponseWriter) Write(b []byte) (int, error) {
+	return g.gz.Write(b)
+}
+
+func (g *gzipResponseWriter) Flush() {
+	_ = g.gz.Flush()
+	if f, ok := g.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func gzipMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") ||
+			r.URL.Path == "/api/v1/battle/events" ||
+			r.Method == http.MethodHead {
+			next.ServeHTTP(w, r)
+			return
+		}
+		ext := strings.ToLower(filepath.Ext(r.URL.Path))
+		switch ext {
+		case ".webp", ".woff2", ".woff", ".png", ".jpg", ".jpeg", ".gif", ".glb", ".mp3", ".ogg", ".wav":
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Add("Vary", "Accept-Encoding")
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Del("Content-Length")
+		gz, err := gzip.NewWriterLevel(w, gzip.BestSpeed)
+		if err != nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		defer func() {
+			if err := gz.Close(); err != nil && err != io.EOF {
+				// ignore client-closed write errors
+			}
+		}()
+		next.ServeHTTP(&gzipResponseWriter{ResponseWriter: w, gz: gz}, r)
+	})
 }
 
 func (h *Handler) health(w http.ResponseWriter, r *http.Request) {

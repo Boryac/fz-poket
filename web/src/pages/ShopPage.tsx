@@ -9,6 +9,16 @@ import { IconArrowLeft, IconDiamond, IconStar } from '@/components/ui/Icons';
 import type { ShopItem, ShopState } from '@/types';
 
 function ItemIcon({ item }: { item: ShopItem }) {
+  if (item.effect.type === 'battleCharacter' && item.effect.characterId) {
+    return (
+      <img
+        src={`/assets/battle/characters/${item.effect.characterId}.webp`}
+        alt={item.name}
+        className="h-12 w-12 rounded-[16px] object-cover object-top border border-[var(--line-200)] lg:h-16 lg:w-16 lg:rounded-[20px]"
+        draggable={false}
+      />
+    );
+  }
   return (
     <span className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-[var(--surface-50)] text-[var(--gold)] lg:h-16 lg:w-16 lg:rounded-[20px]">
       {item.icon === 'treasure' ? <IconDiamond size={23} /> : <IconStar size={23} />}
@@ -46,16 +56,23 @@ export default function ShopPage() {
   }, [ready]);
 
   const items = useMemo(() => shop?.items ?? [], [shop]);
+  const supplyItems = useMemo(() => items.filter((i) => i.effect.type !== 'battleCharacter'), [items]);
+  const partnerItems = useMemo(() => items.filter((i) => i.effect.type === 'battleCharacter'), [items]);
 
   const buy = async (item: ShopItem) => {
     if (!shop || busyId || shop.dust < item.price) return;
+    if (item.oneTime && (shop.inventory[item.id] ?? 0) > 0) return;
     setBusyId(item.id);
     setError(null);
     setMessage(null);
     try {
       const result = await purchaseShopItem(item.id);
       setShop((current) => (current ? { ...current, inventory: result.inventory, dust: result.dust } : current));
-      setMessage(`「${item.name}」已放入背包，下一包生成时自动生效`);
+      setMessage(
+        item.effect.type === 'battleCharacter'
+          ? `已永久解锁对战伙伴「${item.name.split(' · ')[0]}」，可前往对战使用`
+          : `「${item.name}」已放入背包，下一包生成时自动生效`,
+      );
       void playQuietCue('sparkle', 0.28);
       await reloadData();
       // 购买成功：通知剧情系统（服务端核验 shop_purchase_any）。
@@ -124,46 +141,100 @@ export default function ShopPage() {
             {loading ? (
               <div className="mt-8 text-center text-[12px]" style={{ color: 'var(--ink-500)' }}>正在准备补给…</div>
             ) : (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:gap-4">
-                {items.map((item, index) => {
-                  const owned = shop?.inventory[item.id] ?? 0;
-                  const canBuy = (shop?.dust ?? 0) >= item.price && !busyId;
-                  return (
-                    <motion.article
-                      key={item.id}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.08, type: 'spring', stiffness: 280, damping: 26 }}
-                      whileTap={{ scale: 0.985 }}
-                      className="rounded-[20px] border border-[var(--line-200)] bg-[var(--surface-0)] p-4 transition-[transform,border-color,box-shadow] hover:-translate-y-0.5 hover:border-[var(--ink-300)] hover:shadow-[0_12px_28px_rgba(20,30,50,0.08)] lg:p-5"
-                    >
-                      <div className="flex items-start gap-3 lg:gap-4">
-                        <ItemIcon item={item} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <h2 className="text-[15px] font-black lg:text-[18px]">{item.name}</h2>
-                            {owned > 0 && (
-                              <span className="rounded-full bg-[var(--surface-100)] px-2 py-0.5 text-[9px] font-bold" style={{ color: 'var(--ink-500)' }}>
-                                持有 {owned}
-                              </span>
-                            )}
+              <div className="mt-4 space-y-6">
+                <div>
+                  <h2 className="mb-3 text-[13px] font-black" style={{ color: 'var(--ink-700)' }}>出行补给</h2>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:gap-4">
+                    {supplyItems.map((item, index) => {
+                      const owned = shop?.inventory[item.id] ?? 0;
+                      const canBuy = (shop?.dust ?? 0) >= item.price && !busyId;
+                      return (
+                        <motion.article
+                          key={item.id}
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.06, type: 'spring', stiffness: 280, damping: 26 }}
+                          whileTap={{ scale: 0.985 }}
+                          className="rounded-[20px] border border-[var(--line-200)] bg-[var(--surface-0)] p-4 transition-[transform,border-color,box-shadow] hover:-translate-y-0.5 hover:border-[var(--ink-300)] hover:shadow-[0_12px_28px_rgba(20,30,50,0.08)] lg:p-5"
+                        >
+                          <div className="flex items-start gap-3 lg:gap-4">
+                            <ItemIcon item={item} />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-[15px] font-black lg:text-[18px]">{item.name}</h3>
+                                {owned > 0 && (
+                                  <span className="rounded-full bg-[var(--surface-100)] px-2 py-0.5 text-[9px] font-bold" style={{ color: 'var(--ink-500)' }}>
+                                    持有 {owned}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-1 text-[11px] leading-relaxed lg:mt-2 lg:text-[12px]" style={{ color: 'var(--ink-500)' }}>{item.description}</p>
+                            </div>
                           </div>
-                          <p className="mt-1 text-[11px] leading-relaxed lg:mt-2 lg:text-[12px]" style={{ color: 'var(--ink-500)' }}>{item.description}</p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={!canBuy}
-                        onClick={() => void buy(item)}
-                        className="mt-4 flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-[12px] font-bold text-white transition-[background-color,opacity] hover:bg-[var(--ink-700)] disabled:opacity-40 disabled:hover:bg-[var(--ink-900)] lg:mt-5 lg:h-11"
-                        style={{ background: 'var(--ink-900)' }}
-                      >
-                        <IconDiamond size={12} />
-                        {busyId === item.id ? '购买中…' : `${item.price} 尘兑换`}
-                      </button>
-                    </motion.article>
-                  );
-                })}
+                          <button
+                            type="button"
+                            disabled={!canBuy}
+                            onClick={() => void buy(item)}
+                            className="mt-4 flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-[12px] font-bold text-white transition-[background-color,opacity] hover:bg-[var(--ink-700)] disabled:opacity-40 disabled:hover:bg-[var(--ink-900)] lg:mt-5 lg:h-11"
+                            style={{ background: 'var(--ink-900)' }}
+                          >
+                            <IconDiamond size={12} />
+                            {busyId === item.id ? '购买中…' : `${item.price} 尘兑换`}
+                          </button>
+                        </motion.article>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {partnerItems.length > 0 && (
+                  <div>
+                    <div className="mb-3 flex items-center justify-between">
+                      <h2 className="text-[13px] font-black" style={{ color: 'var(--ink-700)' }}>对战伙伴（永久解锁）</h2>
+                      <Link to="/play/battle" className="text-[11px] font-bold" style={{ color: 'var(--teal)' }}>去对战 →</Link>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:gap-4">
+                      {partnerItems.map((item, index) => {
+                        const owned = (shop?.inventory[item.id] ?? 0) > 0;
+                        const canBuy = !owned && (shop?.dust ?? 0) >= item.price && !busyId;
+                        return (
+                          <motion.article
+                            key={item.id}
+                            initial={{ opacity: 0, y: 12 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: index * 0.05, type: 'spring', stiffness: 280, damping: 26 }}
+                            className="rounded-[20px] border border-[var(--line-200)] bg-[var(--surface-0)] p-4 lg:p-5"
+                          >
+                            <div className="flex items-start gap-3 lg:gap-4">
+                              <ItemIcon item={item} />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <h3 className="text-[15px] font-black">{item.name}</h3>
+                                  {owned && (
+                                    <span className="rounded-full bg-[rgba(14,124,116,0.12)] px-2 py-0.5 text-[10px] font-bold" style={{ color: 'var(--teal)' }}>
+                                      已解锁
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-1 text-[11px] leading-relaxed" style={{ color: 'var(--ink-500)' }}>{item.description}</p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={!canBuy}
+                              onClick={() => void buy(item)}
+                              className="mt-4 flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-[12px] font-bold text-white transition-[background-color,opacity] disabled:opacity-40"
+                              style={{ background: owned ? 'var(--ink-500)' : 'var(--ink-900)' }}
+                            >
+                              <IconDiamond size={12} />
+                              {owned ? '已拥有该伙伴' : busyId === item.id ? '兑换中…' : `${item.price} 尘兑换`}
+                            </button>
+                          </motion.article>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

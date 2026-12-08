@@ -60,6 +60,12 @@ func (h *Handler) purchaseShopItem(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "unknown_item", "商品不存在")
 		return
 	}
+	if item.OneTime {
+		if existing, err := h.store.GetInventory(r.Context(), p.ID); err == nil && existing[item.ID] > 0 {
+			writeError(w, http.StatusConflict, "already_owned", "已解锁该商品，无需重复兑换")
+			return
+		}
+	}
 	inventory, err := h.store.PurchaseItem(r.Context(), p.ID, item.ID, item.Price)
 	if err != nil {
 		switch {

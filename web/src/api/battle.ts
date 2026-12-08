@@ -24,6 +24,7 @@ export interface BattleGapTier {
 export interface BattleConfig {
   configVersion: string;
   characters: BattleCharacter[];
+  unlockedCharacters?: string[];
   stakeRules: BattleStakeRule[];
   gapTiers: BattleGapTier[];
   questionSeconds: number;

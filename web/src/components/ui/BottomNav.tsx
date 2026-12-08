@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import * as sfx from '@/vendor/openpack/sfx';
 import { NavLink, useLocation } from 'react-router-dom';
 import { NAV_ITEMS, NAV_UNLOCK, isNavItemActive } from '@/components/ui/nav';
+import { prefetchRoute } from '@/components/ui/routePrefetch';
 import { useStoryUnlocks } from '@/components/story/useStoryUnlocks';
 
 const ITEMS = NAV_ITEMS;
@@ -32,6 +33,8 @@ export function BottomNav({ hidden }: { hidden: boolean }) {
               aria-label={item.label}
               aria-current={forceActive ? 'page' : undefined}
               data-story-anchor={`nav.${item.key}`}
+              onPointerEnter={() => prefetchRoute(item.key)}
+              onTouchStart={() => prefetchRoute(item.key)}
               onClick={() => sfx.uiTap()}
               className={({ isActive }) => {
                 const active = forceActive || isActive;

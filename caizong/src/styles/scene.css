@@ -156,34 +156,24 @@
   display: block;
   width: 100%;
   transform-origin: 50% 94%;
-  animation: cz-breathe 4.6s ease-in-out infinite;
+  animation: cz-breathe 5.4s ease-in-out infinite;
 }
 
 .caizong-char.is-flipped .caizong-sprite {
   transform: scaleX(-1);
 }
 
-.caizong-char.action-walk_side .caizong-body,
-.caizong-char.action-walk_front .caizong-body {
-  animation: cz-walk-bob 0.56s ease-in-out infinite;
-}
-
+/* 仅静立/归来保留柔和微动，避免与 WebP 帧动画叠加产生抽动感 */
 .caizong-char.action-sleep .caizong-body {
-  animation: cz-sleep-breath 3.8s ease-in-out infinite;
-}
-
-.caizong-char.action-read .caizong-body,
-.caizong-char.action-write .caizong-body,
-.caizong-char.action-eat .caizong-body {
-  animation: cz-cozy-sway 3.2s ease-in-out infinite;
+  animation: cz-sleep-breath 4.4s ease-in-out infinite;
 }
 
 .caizong-char.action-return .caizong-body {
-  animation: cz-happy-hop 1.4s ease-in-out infinite;
+  animation: cz-happy-hop 2.4s ease-in-out infinite;
 }
 
 .caizong-body[data-poked='1'] {
-  animation: cz-poke-squash 0.44s cubic-bezier(0.22, 1, 0.36, 1) 1, cz-breathe 4.6s ease-in-out 0.44s infinite;
+  animation: cz-poke-squash 0.44s cubic-bezier(0.22, 1, 0.36, 1) 1, cz-breathe 5.4s ease-in-out 0.44s infinite;
 }
 
 .caizong-sprite {

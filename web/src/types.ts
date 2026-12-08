@@ -165,9 +165,11 @@ export interface ApiError {
 
 
 export interface ShopEffect {
-  type: 'luckBoost' | 'dustBonus';
+  type: 'luckBoost' | 'dustBonus' | 'battleCharacter';
   multiplier?: number;
   dustBonusPct?: number;
+  characterId?: string;
+  categoryLabel?: string;
 }
 
 export interface ShopItem {
@@ -175,6 +177,7 @@ export interface ShopItem {
   name: string;
   description: string;
   price: number;
+  oneTime?: boolean;
   icon: string;
   effect: ShopEffect;
 }

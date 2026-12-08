@@ -2,6 +2,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useGameStore } from '@/store/useGameStore';
 import { IconDiamond } from '@/components/ui/Icons';
 import { NAV_ITEMS, NAV_UNLOCK, isNavItemActive } from '@/components/ui/nav';
+import { prefetchRoute } from '@/components/ui/routePrefetch';
 import { useStoryUnlocks } from '@/components/story/useStoryUnlocks';
 import { avatarSrc } from '@/data/avatars';
 
@@ -36,6 +37,8 @@ export function DesktopNav() {
               key={item.key}
               to={item.to}
               data-story-anchor={`nav.${item.key}`}
+              onPointerEnter={() => prefetchRoute(item.key)}
+              onTouchStart={() => prefetchRoute(item.key)}
               className={({ isActive }) => {
                 const active = forceActive || isActive;
                 return `relative flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-bold transition-colors ${

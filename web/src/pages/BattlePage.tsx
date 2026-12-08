@@ -332,12 +332,13 @@ function PrepScreen({
   counts: Map<string, number>;
   onJoin: () => void;
 }) {
+  const navigate = useNavigate();
   const characterId = useBattleStore((s) => s.characterId);
   const stakeRarity = useBattleStore((s) => s.stakeRarity);
   const stake = useBattleStore((s) => s.stake);
   const setCharacter = useBattleStore((s) => s.setCharacter);
   const setStakeRarity = useBattleStore((s) => s.setStakeRarity);
-  const toggleStakeCard = useBattleStore((s) => s.toggleStakeCard);
+  const adjustStakeCard = useBattleStore((s) => s.adjustStakeCard);
   const clearStake = useBattleStore((s) => s.clearStake);
   const loadoutCardIds = useBattleStore((s) => s.loadoutCardIds);
   const toggleLoadoutCard = useBattleStore((s) => s.toggleLoadoutCard);
@@ -350,42 +351,72 @@ function PrepScreen({
   const total = Object.values(stake).reduce((sum, value) => sum + value, 0);
   const units = stakeUnits(config, stakeRarity);
   const list = CARDS.filter((card) => card.rarity === stakeRarity && (counts.get(card.id) ?? 0) > 0);
-  const selectedChar = characters.find((c) => c.id === characterId) ?? characters[0];
+  const unlockedSet = useMemo(() => new Set(config?.unlockedCharacters ?? []), [config?.unlockedCharacters]);
+  const selectedChar = characterId ? characters.find((c) => c.id === characterId) ?? null : null;
 
   const renderCharPanel = () => (
     <section className="battle-glass-card battle-prep-panel">
       <div className="battle-panel-head">
         <div className="battle-panel-title">
           <span className="battle-step-num">1</span>
-          <h2>选择你的伙伴</h2>
+          <h2>选择出战伙伴</h2>
         </div>
+        <button type="button" className="battle-clear-btn" onClick={() => navigate('/play/shop')}>
+          商店兑换
+        </button>
       </div>
       <div className="battle-char-grid" data-story-anchor="battle.char">
+        <button
+          type="button"
+          className={`battle-char-card battle-char-none ${characterId === '' ? 'selected' : ''}`}
+          aria-pressed={characterId === ''}
+          onClick={() => {
+            battleHaptic.tap();
+            setCharacter('');
+          }}
+        >
+          <div className="battle-char-none-art" aria-hidden>✦</div>
+          <span className="battle-char-meta">
+            <b>无伙伴</b>
+            <small>全题库</small>
+          </span>
+          {characterId === '' && <span className="battle-check">✓</span>}
+        </button>
+
         {characters.map((character) => {
-          const selected = character.id === characterId;
+          const unlocked = unlockedSet.has(character.id);
+          const selected = unlocked && character.id === characterId;
           return (
             <button
               key={character.id}
               type="button"
-              className={`battle-char-card ${selected ? 'selected' : ''}`}
+              className={`battle-char-card ${selected ? 'selected' : ''} ${!unlocked ? 'locked' : ''}`}
               aria-pressed={selected}
               onClick={() => {
                 battleHaptic.tap();
+                if (!unlocked) {
+                  navigate('/play/shop');
+                  return;
+                }
                 setCharacter(character.id);
               }}
+              title={unlocked ? `${character.name} · ${character.categoryLabel}` : '需先在商店兑换（3600 坊巷尘）'}
             >
               <img src={characterArt(character.id)} alt={character.name} draggable={false} />
               <span className="battle-char-meta">
                 <b>{character.name}</b>
                 <small>{character.categoryLabel}</small>
               </span>
+              {!unlocked && <span className="battle-lock-badge">待兑换</span>}
               {selected && <span className="battle-check">✓</span>}
             </button>
           );
         })}
       </div>
       <p className="battle-char-info">
-        题库偏向：{selectedChar?.categoryLabel ?? '历史'}类题目权重提高
+        {selectedChar
+          ? `题库偏向：${selectedChar.categoryLabel}类题目权重提高`
+          : '当前模式：全题库均衡出题（可在商店用 3600 尘兑换伙伴）'}
       </p>
     </section>
   );
@@ -428,16 +459,25 @@ function PrepScreen({
         {list.map((card) => {
           const owned = counts.get(card.id) ?? 0;
           const selectedCopies = stake[card.id] ?? 0;
+          const canAddMore = selectedCopies < owned && total < required;
           return (
-            <button
+            <div
               key={card.id}
-              type="button"
+              role="button"
+              tabIndex={0}
               className={`battle-card-tile ${selectedCopies > 0 ? 'selected' : ''}`}
               onClick={() => {
                 battleHaptic.tap();
-                toggleStakeCard(card.id, owned, required);
+                adjustStakeCard(card.id, canAddMore ? 1 : selectedCopies > 0 ? -1 : 0, owned, required);
               }}
-              title={`${card.name} · 持有 ${owned} 张`}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  battleHaptic.tap();
+                  adjustStakeCard(card.id, canAddMore ? 1 : selectedCopies > 0 ? -1 : 0, owned, required);
+                }
+              }}
+              title={`${card.name} · 持有 ${owned} 张（可按单张调配）`}
             >
               <img
                 src={cardThumbUrl(card)}
@@ -450,8 +490,33 @@ function PrepScreen({
               />
               <span className="battle-card-rarity"><RarityBadge rarity={card.rarity} /></span>
               <span className="battle-card-owned">持有 {owned}</span>
-              {selectedCopies > 0 && <span className="battle-card-picked">×{selectedCopies}</span>}
-            </button>
+              {selectedCopies > 0 && (
+                <div className="battle-stake-stepper" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    aria-label={`减少 ${card.name} 赌注`}
+                    onClick={() => {
+                      battleHaptic.tap();
+                      adjustStakeCard(card.id, -1, owned, required);
+                    }}
+                  >
+                    −
+                  </button>
+                  <span>×{selectedCopies}</span>
+                  <button
+                    type="button"
+                    aria-label={`增加 ${card.name} 赌注`}
+                    disabled={!canAddMore}
+                    onClick={() => {
+                      battleHaptic.tap();
+                      adjustStakeCard(card.id, 1, owned, required);
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              )}
+            </div>
           );
         })}
         {list.length === 0 && <p className="battle-empty">这个稀有度还没有可用的卡牌</p>}
@@ -517,11 +582,11 @@ function PrepScreen({
         </section>
 
         <footer className="battle-glass-card battle-prep-cta-bar">
-          <p>{selectedChar?.name ?? '伙伴'} · 助战 {loadoutCardIds.length}/5 · {ctaHint}</p>
+          <p>{selectedChar?.name ?? '全题库'} · 助战 {loadoutCardIds.length}/5 · {ctaHint}</p>
           <button
             type="button"
             className="battle-primary-btn"
-            disabled={!characterId || total !== required}
+            disabled={total !== required}
             onClick={() => {
               battleHaptic.accent();
               onJoin();
@@ -538,10 +603,14 @@ function PrepScreen({
     <main className="battle-prep portrait">
       <div className="battle-prep-summary-strip">
         <div className="battle-prep-summary-char">
-          {selectedChar && <img src={characterArt(selectedChar.id)} alt={selectedChar.name} draggable={false} />}
+          {selectedChar ? (
+            <img src={characterArt(selectedChar.id)} alt={selectedChar.name} draggable={false} />
+          ) : (
+            <span className="battle-summary-none-dot" aria-hidden>✦</span>
+          )}
           <div>
-            <b>{selectedChar?.name ?? '选择伙伴'}</b>
-            <small>{selectedChar?.categoryLabel ?? '综合'}题库加成</small>
+            <b>{selectedChar?.name ?? '全题库'}</b>
+            <small>{selectedChar ? `${selectedChar.categoryLabel}题库加成` : '无伙伴 · 均衡出题'}</small>
           </div>
         </div>
         <div className="battle-prep-summary-metrics">
@@ -609,7 +678,7 @@ function PrepScreen({
         <button
           type="button"
           className="battle-primary-btn"
-          disabled={!characterId || total !== required}
+          disabled={total !== required}
           onClick={() => {
             battleHaptic.accent();
             onJoin();
@@ -659,7 +728,9 @@ function QueueScreen({ config, serverNow, onCancel }: { config: BattleConfig | n
             <small>{wait >= 30 ? '正在为你安排 AI 陪练…' : `30 秒内暂无玩家将自动安排 AI 陪练 (${Math.max(0, 30 - wait)}s)`}</small>
           </div>
           <div className="battle-queue-summary">
-            <span className="battle-queue-chip">{character?.name ?? '你的伙伴'} · {character?.categoryLabel ?? '综合'}</span>
+            <span className="battle-queue-chip">
+              {characterId ? `${character?.name ?? '伙伴'} · ${character?.categoryLabel ?? '综合'}` : '全题库 · 无伙伴'}
+            </span>
             <span className="battle-queue-chip">赌注 {total} 张</span>
             {activeSynergies.map((s) => (
               <span key={s.meta.id} className="battle-queue-chip">{s.meta.name}·{s.level}</span>

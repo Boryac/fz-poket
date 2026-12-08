@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import { BottomNav } from './components/ui/BottomNav';
 import { DesktopNav } from './components/ui/DesktopNav';
 import { AudioBridge } from './components/ui/AudioBridge';
@@ -35,8 +36,13 @@ const SharePage = lazy(() => import('./pages/SharePage'));
 
 function Loading() {
   return (
-    <div className="flex h-full items-center justify-center text-sm" style={{ color: 'var(--ink-500)' }}>
-      加载中…
+    <div className="flex h-full w-full flex-col gap-4 bg-[var(--surface-50)] p-5" aria-busy="true" aria-label="加载中">
+      <div className="h-12 w-full animate-pulse rounded-2xl bg-white/80" />
+      <div className="h-40 w-full animate-pulse rounded-2xl bg-white/75" />
+      <div className="grid flex-1 grid-cols-2 gap-3">
+        <div className="animate-pulse rounded-2xl bg-white/70" />
+        <div className="animate-pulse rounded-2xl bg-white/70" />
+      </div>
     </div>
   );
 }
@@ -63,6 +69,7 @@ function useStoryArrivalProgress() {
 
 export default function App() {
   const { pathname } = useLocation();
+  const reduced = Boolean(useReducedMotion());
   const init = useGameStore((s) => s.init);
   const mode = useGameStore((s) => s.mode);
   const loadStory = useStoryStore((s) => s.load);
@@ -85,29 +92,37 @@ export default function App() {
       {!fullscreen && <DesktopNav />}
       <main className="relative min-h-0 flex-1">
         <Suspense fallback={<Loading />}>
-          <Routes>
-            <Route path="/play/map" element={<MapPage />} />
-            <Route path="/play/poi/:id" element={<PoiPage />} />
-            <Route path="/play/scan/:poiId" element={<ScanPage />} />
-            <Route path="/play/packs" element={<PacksPage />} />
-            <Route path="/play/open/:packId" element={<OpenPage />} />
-            <Route path="/play/result/:packId" element={<ResultPage />} />
-            <Route path="/play/collection" element={<CollectionPage />} />
-            <Route path="/play/battle" element={<StoryGate unlock="battle"><BattlePage /></StoryGate>} />
-            <Route path="/play/story" element={<StoryPage />} />
-            <Route path="/play/card/:cardId" element={<CardDetailPage />} />
-            <Route path="/play/exchange" element={<StoryGate unlock="exchange"><ExchangePage /></StoryGate>} />
-            <Route path="/play/records" element={<RecordsPage />} />
-            <Route path="/play/growth" element={<StoryGate unlock="growth"><GrowthPage /></StoryGate>} />
-            <Route path="/play/settings" element={<SettingsPage />} />
-            <Route path="/play/settings/preferences" element={<PreferencesPage />} />
-            <Route path="/play/login" element={<LoginPage />} />
-            <Route path="/play/privacy" element={<PrivacyPage />} />
-            <Route path="/play/odds" element={<StoryGate unlock="shop"><OddsPage /></StoryGate>} />
-            <Route path="/play/shop" element={<StoryGate unlock="shop"><ShopPage /></StoryGate>} />
-            <Route path="/play/share/:id" element={<SharePage />} />
-            <Route path="*" element={<Navigate to="/play/map" replace />} />
-          </Routes>
+          <motion.div
+            key={pathname}
+            className="h-full w-full"
+            initial={reduced ? false : { opacity: 0.85, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduced ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Routes>
+              <Route path="/play/map" element={<MapPage />} />
+              <Route path="/play/poi/:id" element={<PoiPage />} />
+              <Route path="/play/scan/:poiId" element={<ScanPage />} />
+              <Route path="/play/packs" element={<PacksPage />} />
+              <Route path="/play/open/:packId" element={<OpenPage />} />
+              <Route path="/play/result/:packId" element={<ResultPage />} />
+              <Route path="/play/collection" element={<CollectionPage />} />
+              <Route path="/play/battle" element={<StoryGate unlock="battle"><BattlePage /></StoryGate>} />
+              <Route path="/play/story" element={<StoryPage />} />
+              <Route path="/play/card/:cardId" element={<CardDetailPage />} />
+              <Route path="/play/exchange" element={<StoryGate unlock="exchange"><ExchangePage /></StoryGate>} />
+              <Route path="/play/records" element={<RecordsPage />} />
+              <Route path="/play/growth" element={<StoryGate unlock="growth"><GrowthPage /></StoryGate>} />
+              <Route path="/play/settings" element={<SettingsPage />} />
+              <Route path="/play/settings/preferences" element={<PreferencesPage />} />
+              <Route path="/play/login" element={<LoginPage />} />
+              <Route path="/play/privacy" element={<PrivacyPage />} />
+              <Route path="/play/odds" element={<StoryGate unlock="shop"><OddsPage /></StoryGate>} />
+              <Route path="/play/shop" element={<StoryGate unlock="shop"><ShopPage /></StoryGate>} />
+              <Route path="/play/share/:id" element={<SharePage />} />
+              <Route path="*" element={<Navigate to="/play/map" replace />} />
+            </Routes>
+          </motion.div>
         </Suspense>
         {/* 菜总 iframe 首次进入养成才加载，之后常驻：再进来只是显示，不重新加载。 */}
         <CaizongFrame active={pathname.startsWith('/play/growth')} />

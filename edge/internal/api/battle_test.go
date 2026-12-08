@@ -96,7 +96,7 @@ func TestBattleQueueMatchesTwoPlayers(t *testing.T) {
 	_ = c2
 
 	payload := map[string]any{
-		"characterId": "rongrong",
+		"characterId": "",
 		"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
 	}
 	rr := do(t, h, "POST", "/api/v1/battle/queue", payload, cookie1, csrf1)
@@ -166,7 +166,7 @@ func TestBattleSettleFailureForcesAbandon(t *testing.T) {
 	defer d2()
 
 	payload := map[string]any{
-		"characterId": "rongrong",
+		"characterId": "",
 		"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
 	}
 	do(t, h, "POST", "/api/v1/battle/queue", payload, cookie1, csrf1)
@@ -299,7 +299,7 @@ func TestBattleDisconnectForfeitsAfterGrace(t *testing.T) {
 	_ = c1
 
 	payload := map[string]any{
-		"characterId": "rongrong",
+		"characterId": "",
 		"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
 	}
 	do(t, h, "POST", "/api/v1/battle/queue", payload, cookie1, csrf1)
@@ -390,7 +390,7 @@ func TestSettleEngineCallDoesNotBlockOtherRequests(t *testing.T) {
 	_ = c2
 
 	payload := map[string]any{
-		"characterId": "rongrong",
+		"characterId": "",
 		"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
 	}
 	do(t, h, "POST", "/api/v1/battle/queue", payload, cookie1, csrf1)
@@ -460,7 +460,7 @@ func TestQueueMatchesRandomly(t *testing.T) {
 			addBattleCard(t, h, ids[j], fmt.Sprintf("uc-rnd-%d-%d", i, j))
 		}
 		payload := map[string]any{
-			"characterId": "rongrong",
+			"characterId": "",
 			"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
 		}
 		for j := 0; j < 3; j++ {
@@ -505,7 +505,7 @@ func TestBattleConcurrentJoinQueueRace(t *testing.T) {
 	}
 
 	payload := map[string]any{
-		"characterId": "rongrong",
+		"characterId": "",
 		"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
 	}
 	var wg sync.WaitGroup
@@ -543,7 +543,7 @@ func TestBattleBotTimeoutAndNoDBPollution(t *testing.T) {
 	defer detach()
 
 	payload := map[string]any{
-		"characterId": "rongrong",
+		"characterId": "",
 		"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
 	}
 	rr := do(t, h, "POST", "/api/v1/battle/queue", payload, cookie, csrf)
@@ -585,5 +585,51 @@ func TestBattleBotTimeoutAndNoDBPollution(t *testing.T) {
 	}
 	if err := h.store.DB.QueryRow(`SELECT COUNT(*) FROM battle_stakes WHERE player_id = ?`, botID).Scan(&cnt); err != nil || cnt != 0 {
 		t.Fatalf("bot should not exist in battle_stakes table: cnt=%d err=%v", cnt, err)
+	}
+}
+
+func TestBattlePartnerShopUnlockAndDuplicateGuard(t *testing.T) {
+	h := newBattleTestHandler(t, &fakeEngine{})
+	cookie, csrf := sessionFlow(t, h)
+	pid := playerIDForCookie(t, h, cookie)
+	addBattleCard(t, h, pid, "uc-partner-1")
+	_, detach := h.battleHub.Attach(pid)
+	defer detach()
+
+	// 1. 未兑换伙伴入队应被 403 拦截
+	rr := do(t, h, "POST", "/api/v1/battle/queue", map[string]any{
+		"characterId": "rongrong",
+		"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
+	}, cookie, csrf)
+	if rr.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for locked character, got %d %s", rr.Code, rr.Body.String())
+	}
+
+	// 2. 给予 4000 坊巷尘并在商店兑换 partner-rongrong (3600 尘)
+	seedDust(t, h, pid, 4000)
+	rr = do(t, h, "POST", "/api/v1/shop/purchase", map[string]any{"itemId": "partner-rongrong"}, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("purchase partner failed: %d %s", rr.Code, rr.Body.String())
+	}
+
+	// 3. 重复兑换同伙伴应返回 409 already_owned
+	rr = do(t, h, "POST", "/api/v1/shop/purchase", map[string]any{"itemId": "partner-rongrong"}, cookie, csrf)
+	if rr.Code != http.StatusConflict {
+		t.Fatalf("expected 409 for duplicate partner purchase, got %d %s", rr.Code, rr.Body.String())
+	}
+
+	// 4. battle/config 应返回 unlockedCharacters: ["rongrong"]
+	rr = do(t, h, "GET", "/api/v1/battle/config", nil, cookie, "")
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `"rongrong"`) {
+		t.Fatalf("expected rongrong in unlockedCharacters, got %d %s", rr.Code, rr.Body.String())
+	}
+
+	// 5. 已解锁伙伴入队成功
+	rr = do(t, h, "POST", "/api/v1/battle/queue", map[string]any{
+		"characterId": "rongrong",
+		"stake":       []map[string]any{{"cardDefId": "card-sr-01", "copies": 1}},
+	}, cookie, csrf)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("expected 200 after unlock, got %d %s", rr.Code, rr.Body.String())
 	}
 }

@@ -120,14 +120,17 @@ type ShopItem struct {
 	Name        string     `json:"name"`
 	Description string     `json:"description"`
 	Price       int        `json:"price"`
+	OneTime     bool       `json:"oneTime,omitempty"`
 	Effect      ShopEffect `json:"effect"`
 	Icon        string     `json:"icon"`
 }
 
 type ShopEffect struct {
-	Type         string  `json:"type"`
-	Multiplier   float64 `json:"multiplier"`
-	DustBonusPct int     `json:"dustBonusPct"`
+	Type          string  `json:"type"`
+	Multiplier    float64 `json:"multiplier,omitempty"`
+	DustBonusPct  int     `json:"dustBonusPct,omitempty"`
+	CharacterID   string  `json:"characterId,omitempty"`
+	CategoryLabel string  `json:"categoryLabel,omitempty"`
 }
 
 // ---------------- 故事模式内容（shared/story.json → content/story.json） ----------------

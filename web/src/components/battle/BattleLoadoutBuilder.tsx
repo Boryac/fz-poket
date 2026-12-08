@@ -22,8 +22,12 @@ export function BattleLoadoutBuilder({
   const reduced = usePrefersReducedMotion();
 
   const slotCards = useMemo(
-    () => loadoutCardIds.map((id) => getCard(id)).filter((c): c is NonNullable<typeof c> => !!c),
-    [loadoutCardIds],
+    () =>
+      loadoutCardIds
+        .filter((id) => (ownedCounts.get(id) ?? 0) > 0)
+        .map((id) => getCard(id))
+        .filter((c): c is NonNullable<typeof c> => !!c),
+    [loadoutCardIds, ownedCounts],
   );
 
   const activeSynergies = useMemo(

@@ -1,5 +1,5 @@
 {
-  "configVersion": "2026-12-04.1",
+  "configVersion": "2026-12-08.1",
   "items": [
     {
       "id": "lucky-charm",
@@ -22,6 +22,84 @@
         "dustBonusPct": 50
       },
       "icon": "treasure"
+    },
+    {
+      "id": "partner-rongrong",
+      "name": "榕榕 · 历史",
+      "description": "永久解锁对战伙伴「榕榕」，出战时历史类题目权重提高。",
+      "price": 3600,
+      "oneTime": true,
+      "effect": {
+        "type": "battleCharacter",
+        "characterId": "rongrong",
+        "categoryLabel": "历史"
+      },
+      "icon": "partner"
+    },
+    {
+      "id": "partner-xiaofang",
+      "name": "小坊 · 人物",
+      "description": "永久解锁对战伙伴「小坊」，出战时人物类题目权重提高。",
+      "price": 3600,
+      "oneTime": true,
+      "effect": {
+        "type": "battleCharacter",
+        "characterId": "xiaofang",
+        "categoryLabel": "人物"
+      },
+      "icon": "partner"
+    },
+    {
+      "id": "partner-xiangxiang",
+      "name": "巷巷 · 地标",
+      "description": "永久解锁对战伙伴「巷巷」，出战时地标类题目权重提高。",
+      "price": 3600,
+      "oneTime": true,
+      "effect": {
+        "type": "battleCharacter",
+        "characterId": "xiangxiang",
+        "categoryLabel": "地标"
+      },
+      "icon": "partner"
+    },
+    {
+      "id": "partner-qiqi",
+      "name": "漆漆 · 非遗",
+      "description": "永久解锁对战伙伴「漆漆」，出战时非遗类题目权重提高。",
+      "price": 3600,
+      "oneTime": true,
+      "effect": {
+        "type": "battleCharacter",
+        "characterId": "qiqi",
+        "categoryLabel": "非遗"
+      },
+      "icon": "partner"
+    },
+    {
+      "id": "partner-yuwan",
+      "name": "鱼丸 · 美食",
+      "description": "永久解锁对战伙伴「鱼丸」，出战时美食类题目权重提高。",
+      "price": 3600,
+      "oneTime": true,
+      "effect": {
+        "type": "battleCharacter",
+        "characterId": "yuwan",
+        "categoryLabel": "美食"
+      },
+      "icon": "partner"
+    },
+    {
+      "id": "partner-fufu",
+      "name": "福福 · 民俗",
+      "description": "永久解锁对战伙伴「福福」，出战时民俗类题目权重提高。",
+      "price": 3600,
+      "oneTime": true,
+      "effect": {
+        "type": "battleCharacter",
+        "characterId": "fufu",
+        "categoryLabel": "民俗"
+      },
+      "icon": "partner"
     }
   ]
 }
