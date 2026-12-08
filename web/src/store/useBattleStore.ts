@@ -213,7 +213,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     }
     const used = Object.values(current).reduce((sum, value) => sum + value, 0);
     if (used >= required || owned <= 0) return;
-    next[cardDefId] = Math.min(1, owned, required - used);
+    next[cardDefId] = Math.min(owned, required - used);
     set({ stake: next });
   },
 
