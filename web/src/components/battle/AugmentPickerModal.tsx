@@ -1,4 +1,6 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import type { AugmentView } from '@/api/battle';
+import { battleHaptic, cardFlipVariants, usePrefersReducedMotion } from './battleMotion';
 
 export function AugmentPickerModal({
   augment,
@@ -12,39 +14,65 @@ export function AugmentPickerModal({
   onReroll: () => void;
 }) {
   const chosen = !!augment.selectedId;
+  const reduced = usePrefersReducedMotion();
+  const variants = cardFlipVariants(reduced);
+  const progressPct = Math.max(0, Math.min(100, (remainingSec / 12) * 100));
+
   return (
-    <section className="battle-augment-panel">
+    <section className="battle-glass-card battle-augment-panel" aria-label="锦囊妙计三选一">
       <div className="battle-augment-head">
         <span className={`battle-augment-tier ${augment.tier}`}>
           {augment.tier === 'gold' ? '金阶锦囊' : '银阶锦囊'} · {augment.stage === 'open' ? '开局初选' : '半场变阵'}
         </span>
         <span className="battle-augment-timer">{Math.max(0, Math.ceil(remainingSec))}s</span>
       </div>
-      <h2>{chosen ? '已选定锦囊，等待对手…' : '选择一项本局强化'}</h2>
-      <div className="battle-augment-grid">
-        {augment.choices.map((c) => {
-          const isSelected = augment.selectedId === c.id;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              disabled={chosen}
-              className={`battle-augment-card ${c.tier} ${isSelected ? 'selected' : ''}`}
-              onClick={() => onSelect(c.id)}
-            >
-              <strong>{c.name}</strong>
-              <p>{c.desc}</p>
-              {isSelected && <span className="battle-augment-picked">✓ 已选</span>}
-            </button>
-          );
-        })}
+
+      <div className="battle-augment-bar" aria-hidden>
+        <i style={{ width: `${progressPct}%` }} />
       </div>
+
+      <h2 className="battle-augment-title">{chosen ? '已选定锦囊，等待对手…' : '选择一项本局强化'}</h2>
+
+      <div className="battle-augment-grid">
+        <AnimatePresence mode="popLayout">
+          {augment.choices.map((c, idx) => {
+            const isSelected = augment.selectedId === c.id;
+            const isDimmed = chosen && !isSelected;
+            return (
+              <motion.button
+                key={c.id}
+                type="button"
+                disabled={chosen}
+                custom={idx}
+                variants={variants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                whileTap={chosen || reduced ? undefined : { scale: 0.97 }}
+                className={`battle-augment-card ${c.tier} ${isSelected ? 'selected' : ''} ${isDimmed ? 'dimmed' : ''}`}
+                onClick={() => {
+                  battleHaptic.accent();
+                  onSelect(c.id);
+                }}
+              >
+                <strong>{c.name}</strong>
+                <p>{c.desc}</p>
+                {isSelected && <span className="battle-augment-picked">✓ 已选</span>}
+              </motion.button>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+
       <div className="battle-augment-foot">
         <button
           type="button"
           className="battle-clear-btn"
           disabled={chosen || augment.rerolled}
-          onClick={onReroll}
+          onClick={() => {
+            battleHaptic.tap();
+            onReroll();
+          }}
         >
           {augment.rerolled ? '已使用免费刷新' : '免费刷新一次'}
         </button>
