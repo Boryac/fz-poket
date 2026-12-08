@@ -5,26 +5,9 @@ import { playQuietCue } from '@/audio/quiet';
 import { fetchShop, purchaseShopItem } from '@/api/endpoints';
 import { useGameStore } from '@/store/useGameStore';
 import { useStoryStore } from '@/store/useStoryStore';
-import { IconArrowLeft, IconDiamond, IconStar } from '@/components/ui/Icons';
+import { IconArrowLeft, IconDiamond } from '@/components/ui/Icons';
+import { ShopItemLogo } from '@/components/shop/ShopItemLogo';
 import type { ShopItem, ShopState } from '@/types';
-
-function ItemIcon({ item }: { item: ShopItem }) {
-  if (item.effect.type === 'battleCharacter' && item.effect.characterId) {
-    return (
-      <img
-        src={`/assets/battle/characters/${item.effect.characterId}.webp`}
-        alt={item.name}
-        className="h-12 w-12 rounded-[16px] object-cover object-top border border-[var(--line-200)] lg:h-16 lg:w-16 lg:rounded-[20px]"
-        draggable={false}
-      />
-    );
-  }
-  return (
-    <span className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-[var(--surface-50)] text-[var(--gold)] lg:h-16 lg:w-16 lg:rounded-[20px]">
-      {item.icon === 'treasure' ? <IconDiamond size={23} /> : <IconStar size={23} />}
-    </span>
-  );
-}
 
 export default function ShopPage() {
   const reloadData = useGameStore((s) => s.reloadData);
@@ -158,7 +141,7 @@ export default function ShopPage() {
                           className="rounded-[20px] border border-[var(--line-200)] bg-[var(--surface-0)] p-4 transition-[transform,border-color,box-shadow] hover:-translate-y-0.5 hover:border-[var(--ink-300)] hover:shadow-[0_12px_28px_rgba(20,30,50,0.08)] lg:p-5"
                         >
                           <div className="flex items-start gap-3 lg:gap-4">
-                            <ItemIcon item={item} />
+                            <ShopItemLogo item={item} size="md" />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between gap-2">
                                 <h3 className="text-[15px] font-black lg:text-[18px]">{item.name}</h3>
@@ -206,7 +189,7 @@ export default function ShopPage() {
                             className="rounded-[20px] border border-[var(--line-200)] bg-[var(--surface-0)] p-4 lg:p-5"
                           >
                             <div className="flex items-start gap-3 lg:gap-4">
-                              <ItemIcon item={item} />
+                              <ShopItemLogo item={item} size="md" />
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-2">
                                   <h3 className="text-[15px] font-black">{item.name}</h3>
@@ -259,9 +242,12 @@ export default function ShopPage() {
               <div className="text-[10px] font-bold tracking-[1.5px]" style={{ color: 'var(--ink-300)' }}>当前持有</div>
               <div className="mt-3 space-y-2.5">
                 {items.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between text-[12px]">
-                    <span style={{ color: 'var(--ink-500)' }}>{item.name}</span>
-                    <span className="font-black">× {shop?.inventory[item.id] ?? 0}</span>
+                  <div key={item.id} className="flex items-center justify-between gap-2 text-[12px]">
+                    <span className="flex min-w-0 items-center gap-2" style={{ color: 'var(--ink-500)' }}>
+                      <ShopItemLogo item={item} size="sm" />
+                      <span className="truncate">{item.name}</span>
+                    </span>
+                    <span className="shrink-0 font-black">× {shop?.inventory[item.id] ?? 0}</span>
                   </div>
                 ))}
               </div>

@@ -1,6 +1,7 @@
 // P0-2 回归：对战选卡副本数取真实来源（bootstrap/collection 的 count）。
 // 覆盖「每卡一条 + count」口径下的副本统计与 N×10 注额凑齐。
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as battleApi from '@/api/battle';
 import { ownedCountMap, resolveBattleBack, resultCopy } from '@/pages/BattlePage';
 import { useBattleStore } from '@/store/useBattleStore';
 import type { UserCard } from '@/types';
@@ -86,5 +87,33 @@ describe('对战返回状态机', () => {
 
   it('结算阶段返回先清理再回主页面', () => {
     expect(resolveBattleBack('result')).toBe('reset-and-map');
+  });
+});
+
+describe('默认无伙伴（全题库）入队', () => {
+  beforeEach(() => {
+    useBattleStore.setState({
+      characterId: '',
+      stake: { 'card-sr-01': 1 },
+      loadoutCardIds: [],
+      error: null,
+      phase: 'prep',
+    });
+  });
+
+  it('characterId 为空且已选赌注时，joinQueue 正常发起入队而不报错', async () => {
+    const spy = vi.spyOn(battleApi, 'joinBattleQueue').mockResolvedValue();
+    await useBattleStore.getState().joinQueue();
+    expect(spy).toHaveBeenCalledWith('', [{ cardDefId: 'card-sr-01', copies: 1 }], []);
+    expect(useBattleStore.getState().error).toBeNull();
+    expect(useBattleStore.getState().phase).toBe('queue');
+    spy.mockRestore();
+  });
+
+  it('未选赌注时拦截并提示请先选择赌注', async () => {
+    useBattleStore.setState({ stake: {} });
+    await useBattleStore.getState().joinQueue();
+    expect(useBattleStore.getState().error).toBe('请先选择赌注');
+    expect(useBattleStore.getState().phase).toBe('prep');
   });
 });

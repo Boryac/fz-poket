@@ -287,8 +287,8 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   joinQueue: async () => {
     const { characterId, stake, loadoutCardIds } = get();
     const cards: BattleStakeCard[] = Object.entries(stake).map(([cardDefId, copies]) => ({ cardDefId, copies }));
-    if (!characterId || cards.length === 0) {
-      set({ error: '请选择角色和赌注' });
+    if (cards.length === 0) {
+      set({ error: '请先选择赌注' });
       return;
     }
     set({ error: null, phase: 'queue', leaveAfterForfeit: false });

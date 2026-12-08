@@ -716,7 +716,11 @@ function QueueScreen({ config, serverNow, onCancel }: { config: BattleConfig | n
           <div className="battle-queue-avatar">
             <span className="battle-queue-radar" aria-hidden />
             <span className="battle-queue-ring" aria-hidden />
-            <img src={characterArt(characterId)} alt={character?.name ?? '伙伴'} draggable={false} />
+            {characterId ? (
+              <img src={characterArt(characterId)} alt={character?.name ?? '伙伴'} draggable={false} />
+            ) : (
+              <span className="battle-avatar-none queue" aria-label="全题库">✦</span>
+            )}
           </div>
           <div className="battle-queue-wait">{wait}s</div>
         </div>
@@ -1083,11 +1087,17 @@ function PlayerBadge({
   return (
     <div className={`battle-player ${active ? 'active' : ''} ${side}`}>
       <div className="battle-avatar">
-        <img src={characterArt(player.characterId)} alt={player.name} draggable={false} />
+        {player.characterId ? (
+          <img src={characterArt(player.characterId)} alt={player.name} draggable={false} />
+        ) : (
+          <span className="battle-avatar-none" aria-label="全题库">✦</span>
+        )}
       </div>
       <div className="battle-player-meta">
         <div className="battle-player-name">{side === 'me' ? '我方' : '对手'} · {player.name}</div>
-        <div className="battle-player-role">{player.characterName} · {player.categoryLabel}</div>
+        <div className="battle-player-role">
+          {player.characterId ? `${player.characterName} · ${player.categoryLabel}` : (player.categoryLabel || '全题库')}
+        </div>
         <StreakBadge streak={player.streak} />
       </div>
     </div>
