@@ -19,9 +19,12 @@ type PermissionCapableEvent = {
 export function useDivinationSensor({ enabled, onTrigger }: UseDivinationSensorOptions) {
   const [state, setState] = useState<SensorPermissionState>('checking');
   const [purposeOpen, setPurposeOpen] = useState(false);
+  const [tilt, setTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const lastTriggerRef = useRef<number>(0);
   const lastAccelRef = useRef<{ x: number; y: number; z: number } | null>(null);
   const lastBetaRef = useRef<number | null>(null);
+  const lastTiltAtRef = useRef<number>(0);
+  const smoothTiltRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const onTriggerRef = useRef(onTrigger);
   onTriggerRef.current = onTrigger;
 
@@ -113,6 +116,23 @@ export function useDivinationSensor({ enabled, onTrigger }: UseDivinationSensorO
       if (e.beta == null && e.gamma == null) return;
       eventSeen = true;
       const beta = e.beta ?? 0;
+      const gamma = e.gamma ?? 0;
+
+      // 低通滤波 + 60ms 节流计算平滑倾斜视差（-1 ~ 1）
+      const now = Date.now();
+      if (now - lastTiltAtRef.current >= 60) {
+        lastTiltAtRef.current = now;
+        const nx = Math.max(-1, Math.min(1, gamma / 35));
+        const ny = Math.max(-1, Math.min(1, (beta - 42) / 35));
+        const prevTilt = smoothTiltRef.current;
+        const sx = prevTilt.x * 0.7 + nx * 0.3;
+        const sy = prevTilt.y * 0.7 + ny * 0.3;
+        if (Math.abs(sx - prevTilt.x) > 0.01 || Math.abs(sy - prevTilt.y) > 0.01) {
+          smoothTiltRef.current = { x: sx, y: sy };
+          setTilt({ x: sx, y: sy });
+        }
+      }
+
       const prev = lastBetaRef.current;
       lastBetaRef.current = beta;
       if (prev === null) return;
@@ -146,6 +166,7 @@ export function useDivinationSensor({ enabled, onTrigger }: UseDivinationSensorO
   return {
     sensorState: state,
     purposeOpen,
+    tilt,
     requestWithPurpose,
     confirmPermissionRequest,
     declinePurpose,

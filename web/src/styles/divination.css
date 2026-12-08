@@ -1,0 +1,669 @@
+/* ==========================================================================
+   FZ Poket! 每日圣杯 —— 浅色精密磨砂 · 无边界沉浸式圣坛
+   去除弹窗方框与嵌套卡片，以空间留白、3D 翻腾与柔光涟漪构建仪式感
+   ========================================================================== */
+
+.divin-backdrop {
+  --d-bg: rgba(242, 244, 248, 0.92);
+  --d-glass: rgba(255, 255, 255, 0.72);
+  --d-border: rgba(15, 23, 42, 0.08);
+  --d-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --d-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--d-bg);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  color: var(--ink-900);
+  font-family: var(--font);
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  isolation: isolate;
+}
+
+/* 极低对比度同心圆弧与晨光光晕（无边界空间纵深） */
+.divin-backdrop::before,
+.divin-backdrop::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 999px;
+}
+
+.divin-backdrop::before {
+  width: min(92vw, 760px);
+  height: min(92vw, 760px);
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0%, rgba(14, 124, 116, 0.04) 44%, transparent 72%);
+  border: 1px solid rgba(15, 23, 42, 0.035);
+}
+
+.divin-backdrop::after {
+  width: min(64vw, 520px);
+  height: min(64vw, 520px);
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(15, 23, 42, 0.04);
+}
+
+/* 晨光微尘粒子 */
+.divin-motes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.divin-mote {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(201, 162, 39, 0.45), rgba(255, 255, 255, 0.6));
+  opacity: 0;
+  animation: divin-mote-rise var(--m-dur, 9s) ease-in-out var(--m-delay, 0s) infinite;
+}
+
+/* ---------- 极简无框悬浮顶栏 ---------- */
+.divin-topbar {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 6px;
+}
+
+.divin-streak-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.divin-streak-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.divin-streak-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.14);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.divin-streak-dot.filled {
+  background: var(--teal);
+  box-shadow: 0 0 0 3px rgba(14, 124, 116, 0.14);
+}
+
+.divin-streak-text {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-700);
+}
+
+.divin-boost-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(14, 124, 116, 0.10);
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.divin-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.divin-circle-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--d-border);
+  background: var(--d-glass);
+  box-shadow: var(--d-specular), 0 4px 14px rgba(15, 23, 42, 0.05);
+  color: var(--ink-900);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.divin-circle-btn:active {
+  transform: scale(0.94);
+}
+
+.divin-circle-count {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--ink-900);
+  color: var(--lime);
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-size: 9px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- 主沉浸空间（竖屏垂直 / 横屏左右） ---------- */
+.divin-workspace {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px 24px;
+}
+
+/* 中央无界圣坛 */
+.divin-altar {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.divin-altar.settled {
+  cursor: default;
+}
+
+/* 温润石案光影平面（纯径向渐隐，零边框） */
+.divin-ground-glow {
+  position: absolute;
+  width: min(76vw, 340px);
+  height: 84px;
+  bottom: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.92) 0%, rgba(226, 232, 240, 0.45) 48%, transparent 74%);
+  pointer-events: none;
+}
+
+/* 落地双层同心涟漪 */
+.divin-ripple {
+  position: absolute;
+  width: 180px;
+  height: 62px;
+  bottom: calc(18% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.divin-ripple.shengbei {
+  border: 2px solid rgba(14, 124, 116, 0.55);
+  box-shadow: 0 0 24px rgba(201, 162, 39, 0.35);
+}
+
+.divin-ripple.xiaobei {
+  border: 2px solid rgba(201, 162, 39, 0.52);
+}
+
+.divin-ripple.yinbei {
+  border: 2px solid rgba(107, 107, 112, 0.42);
+}
+
+/* 双杯 3D 透视舞台 */
+.divin-stage {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(28px, 7vw, 54px);
+  perspective: 960px;
+  transform-style: preserve-3d;
+}
+
+.divin-block-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.divin-block-wrap {
+  position: relative;
+  width: clamp(74px, 18vw, 94px);
+  height: clamp(148px, 36vw, 188px);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.divin-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.divin-face.back {
+  transform: rotateY(180deg);
+}
+
+.divin-block-shadow {
+  width: 58px;
+  height: 14px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.24) 0%, rgba(15, 23, 42, 0.08) 55%, transparent 78%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ---------- 底部留白签语与操作区（无条条框框） ---------- */
+.divin-footer {
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  z-index: 3;
+}
+
+.divin-copy-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.divin-result-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 7vw, 44px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  line-height: 1.05;
+}
+
+.divin-result-title.shengbei { color: var(--teal); }
+.divin-result-title.xiaobei { color: var(--gold); }
+.divin-result-title.yinbei { color: var(--ink-500); }
+
+.divin-result-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-700);
+}
+
+.divin-result-desc {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-500);
+  max-width: 320px;
+}
+
+.divin-idle-hint {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-500);
+  line-height: 1.5;
+}
+
+/* 连续三日彩蛋无框鎏金铭牌 */
+.divin-easter-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.16), rgba(184, 241, 53, 0.16));
+  color: #7D5E08;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.divin-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.divin-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.divin-primary-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 200px;
+  width: min(280px, 100%);
+  height: 48px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ink-900);
+  color: var(--lime);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 10px 24px rgba(10, 10, 11, 0.18);
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.divin-primary-pill:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.divin-primary-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.divin-ghost-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--d-border);
+  background: var(--d-glass);
+  box-shadow: var(--d-specular), 0 4px 12px rgba(15, 23, 42, 0.05);
+  color: var(--ink-900);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.divin-ghost-pill:active {
+  transform: scale(0.96);
+}
+
+.divin-error-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* ---------- 历史签簿无框浮层 ---------- */
+.divin-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.24);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.divin-drawer {
+  width: 100%;
+  max-width: 520px;
+  max-height: 76dvh;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(24px);
+  border-radius: 24px 24px 0 0;
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.divin-drawer-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ink-300);
+  margin: 0 auto 12px;
+}
+
+.divin-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.divin-drawer-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.divin-history-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.divin-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 4px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.divin-history-row:last-child {
+  border-bottom: none;
+}
+
+.divin-history-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.divin-history-left strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-900);
+}
+
+.divin-history-left small {
+  font-size: 11px;
+  color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
+}
+
+.divin-history-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.divin-history-tag.shengbei {
+  background: rgba(14, 124, 116, 0.10);
+  color: var(--teal);
+}
+
+.divin-history-tag.xiaobei {
+  background: rgba(201, 162, 39, 0.14);
+  color: #7D5E08;
+}
+
+.divin-history-tag.yinbei {
+  background: var(--surface-100);
+  color: var(--ink-500);
+}
+
+/* ---------- 权限说明磨砂浮层 ---------- */
+.divin-purpose-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.divin-purpose-sheet {
+  width: min(360px, 100%);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(24px);
+  box-shadow: var(--shadow-panel);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.divin-purpose-sheet h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.divin-purpose-sheet p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-500);
+}
+
+/* ---------- 横屏自适应 (@media (min-aspect-ratio: 4/3)) ---------- */
+@media (min-aspect-ratio: 4/3) {
+  .divin-workspace {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(24px, 5vw, 64px);
+    padding: 8px 36px 24px;
+  }
+
+  .divin-altar {
+    flex: 1.1;
+    height: 100%;
+  }
+
+  .divin-footer {
+    flex: 0.9;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .divin-copy-block {
+    align-items: flex-start;
+  }
+
+  .divin-actions {
+    align-items: flex-start;
+  }
+
+  .divin-actions-row {
+    justify-content: flex-start;
+  }
+
+  .divin-drawer-backdrop {
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  .divin-drawer {
+    width: min(400px, 44vw);
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 24px 0 0 24px;
+    padding: 20px;
+  }
+
+  .divin-drawer-handle {
+    display: none;
+  }
+}
+
+@media (min-aspect-ratio: 4/3) and (max-height: 520px) {
+  .divin-block-wrap {
+    width: 66px;
+    height: 132px;
+  }
+
+  .divin-topbar {
+    padding: 8px 18px 2px;
+  }
+
+  .divin-result-title {
+    font-size: 28px;
+  }
+}
+
+/* ---------- Keyframes & Reduced Motion ---------- */
+@keyframes divin-mote-rise {
+  0% {
+    transform: translate3d(0, 12px, 0) scale(0.8);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.55;
+  }
+  75% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(var(--m-dx, 14px), -85px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .divin-mote {
+    animation: none !important;
+    display: none;
+  }
+}
