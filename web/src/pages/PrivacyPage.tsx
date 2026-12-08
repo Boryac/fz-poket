@@ -75,7 +75,7 @@ export default function PrivacyPage() {
 
   if (!accepted && declinedLocked) {
     return (
-      <div className="min-h-screen bg-[var(--paper)] px-4 py-8 flex items-center justify-center">
+      <div className="flex h-full items-center justify-center overflow-y-auto bg-[var(--paper)] px-4 py-8">
         <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm space-y-5 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-700 text-xl font-bold">
             !
@@ -113,7 +113,7 @@ export default function PrivacyPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--paper)] px-4 py-6 pb-24">
+    <div className="flex h-full flex-col overflow-y-auto bg-[var(--paper)] px-4 py-6 pb-24">
       <div className="mx-auto max-w-2xl space-y-5">
         <div className="flex items-center justify-between">
           {accepted ? (
