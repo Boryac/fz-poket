@@ -179,7 +179,7 @@ export async function fetchBattleConfig(): Promise<BattleConfig> {
 }
 
 export async function joinBattleQueue(characterId: string, stake: BattleStakeCard[], loadoutCardIds: string[] = []): Promise<void> {
-  await request('/api/v1/battle/queue', { method: 'POST', body: { characterId, stake, loadoutCardIds } });
+  await request('/battle/queue', { method: 'POST', body: { characterId, stake, loadoutCardIds } });
 }
 
 export interface MonthlyPackReward {
@@ -211,31 +211,31 @@ export interface BattleLeaderboardView {
 }
 
 export async function fetchBattleLoadout(): Promise<string[]> {
-  const res = await request<{ cardIds?: string[] }>('/api/v1/battle/loadout');
+  const res = await request<{ cardIds?: string[] }>('/battle/loadout');
   return res.cardIds ?? [];
 }
 
 export async function saveBattleLoadout(cardIds: string[]): Promise<string[]> {
-  const res = await request<{ cardIds?: string[] }>('/api/v1/battle/loadout', { method: 'PUT', body: { cardIds } });
+  const res = await request<{ cardIds?: string[] }>('/battle/loadout', { method: 'PUT', body: { cardIds } });
   return res.cardIds ?? [];
 }
 
 export async function selectBattleAugment(augmentId: string): Promise<void> {
-  await request('/api/v1/battle/augment/select', { method: 'POST', body: { augmentId } });
+  await request('/battle/augment/select', { method: 'POST', body: { augmentId } });
 }
 
 export async function rerollBattleAugment(): Promise<AugmentDef[]> {
-  const res = await request<{ choices?: AugmentDef[] }>('/api/v1/battle/augment/reroll', { method: 'POST' });
+  const res = await request<{ choices?: AugmentDef[] }>('/battle/augment/reroll', { method: 'POST' });
   return res.choices ?? [];
 }
 
 export async function useBattleSkill(skill: 'break' | 'swap'): Promise<void> {
-  await request('/api/v1/battle/skill', { method: 'POST', body: { skill } });
+  await request('/battle/skill', { method: 'POST', body: { skill } });
 }
 
 export async function fetchBattleLeaderboard(month?: string): Promise<BattleLeaderboardView> {
   const q = month ? `?month=${encodeURIComponent(month)}` : '';
-  return await request<BattleLeaderboardView>(`/api/v1/battle/leaderboard${q}`);
+  return await request<BattleLeaderboardView>(`/battle/leaderboard${q}`);
 }
 
 export async function cancelBattleQueue(): Promise<void> {
