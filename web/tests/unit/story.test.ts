@@ -131,7 +131,8 @@ describe('当前任务', () => {
     expect(requiredSteps(act2, done).map((step) => step.id)).toEqual([]);
     expect(optionalSteps(act2, done).map((step) => step.id)).toEqual(['s2-2']);
     expect(actRequiredDone(act2, done)).toBe(true);
-    expect(firstOpenStep(act2, done)?.id).toBe('s2-2');
+    // 必做全完成后，跳过本幕不路由到可选步骤（交给下一幕）。
+    expect(firstOpenStep(act2, done)).toBeUndefined();
   });
 
   it('跳过剧情或没有进度时不产生任务', () => {
