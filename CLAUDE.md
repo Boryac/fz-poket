@@ -43,22 +43,23 @@ npm run lan:https -- --build   # https://<局域网IP>:8443 真机定位
 三层服务端权威架构，前端只是表现层：
 
 ```
-web/ (React SPA)
-   ↓ HTTP
-edge/  Go 边缘 —— 唯一面向浏览器的服务
-   ├─ 静态托管 web/dist、SSR 分享页、匿名会话、SQLite 持久化、限流
-   ├─ internal/api  REST handlers；internal/auth 邮箱/密码登录
-   ├─ internal/battle  答题对战题库与房间状态机（内存房间 + SSE 推送）
-   ├─ internal/engineclient —— HTTP 调 engine（FZ_ENGINE，默认 http://127.0.0.1:8090）
-   └─ internal/api/caizong.go —— 菜总出门：同源 /caizong/ 托管 caizong/ 产物，共用主程序账号与 SQLite
-engine/ Rust workspace —— 无状态业务规则内核
-   ├─ fz-core   定种/保底/地理围栏/停留/经济（weights() 硬编码于 lib.rs）
-   ├─ fz-service 内部 HTTP 服务（edge 调它）
-   ├─ fz-wasm   同内核的 WASM 构建
-   └─ fz-asset  GLB 资产校验（manifest.json）
-shared/        openapi.yaml（契约）、odds.json（概率与数值唯一来源，构建期打包）、shop.json
-assets3d/      GLB 模型（incoming/ 放正式模型，placeholder/ 占位）
-caizong/       养成交付模块（React，非独立应用）
+web/ (React SPA：地图 / 开包 / 圣杯祈福 / 答题对战 / 图鉴)
+  └─ HTTP / SSE
+edge/ (Go 边缘服务：唯一面向浏览器的网关)
+  ├─ internal/api          REST 路由与菜总同源代理（/caizong/）
+  ├─ internal/auth         邮箱/密码登录与匿名会话
+  ├─ internal/battle       对战房间、AI 补位、羁绊/锦囊/随机事件与月榜
+  ├─ internal/store        SQLite 持久化（data/fz.db）与经济账本
+  └─ internal/engineclient 调用 engine（默认 127.0.0.1:8090）
+engine/ (Rust 业务规则内核)
+  ├─ fz-core               定种、保底、围栏、经济、对战规则
+  ├─ fz-service            内部 HTTP 服务
+  ├─ fz-wasm               前端 WASM 校验构建
+  └─ fz-asset              GLB 资产校验
+shared/                    openapi.yaml、odds.json、shop.json
+caizong/                   菜总出门养成模块（共用主账号与 SQLite）
+assets3d/                  GLB 模型与 manifest.json
+tests/                     unit-contract 跨语言契约 + e2e 用例
 ```
 
 关键数据流：edge 不做业务判断，所有规则（发卡、围栏停留校验、兑换扣费、对战赌注/奖励档位）在 engine；SQLite（`data/fz.db`）是 edge 侧唯一持久化。菜总出门兑换由服务端在单一事务内扣费发货。答题对战进行中的房间只存内存（SSE 推送），对局头与赌注/结算记录落 `battle_matches` / `battle_stakes`。

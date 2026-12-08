@@ -15,13 +15,16 @@
 ## 目录结构
 
 ```
-edge/        Go 边缘层（cmd/fzd + internal/{api,auth,store,engineclient,share,feed}）
-engine/      Rust 工作区（fz-core 规则 / fz-service 内部服务 / fz-wasm / fz-asset 校验）
-web/         React SPA（src/{pages,components,hooks,store,api,data,game,audio,lib,styles,vendor}）
-shared/      OpenAPI、odds.json（概率与数值唯一来源）、shop.json
-assets3d/    GLB 模型（incoming 放正式模型，placeholder 占位）+ manifest.json
-scripts/     素材优化、占位 GLB 生成、集成/压测脚本、菜总素材管线
-docs/        参考项目评估、依赖决策、PRD 偏差、运营手册、菜总扩展文档、设计参考
+fzpoket/
+├─ web/        React 19 表现层（地图、开包、图鉴、对战、每日圣杯）
+├─ caizong/    菜总出门养成模块（同源托管于 /caizong/）
+├─ edge/       Go 边缘服务（静态托管、鉴权、SQLite、对战房间、engine 代理）
+├─ engine/     Rust 规则内核（定种/保底/围栏/经济/对战配置，native + WASM）
+├─ shared/     跨端唯一数据源（openapi.yaml、odds.json、shop.json）
+├─ assets3d/   GLB 3D 资产与校验清单
+├─ scripts/    全栈启停、构建、压测与 UI 回归脚本
+├─ tests/      跨语言契约测试与 Playwright E2E
+└─ docs/       架构决策、PRD 偏差、运营手册与参考资料
 ```
 
 ## 快速开始
