@@ -18,6 +18,7 @@ import (
 func main() {
 	var (
 		addr         = flag.String("addr", envOr("FZ_ADDR", "127.0.0.1:8080"), "listen address")
+		internalAddr = flag.String("internal-addr", envOr("FZ_INTERNAL_ADDR", "127.0.0.1:8081"), "private internal admin listen address")
 		dbPath       = flag.String("db", envOr("FZ_DB", "data/fz.db"), "SQLite database path")
 		webDir       = flag.String("web", envOr("FZ_WEB", "web/dist"), "built SPA directory")
 		engineURL    = flag.String("engine", envOr("FZ_ENGINE", "http://127.0.0.1:8090"), "Rust engine URL")
@@ -49,6 +50,19 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
+	internalSrv := &http.Server{
+		Addr:              *internalAddr,
+		Handler:           handler.InternalAdminRoutes(api.InternalSecret()),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	go func() {
+		slog.Info("internal admin listening", "addr", *internalAddr)
+		if err := internalSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("internal listen", "err", err)
+		}
+	}()
+
 	go func() {
 		slog.Info("listening", "addr", *addr, "tls", *tlsCert != "" && *tlsKey != "")
 		var err error
@@ -69,6 +83,7 @@ func main() {
 	slog.Info("shutting down")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	_ = internalSrv.Shutdown(ctx)
 	_ = srv.Shutdown(ctx)
 }
 

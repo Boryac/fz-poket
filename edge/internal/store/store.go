@@ -366,6 +366,68 @@ func (s *Store) migrate() error {
 			key TEXT PRIMARY KEY,
 			value TEXT NOT NULL
 		)`,
+		`CREATE TABLE IF NOT EXISTS player_behavior_events (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			player_id TEXT NOT NULL REFERENCES players(id),
+			event_type TEXT NOT NULL,
+			summary TEXT NOT NULL,
+			detail_json TEXT NOT NULL DEFAULT '{}',
+			ip TEXT NOT NULL DEFAULT '',
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_behavior_player_time ON player_behavior_events(player_id, created_at DESC)`,
+		`CREATE INDEX IF NOT EXISTS idx_behavior_type_time ON player_behavior_events(event_type, created_at DESC)`,
+		`CREATE TABLE IF NOT EXISTS player_mails (
+			id TEXT PRIMARY KEY,
+			campaign_id TEXT NOT NULL DEFAULT '',
+			player_id TEXT NOT NULL REFERENCES players(id),
+			title TEXT NOT NULL,
+			body TEXT NOT NULL,
+			attachments_json TEXT NOT NULL DEFAULT '[]',
+			read_at INTEGER,
+			claimed_at INTEGER,
+			expire_at INTEGER NOT NULL,
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_player_mails_player ON player_mails(player_id, created_at DESC)`,
+		`CREATE TABLE IF NOT EXISTS chat_messages (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			channel TEXT NOT NULL,
+			sender_id TEXT NOT NULL,
+			sender_name TEXT NOT NULL,
+			target_id TEXT NOT NULL DEFAULT '',
+			content TEXT NOT NULL,
+			flagged INTEGER NOT NULL DEFAULT 0,
+			matched_rule TEXT NOT NULL DEFAULT '',
+			blocked INTEGER NOT NULL DEFAULT 0,
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_chat_created ON chat_messages(created_at DESC)`,
+		`CREATE TABLE IF NOT EXISTS sensitive_words (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			pattern TEXT NOT NULL UNIQUE,
+			is_regex INTEGER NOT NULL DEFAULT 0,
+			action TEXT NOT NULL DEFAULT 'block',
+			enabled INTEGER NOT NULL DEFAULT 1,
+			updated_at INTEGER NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS liveops_configs (
+			config_key TEXT PRIMARY KEY,
+			version TEXT NOT NULL,
+			payload_json TEXT NOT NULL,
+			updated_at INTEGER NOT NULL
+		)`,
+		`CREATE TABLE IF NOT EXISTS server_realms (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'smooth',
+			is_recommended INTEGER NOT NULL DEFAULT 0,
+			traffic_weight INTEGER NOT NULL DEFAULT 100,
+			player_count INTEGER NOT NULL DEFAULT 0,
+			online_count INTEGER NOT NULL DEFAULT 0,
+			opened_at INTEGER NOT NULL,
+			updated_at INTEGER NOT NULL
+		)`,
 	}
 	for _, q := range stmts {
 		if _, err := s.DB.Exec(q); err != nil {
@@ -377,6 +439,12 @@ func (s *Store) migrate() error {
 	for _, col := range []struct{ table, name, ddl string }{
 		{"players", "display_name", "TEXT NOT NULL DEFAULT ''"},
 		{"players", "avatar", "TEXT NOT NULL DEFAULT ''"},
+		{"players", "role", "TEXT NOT NULL DEFAULT 'player'"},
+		{"players", "banned_until", "INTEGER NOT NULL DEFAULT 0"},
+		{"players", "ban_reason", "TEXT NOT NULL DEFAULT ''"},
+		{"players", "muted_until", "INTEGER NOT NULL DEFAULT 0"},
+		{"players", "realm_id", "TEXT NOT NULL DEFAULT 's1'"},
+		{"players", "last_active_at", "INTEGER NOT NULL DEFAULT 0"},
 		{"user_cards", "decomposed", "INTEGER NOT NULL DEFAULT 0"},
 		{"user_cards", "decomposed_at", "INTEGER"},
 		{"pity", "r_count", "INTEGER NOT NULL DEFAULT 0"},
@@ -433,6 +501,9 @@ func (s *Store) migrate() error {
 	// 四维保底表迁移 + 剧情 max_act_id 与第一章 500 粉尘老玩家补发。
 	if err := s.migratePityAndStoryV2(); err != nil {
 		return fmt.Errorf("migrate pity and story v2: %w", err)
+	}
+	if err := s.seedDefaultRealm(); err != nil {
+		return fmt.Errorf("seed default realm: %w", err)
 	}
 	return nil
 }

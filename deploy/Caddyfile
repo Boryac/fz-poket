@@ -4,6 +4,16 @@
 # - ACME_EMAIL 可选，填写后会作为 Let's Encrypt 账户联系方式（当前模板不强制）
 
 {$FZ_SITE::80} {
+	# 隐蔽子路径挂载独立 GM 后台（默认 /sys-ops-portal，可通过 ADMIN_MOUNT_PATH 覆盖）
+	# 主站前端无任何跳转链接，仅支持手动输入完整 URL 访问
+	handle_path {$ADMIN_MOUNT_PATH:/sys-ops-portal}* {
+		reverse_proxy admin-server:8095
+		header {
+			X-Robots-Tag "noindex, nofollow"
+			-Server
+		}
+	}
+
 	reverse_proxy edge:8080 {
 		# Caddy 会自动补充 X-Forwarded-For / X-Forwarded-Proto / X-Forwarded-Host
 	}

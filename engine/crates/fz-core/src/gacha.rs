@@ -57,6 +57,19 @@ pub fn draw_pack_with_pity(
     luck_boost: bool,
     sr_plus_bonus: f64,
 ) -> Result<DrawOutcome, GachaError> {
+    draw_pack_with_custom_weights(seed, pack_type, pity_before, luck_boost, sr_plus_bonus, None)
+}
+
+/// Draw a pack using optional custom rarity weights (e.g. LiveOps hotfix override).
+/// When `custom_weights` is `None`, falls back to `pack_type.weights()`.
+pub fn draw_pack_with_custom_weights(
+    seed: &[u8; 32],
+    pack_type: PackType,
+    pity_before: PityState,
+    luck_boost: bool,
+    sr_plus_bonus: f64,
+    custom_weights: Option<&[(Rarity, f64)]>,
+) -> Result<DrawOutcome, GachaError> {
     let mut rng = ChaCha20Rng::from_seed(*seed);
     let (count_min, count_max) = pack_type.count_range();
     let count = rng.random_range(count_min..=count_max) as usize;
@@ -91,7 +104,12 @@ pub fn draw_pack_with_pity(
         bump(Rarity::Ur);
     }
 
-    let table = build_pack_weights(pack_type, luck_boost, sr_plus_bonus);
+    let table = build_pack_weights_from(
+        pack_type,
+        custom_weights.unwrap_or_else(|| pack_type.weights()),
+        luck_boost,
+        sr_plus_bonus,
+    );
     let mut cards = Vec::with_capacity(count);
     for idx in 0..count {
         let min_r = if idx == 0 { forced_min } else { None };
@@ -122,9 +140,17 @@ pub fn build_pack_weights(
     luck_boost: bool,
     sr_plus_bonus: f64,
 ) -> Vec<(Rarity, f64)> {
+    build_pack_weights_from(pack_type, pack_type.weights(), luck_boost, sr_plus_bonus)
+}
+
+pub fn build_pack_weights_from(
+    pack_type: PackType,
+    base_weights: &[(Rarity, f64)],
+    luck_boost: bool,
+    sr_plus_bonus: f64,
+) -> Vec<(Rarity, f64)> {
     let max_r = pack_type.max_rarity();
-    let mut weighted: Vec<(Rarity, f64)> = pack_type
-        .weights()
+    let mut weighted: Vec<(Rarity, f64)> = base_weights
         .iter()
         .copied()
         .filter(|(r, w)| *r <= max_r && *w > 0.0)
@@ -219,6 +245,29 @@ pub fn highest_rarity(cards: &[Rarity]) -> Rarity {
         .copied()
         .max_by_key(|r| *r as u8)
         .unwrap_or(Rarity::N)
+}
+
+/// Validate custom weights for a pack type: non-empty, finite >= 0,
+/// no rarity exceeding `pack_type.max_rarity()`, and sum within 1.0 ± 1e-6.
+pub fn validate_weights(pack_type: PackType, weights: &[(Rarity, f64)]) -> Result<(), String> {
+    if weights.is_empty() {
+        return Err("weights must not be empty".into());
+    }
+    let max_r = pack_type.max_rarity();
+    let mut sum = 0.0f64;
+    for &(r, w) in weights {
+        if !w.is_finite() || w < 0.0 {
+            return Err(format!("invalid weight for {:?}: {w}", r));
+        }
+        if r > max_r && w > 0.0 {
+            return Err(format!("{:?} exceeds max rarity {:?} for pack {:?}", r, max_r, pack_type));
+        }
+        sum += w;
+    }
+    if (sum - 1.0).abs() > 1e-6 {
+        return Err(format!("weights for {:?} sum to {sum:.6}, expected 1.0", pack_type));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

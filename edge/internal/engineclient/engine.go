@@ -311,3 +311,69 @@ func (c *Client) BattleReward(stakeRarity string, scoreGap int, seedHex string, 
 	}
 	return &out, nil
 }
+
+type OddsStateResponse struct {
+	Version    string                        `json:"version"`
+	Overridden bool                          `json:"overridden"`
+	Effective  map[string]map[string]float64 `json:"effective"`
+	Defaults   map[string]map[string]float64 `json:"defaults"`
+}
+
+type OddsOverridePayload struct {
+	S       map[string]float64 `json:"S,omitempty"`
+	A       map[string]float64 `json:"A,omitempty"`
+	B       map[string]float64 `json:"B,omitempty"`
+	Version string             `json:"version,omitempty"`
+}
+
+func (c *Client) GetOdds() (*OddsStateResponse, error) {
+	resp, err := c.http.Get(c.baseURL + "/internal/odds")
+	if err != nil {
+		return nil, fmt.Errorf("engine: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("engine status %d: %s", resp.StatusCode, string(raw))
+	}
+	var out OddsStateResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *Client) OverrideOdds(payload OddsOverridePayload) (*OddsStateResponse, error) {
+	body, _ := json.Marshal(payload)
+	resp, err := c.http.Post(c.baseURL+"/internal/odds/override", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("engine: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("engine status %d: %s", resp.StatusCode, string(raw))
+	}
+	var out OddsStateResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *Client) ResetOdds() (*OddsStateResponse, error) {
+	resp, err := c.http.Post(c.baseURL+"/internal/odds/reset", "application/json", nil)
+	if err != nil {
+		return nil, fmt.Errorf("engine: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		raw, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("engine status %d: %s", resp.StatusCode, string(raw))
+	}
+	var out OddsStateResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

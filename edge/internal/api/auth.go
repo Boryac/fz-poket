@@ -217,6 +217,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "session_failed", "登录失败，请稍后再试")
 		return
 	}
+	h.store.RecordBehaviorEvent(r.Context(), p.ID, "login", "玩家账号登录", map[string]string{"username": a.Username}, clientIP(r))
 	writeJSON(w, http.StatusOK, map[string]any{
 		"account":   h.accountView(r, p),
 		"csrfToken": h.csrfFor(p.ID),
@@ -241,6 +242,7 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 		return
 	}
+	h.store.RecordBehaviorEvent(r.Context(), p.ID, "logout", "玩家登出", nil, clientIP(r))
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "playerId": p.ID})
 }
 

@@ -34,6 +34,9 @@ type Handler struct {
 	tileCache       *tileCache
 	loginAttempts   *loginAttemptLimiter
 	battleHub       *battleHub
+	metrics         *runtimeMetrics
+	socialHub       *socialHub
+	dbPath          string
 }
 
 func New(s *store.Store, webDir, engineURL, publicOrigin string) (*Handler, error) {
@@ -74,6 +77,9 @@ func New(s *store.Store, webDir, engineURL, publicOrigin string) (*Handler, erro
 		tileCache:       newTileCache(512),
 		loginAttempts:   newLoginAttemptLimiter(),
 		battleHub:       newBattleHub(s, engineClient, bank),
+		metrics:         newRuntimeMetrics(),
+		socialHub:       newSocialHub(),
+		dbPath:          os.Getenv("FZ_DB"),
 	}, nil
 }
 
@@ -146,10 +152,16 @@ func (h *Handler) Routes() http.Handler {
 	}
 	mux.HandleFunc("GET /tiles/{z}/{x}/{y}", h.tile)
 	mux.HandleFunc("GET /s/{id}", h.sharePage)
+	// GM 联动玩家端接口：系统邮件、公开 LiveOps 公告/活动、世界聊天（敏感词过滤）。
+	mux.HandleFunc("GET /api/v1/mails", h.withAuth(h.listMyMails))
+	mux.HandleFunc("POST /api/v1/mails/{id}/claim", h.withCSRF(h.withAuth(h.claimMyMail)))
+	mux.HandleFunc("GET /api/v1/liveops/public", h.publicLiveOps)
+	mux.HandleFunc("POST /api/v1/chat/send", h.withCSRF(h.withAuth(h.sendChat)))
+	mux.HandleFunc("GET /api/v1/chat/recent", h.withAuth(h.recentChat))
 
 	// rate limits: writes 20/min, API reads 300/min; static assets are exempt
-	return gzipMiddleware(securityHeaders(h.static(withRecoverer(rateLimit(
-		writeAware(mux), 300)))))
+	return h.metricsMiddleware(gzipMiddleware(securityHeaders(h.static(withRecoverer(rateLimit(
+		writeAware(mux), 300))))))
 }
 
 type gzipResponseWriter struct {
@@ -434,10 +446,19 @@ func (h *Handler) playerFromRequest(r *http.Request) (*store.Player, bool) {
 
 func (h *Handler) withAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := h.playerFromRequest(r); !ok {
+		p, ok := h.playerFromRequest(r)
+		if !ok {
 			writeError(w, http.StatusUnauthorized, "unauthorized", "会话已过期，请重新进入")
 			return
 		}
+		if info, err := h.store.GetPlayerStatusInfo(r.Context(), p.ID); err == nil {
+			now := time.Now().Unix()
+			if info.BannedUntil == -1 || info.BannedUntil > now {
+				writeError(w, http.StatusForbidden, "account_banned", "账号已被封禁")
+				return
+			}
+		}
+		h.store.TouchPlayerActive(r.Context(), p.ID)
 		next(w, r)
 	}
 }

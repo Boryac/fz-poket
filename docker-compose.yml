@@ -31,6 +31,8 @@ services:
         condition: service_healthy
     environment:
       FZ_ADDR: 0.0.0.0:8080
+      FZ_INTERNAL_ADDR: 0.0.0.0:8081
+      FZ_INTERNAL_SECRET: ${FZ_INTERNAL_SECRET:-fz-internal-dev-secret}
       FZ_DB: /srv/data/fz.db
       FZ_WEB: /srv/web/dist
       FZ_ENGINE: http://engine:8090
@@ -39,9 +41,39 @@ services:
       CZ_WEB: /srv/caizong/dist
     volumes:
       - fz-data:/srv/data
-    expose: ["8080"]
+    expose: ["8080", "8081"]
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  admin-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: admin-runtime
+    image: fzpoket-admin:latest
+    depends_on:
+      edge:
+        condition: service_healthy
+    environment:
+      ADMIN_ADDR: 0.0.0.0:8095
+      ADMIN_DB: /srv/data/admin.db
+      ADMIN_WEB: /srv/admin-web/dist
+      ADMIN_EDGE_INTERNAL_URL: http://edge:8081
+      FZ_INTERNAL_SECRET: ${FZ_INTERNAL_SECRET:-fz-internal-dev-secret}
+      ADMIN_IP_ALLOWLIST: ${ADMIN_IP_ALLOWLIST:-}
+      ADMIN_MASTER_KEY: ${ADMIN_MASTER_KEY:-}
+      ADMIN_BOOTSTRAP_USER: ${ADMIN_BOOTSTRAP_USER:-}
+      ADMIN_BOOTSTRAP_PASS: ${ADMIN_BOOTSTRAP_PASS:-}
+    volumes:
+      - admin-data:/srv/data
+    expose: ["8095"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8095/healthz >/dev/null || exit 1"]
       interval: 30s
       timeout: 3s
       retries: 3
@@ -57,6 +89,7 @@ services:
     environment:
       FZ_SITE: ${FZ_SITE:-:80}
       ACME_EMAIL: ${ACME_EMAIL:-}
+      ADMIN_MOUNT_PATH: ${ADMIN_MOUNT_PATH:-/sys-ops-portal}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -64,10 +97,14 @@ services:
     depends_on:
       edge:
         condition: service_healthy
+      admin-server:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   fz-data:
     name: fz-data
+  admin-data:
+    name: admin-data
   caddy-data:
   caddy-config:

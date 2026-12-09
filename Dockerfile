@@ -22,6 +22,17 @@ RUN npm ci --workspace caizong --ignore-scripts
 COPY caizong/ caizong/
 RUN npm run build --workspace caizong
 
+# ---- admin-web build ----
+FROM node:24-alpine AS admin-web
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY web/package.json web/package.json
+COPY caizong/package.json caizong/package.json
+COPY admin-web/package.json admin-web/package.json
+RUN npm ci --workspace admin-web --ignore-scripts
+COPY admin-web/ admin-web/
+RUN npm run build --workspace admin-web
+
 # ---- engine build ----
 FROM rust:1.99-alpine AS engine
 WORKDIR /app
@@ -45,6 +56,27 @@ FROM golang:1.27-alpine AS edge
 WORKDIR /app
 COPY edge/ edge/
 RUN go mod download && CGO_ENABLED=0 go build -o /out/fzd ./cmd/fzd
+
+# ---- admin-server build ----
+FROM golang:1.27-alpine AS admin-server-build
+WORKDIR /app
+COPY admin-server/ admin-server/
+RUN go mod download && CGO_ENABLED=0 go build -o /out/admin-server ./cmd/admin-server
+
+# ---- admin-server runtime ----
+FROM alpine:3.22 AS admin-runtime
+RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 app
+WORKDIR /srv
+COPY --from=admin-server-build /out/admin-server /srv/admin-server
+COPY --from=admin-web /app/admin-web/dist /srv/admin-web/dist
+RUN mkdir -p /srv/data && chown -R app:app /srv
+USER app
+ENV ADMIN_ADDR=0.0.0.0:8095 \
+    ADMIN_DB=/srv/data/admin.db \
+    ADMIN_WEB=/srv/admin-web/dist
+EXPOSE 8095
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:8095/healthz >/dev/null || exit 1
+ENTRYPOINT ["/srv/admin-server"]
 
 # ---- edge runtime ----
 FROM alpine:3.22 AS runtime

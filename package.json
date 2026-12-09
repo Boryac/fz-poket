@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "workspaces": [
     "web",
-    "caizong"
+    "caizong",
+    "admin-web"
   ],
   "scripts": {
     "dev": "npm --workspace web run dev",
@@ -14,6 +15,10 @@
     "dev:caizong": "npm --workspace caizong run dev",
     "build:caizong": "npm --workspace caizong run build",
     "test:caizong": "npm --workspace caizong run test",
+    "dev:admin": "npm --workspace admin-web run dev",
+    "build:admin": "npm --workspace admin-web run build",
+    "check:admin": "npm --workspace admin-web run check",
+    "serve:admin": "go -C admin-server run ./cmd/admin-server",
     "assets:postcard": "node scripts/prepare-postcard-assets.mjs",
     "assets:special": "node scripts/prepare-special-postcard-assets.mjs",
     "avatars": "node scripts/prepare-avatars.mjs",

@@ -8,8 +8,8 @@ pub mod stay;
 pub use divination::{DivinationOutcome, DivinationResult, DivinationWeights, roll_divination};
 pub use economy::{DAILY_DECOMPOSE_LIMIT, EXCHANGE_COST, ExchangeError, can_exchange, dust_reward};
 pub use gacha::{
-    DrawOutcome, GachaError, PityState, draw_pack, draw_pack_with_luck, draw_pack_with_pity,
-    highest_rarity,
+    DrawOutcome, GachaError, PityState, draw_pack, draw_pack_with_custom_weights,
+    draw_pack_with_luck, draw_pack_with_pity, highest_rarity, validate_weights,
 };
 pub use geo::{
     HaversineError, LatLng, gcj02_to_wgs84, in_fence, meters_between, speed_kmh, wgs84_to_gcj02,
