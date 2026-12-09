@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import type { StoryFile, StoryProgress, StoryUnlockKey } from '@/types';
 import { completeStoryStep, fetchStory, putStoryProgress, skipStory } from '@/api/endpoints';
-import { currentTask, deriveUnlocks } from '@/data/story';
+import { currentTask, resolveUnlocks } from '@/data/story';
 import { useGameStore } from './useGameStore';
 
 interface StoryState {
@@ -111,7 +111,6 @@ export const useStoryStore = create<StoryState>((set, get) => ({
 
   unlocks: () => {
     const { file, progress } = get();
-    if (!file) return progress?.unlocks ?? [];
-    return deriveUnlocks(file, progress);
+    return resolveUnlocks(file, progress);
   },
 }));

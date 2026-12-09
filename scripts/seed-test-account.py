@@ -155,6 +155,8 @@ def main() -> None:
     ap.add_argument('--fragments', type=int, default=50000)
     ap.add_argument('--copies', type=int, default=30, help='每张卡至少保留的副本数')
     ap.add_argument('--packs-per-type', type=int, default=100, help='S/A/B 每种至少保留的未开封卡包数')
+    ap.add_argument('--story-mode', choices=['skipped', 'fresh'], default='skipped',
+                    help='skipped=剧情跳过全解锁（默认）；fresh=剧情从头开始但六项全解锁（max_act_id 记为末幕 act5）')
     args = ap.parse_args()
 
     con = sqlite3.connect(args.db, timeout=30)
@@ -328,12 +330,22 @@ def main() -> None:
             (pid, version, raw, len(POSTCARDS), len(ACHIEVEMENTS), 300, 3, now_ms),
         )
 
-    # ── 5. 剧情：标记跳过，六项功能全解锁（测试不被新手教程拦住）──
-    con.execute(
-        'INSERT INTO story_state (player_id, act_id, beat, skipped, updated_at) VALUES (?, ?, 0, 1, ?) '
-        'ON CONFLICT(player_id) DO UPDATE SET act_id = excluded.act_id, beat = 0, skipped = 1, updated_at = excluded.updated_at',
-        (pid, '', now_s),
-    )
+    # ── 5. 剧情：skipped=跳过全解锁；fresh=从头开始玩但六项已解锁（播放位 act1，解锁位 max_act_id=act5）──
+    if args.story_mode == 'fresh':
+        con.execute(
+            'INSERT INTO story_state (player_id, act_id, max_act_id, beat, skipped, updated_at) VALUES (?, ?, ?, 0, 0, ?) '
+            'ON CONFLICT(player_id) DO UPDATE SET act_id = excluded.act_id, max_act_id = excluded.max_act_id, '
+            'beat = 0, skipped = 0, updated_at = excluded.updated_at',
+            (pid, 'act1', 'act5', now_s),
+        )
+        con.execute('DELETE FROM story_steps WHERE player_id = ?', (pid,))
+        con.execute('DELETE FROM story_grants WHERE player_id = ?', (pid,))
+    else:
+        con.execute(
+            'INSERT INTO story_state (player_id, act_id, beat, skipped, updated_at) VALUES (?, ?, 0, 1, ?) '
+            'ON CONFLICT(player_id) DO UPDATE SET act_id = excluded.act_id, beat = 0, skipped = 1, updated_at = excluded.updated_at',
+            (pid, '', now_s),
+        )
 
     con.commit()
     total_cards = con.execute('SELECT COUNT(*) FROM user_cards WHERE player_id = ?', (pid,)).fetchone()[0]
@@ -342,8 +354,12 @@ def main() -> None:
           f'dust={args.dust} fragments={args.fragments}')
     print(f'[caizong] postcards={len(POSTCARDS)} achievements={len(ACHIEVEMENTS)} '
           f'stamps={len(DISTRICTS)} titles={len(TITLES)} charms={len(CHARMS)} notes={len(NOTES)}')
-    skipped = con.execute('SELECT skipped FROM story_state WHERE player_id = ?', (pid,)).fetchone()[0]
-    print(f'[story] skipped={skipped}（六项解锁全开）；[account] {args.account}')
+    state = con.execute(
+        'SELECT skipped, act_id, max_act_id FROM story_state WHERE player_id = ?', (pid,)
+    ).fetchone()
+    print(f'[story] mode={args.story_mode} skipped={state[0]} act={state[1] or "(未开始)"} max={state[2]} '
+          f'steps={con.execute("SELECT COUNT(*) FROM story_steps WHERE player_id = ?", (pid,)).fetchone()[0]}'
+          f'；[account] {args.account}')
     con.close()
 
 

@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { useStoryStore } from '@/store/useStoryStore';
 import { useGameStore } from '@/store/useGameStore';
-import { deriveUnlocks } from '@/data/story';
+import { resolveUnlocks } from '@/data/story';
 import type { StoryUnlockKey } from '@/types';
 
 const ALL_UNLOCKS: StoryUnlockKey[] = ['open', 'collection', 'shop', 'exchange', 'battle', 'growth'];
@@ -13,6 +13,6 @@ export function useStoryUnlocks(): StoryUnlockKey[] {
   const mode = useGameStore((s) => s.mode);
   return useMemo(() => {
     if (mode === 'demo') return ALL_UNLOCKS;
-    return file ? deriveUnlocks(file, progress) : progress?.unlocks ?? [];
+    return resolveUnlocks(file, progress);
   }, [file, progress, mode]);
 }

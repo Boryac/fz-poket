@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStoryStore } from '@/store/useStoryStore';
 import { useGameStore } from '@/store/useGameStore';
-import { deriveUnlocks } from '@/data/story';
+import { resolveUnlocks } from '@/data/story';
 import { LOCKED_HINT, UNLOCK_ACT, UNLOCK_LABEL } from '@/data/storyCopy';
 import type { StoryUnlockKey } from '@/types';
 import { IconLock } from '@/components/ui/Icons';
@@ -16,7 +16,7 @@ export function StoryGate({ unlock, children }: { unlock: StoryUnlockKey; childr
 
   if (mode === 'demo') return <>{children}</>;
 
-  const unlocks = file ? deriveUnlocks(file, progress) : progress?.unlocks ?? [];
+  const unlocks = resolveUnlocks(file, progress);
   if (unlocks.includes(unlock)) return <>{children}</>;
 
   const actId = UNLOCK_ACT[unlock];

@@ -121,6 +121,18 @@ export function firstOpenStep(act: StoryAct, done: Set<string>): StoryStep | und
   return act.steps.find((step) => !step.optional && !done.has(step.id));
 }
 
+/**
+ * 解锁集合：服务端按 maxActId 累计的 unlocks 优先（支持「剧情未过但已解锁」的内部号），
+ * 本地按 actId 推导仅作兜底。
+ */
+export function resolveUnlocks(
+  file: StoryFile | null,
+  progress: StoryProgress | null | undefined,
+): StoryUnlockKey[] {
+  if (progress?.unlocks && progress.unlocks.length > 0) return progress.unlocks;
+  return file ? deriveUnlocks(file, progress) : [];
+}
+
 /** 剧情背景素材目录（素材随 web/public 静态分发）。 */
 const STORY_BG_BASE = '/assets/story/bg';
 

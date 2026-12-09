@@ -1,6 +1,6 @@
 // 故事模式纯逻辑单测：解锁推导、任务选取、句号推进、路由与发光锚点映射。
 import { describe, expect, it } from 'vitest';
-import type { StoryFile } from '@/types';
+import type { StoryFile, StoryUnlockKey } from '@/types';
 import {
   actRequiredDone,
   completedSet,
@@ -12,6 +12,7 @@ import {
   nextBeatIndex,
   optionalSteps,
   requiredSteps,
+  resolveUnlocks,
   storyRoute,
 } from '@/data/story';
 
@@ -165,5 +166,16 @@ describe('奖励文案', () => {
   it('空列表与未知条目回落到通用文案', () => {
     expect(describeGranted([])).toBe('剧情奖励已到账');
     expect(describeGranted(['unknown'])).toBe('剧情奖励已到账');
+  });
+});
+
+describe('解锁解析', () => {
+  it('服务端 unlocks 优先于本地 actId 推导（内部号：剧情在 act1 但已全解锁）', () => {
+    const all: StoryUnlockKey[] = ['open', 'collection', 'shop', 'exchange', 'battle', 'growth'];
+    const progress = { actId: 'act1', beat: 0, skipped: false, steps: [], unlocks: all };
+    expect(resolveUnlocks(file, progress)).toEqual(all);
+    // 无服务端解锁时回落到本地推导（act1 仅两解锁）
+    expect(resolveUnlocks(file, { ...progress, unlocks: [] })).toEqual(['open', 'collection']);
+    expect(resolveUnlocks(null, { ...progress, unlocks: [] })).toEqual([]);
   });
 });
