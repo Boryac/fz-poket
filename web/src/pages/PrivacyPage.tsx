@@ -170,24 +170,7 @@ export default function PrivacyPage() {
             ))}
           </div>
 
-          {!accepted ? (
-            <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row">
-              <button
-                type="button"
-                onClick={handleDecline}
-                className="flex-1 rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm font-medium text-[var(--ink-soft)] hover:bg-[var(--surface-50)]"
-              >
-                拒绝
-              </button>
-              <button
-                type="button"
-                onClick={handleAccept}
-                className="flex-1 rounded-xl bg-[var(--ink)] px-4 py-3 text-sm font-medium text-white hover:opacity-90"
-              >
-                同意并进入游戏
-              </button>
-            </div>
-          ) : (
+          {accepted && (
             <div className="border-t border-[var(--border)] pt-4">
               {!confirmRevoke ? (
                 <button
@@ -227,6 +210,30 @@ export default function PrivacyPage() {
           )}
         </div>
       </div>
+
+      {/* 未同意时按钮吸附底部：长文本任何视口下都可见，无需滚动寻找。 */}
+      {!accepted && (
+        <div className="sticky bottom-0 -mx-4 border-t border-[var(--border)] bg-[var(--paper)] px-4 pt-4 pb-6">
+          <div className="mx-auto max-w-2xl">
+            <div className="flex flex-col-reverse gap-2.5">
+              <button
+                type="button"
+                onClick={handleDecline}
+                className="flex-1 rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm font-medium text-[var(--ink-soft)] hover:bg-[var(--surface-50)]"
+              >
+                拒绝
+              </button>
+              <button
+                type="button"
+                onClick={handleAccept}
+                className="flex-1 rounded-xl bg-[var(--ink)] px-4 py-3 text-sm font-medium text-white hover:opacity-90"
+              >
+                同意并进入游戏
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
