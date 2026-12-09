@@ -425,7 +425,7 @@ export default function MapPage() {
       {shopOpen && (
         <Link
           to="/play/shop"
-          className="flex h-12 flex-1 items-center justify-center rounded-full border text-[15px] font-bold transition-colors hover:bg-[var(--surface-50)]"
+          className="flex h-12 flex-1 items-center justify-center rounded-full border bg-[var(--surface-100)] text-[15px] font-bold transition-colors hover:bg-[var(--surface-50)]"
           style={{ borderColor: 'var(--ink-900)', color: 'var(--ink-900)' }}
         >
           商店

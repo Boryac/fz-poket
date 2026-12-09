@@ -75,18 +75,18 @@ export default function PrivacyPage() {
 
   if (!accepted && declinedLocked) {
     return (
-      <div className="flex h-full items-center justify-center overflow-y-auto bg-[var(--paper)] px-4 py-8">
-        <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm space-y-5 text-center">
+      <div className="flex h-full items-center justify-center overflow-y-auto bg-[var(--surface-50)] px-4 py-8">
+        <div className="w-full max-w-md rounded-2xl border border-[var(--line-200)] bg-white p-6 shadow-sm space-y-5 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-700 text-xl font-bold">
             !
           </div>
           <div className="space-y-2">
-            <h1 className="text-lg font-semibold text-[var(--ink)]">未同意隐私政策</h1>
-            <p className="text-sm leading-relaxed text-[var(--ink-soft)]">
+            <h1 className="text-lg font-semibold text-[var(--ink-900)]">未同意隐私政策</h1>
+            <p className="text-sm leading-relaxed text-[var(--ink-500)]">
               为保障您的账号与数据权益，必须先阅读并同意《福州Pocket 隐私政策》（版本 {PRIVACY_VERSION}）方可进入游戏与抽卡功能。
             </p>
             {exitedNotice && (
-              <p className="rounded-lg bg-[var(--surface-50)] px-3 py-2 text-xs text-[var(--ink-soft)]">
+              <p className="rounded-lg bg-[var(--surface-50)] px-3 py-2 text-xs text-[var(--ink-500)]">
                 游戏已停止运行，您可直接关闭当前浏览器标签页或应用窗口。
               </p>
             )}
@@ -95,14 +95,14 @@ export default function PrivacyPage() {
             <button
               type="button"
               onClick={() => setDeclinedLocked(false)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--ink)] px-4 py-3 text-sm font-medium text-white hover:opacity-90"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--ink-900)] px-4 py-3 text-sm font-medium text-white hover:opacity-90"
             >
               查看隐私政策
             </button>
             <button
               type="button"
               onClick={handleExit}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm font-medium text-[var(--ink-soft)] hover:bg-[var(--surface-50)]"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--line-200)] bg-white px-4 py-3 text-sm font-medium text-[var(--ink-500)] hover:bg-[var(--surface-50)]"
             >
               退出
             </button>
@@ -113,33 +113,33 @@ export default function PrivacyPage() {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-[var(--paper)] px-4 py-6 pb-24">
+    <div className="flex h-full flex-col overflow-y-auto bg-[var(--surface-50)] px-4 py-6 pb-24">
       <div className="mx-auto max-w-2xl space-y-5">
         <div className="flex items-center justify-between">
           {accepted ? (
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-50)]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--line-200)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink-900)] hover:bg-[var(--surface-50)]"
             >
               ← 返回
             </button>
           ) : (
-            <span className="text-xs font-medium text-[var(--ink-soft)]">首次启动必读</span>
+            <span className="text-xs font-medium text-[var(--ink-500)]">首次启动必读</span>
           )}
-          <span className="rounded-full bg-[var(--surface-50)] px-3 py-1 text-xs font-mono text-[var(--ink-soft)]">
+          <span className="rounded-full bg-[var(--surface-50)] px-3 py-1 text-xs font-mono text-[var(--ink-500)]">
             版本 {PRIVACY_VERSION}
           </span>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm space-y-5">
+        <div className="rounded-2xl border border-[var(--line-200)] bg-white p-6 shadow-sm space-y-5">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 font-bold text-sm">
               ✓
             </div>
             <div>
-              <h1 className="text-xl font-semibold text-[var(--ink)]">福州Pocket 隐私政策</h1>
-              <p className="mt-1 text-xs text-[var(--ink-soft)]">
+              <h1 className="text-xl font-semibold text-[var(--ink-900)]">福州Pocket 隐私政策</h1>
+              <p className="mt-1 text-xs text-[var(--ink-500)]">
                 请仔细阅读以下条款；隐私政策更新后需重新确认同意。
               </p>
             </div>
@@ -156,12 +156,12 @@ export default function PrivacyPage() {
 
           <div className="space-y-4">
             {SECTIONS.map((sec) => (
-              <section key={sec.title} className="space-y-2 border-t border-[var(--border)] pt-4 first:border-t-0 first:pt-0">
-                <h2 className="text-sm font-semibold text-[var(--ink)]">{sec.title}</h2>
-                <ul className="space-y-1.5 text-sm leading-relaxed text-[var(--ink-soft)]">
+              <section key={sec.title} className="space-y-2 border-t border-[var(--line-200)] pt-4 first:border-t-0 first:pt-0">
+                <h2 className="text-sm font-semibold text-[var(--ink-900)]">{sec.title}</h2>
+                <ul className="space-y-1.5 text-sm leading-relaxed text-[var(--ink-500)]">
                   {sec.items.map((item) => (
                     <li key={item} className="flex gap-2">
-                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--ink-soft)]" />
+                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--ink-500)]" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -171,7 +171,7 @@ export default function PrivacyPage() {
           </div>
 
           {accepted && (
-            <div className="border-t border-[var(--border)] pt-4">
+            <div className="border-t border-[var(--line-200)] pt-4">
               {!confirmRevoke ? (
                 <button
                   type="button"
@@ -192,7 +192,7 @@ export default function PrivacyPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmRevoke(false)}
-                      className="flex-1 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-medium text-[var(--ink)]"
+                      className="flex-1 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-medium text-[var(--ink-900)]"
                     >
                       取消
                     </button>
@@ -213,20 +213,20 @@ export default function PrivacyPage() {
 
       {/* 未同意时按钮吸附底部：长文本任何视口下都可见，无需滚动寻找。 */}
       {!accepted && (
-        <div className="sticky bottom-0 -mx-4 border-t border-[var(--border)] bg-[var(--paper)] px-4 pt-4 pb-6">
+        <div className="sticky bottom-0 -mx-4 border-t border-[var(--line-200)] bg-[var(--surface-0)] px-4 pt-4 pb-6 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
           <div className="mx-auto max-w-2xl">
             <div className="flex flex-col-reverse gap-2.5">
               <button
                 type="button"
                 onClick={handleDecline}
-                className="flex-1 rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm font-medium text-[var(--ink-soft)] hover:bg-[var(--surface-50)]"
+                className="flex-1 rounded-xl border border-[var(--line-200)] bg-white px-4 py-3 text-sm font-medium text-[var(--ink-500)] hover:bg-[var(--surface-50)]"
               >
                 拒绝
               </button>
               <button
                 type="button"
                 onClick={handleAccept}
-                className="flex-1 rounded-xl bg-[var(--ink)] px-4 py-3 text-sm font-medium text-white hover:opacity-90"
+                className="flex-1 rounded-xl bg-[var(--ink-900)] px-4 py-3 text-sm font-medium text-white hover:opacity-90"
               >
                 同意并进入游戏
               </button>
