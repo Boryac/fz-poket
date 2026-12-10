@@ -401,6 +401,38 @@ paths:
                 matchId: { type: string }
       responses:
         '200': { description: 已结算 }
+  /battle/rematch:
+    post:
+      summary: 发起/接受/拒绝/确认再战（20s 邀请 + 10s 重选赌注）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                matchId: { type: string }
+                action: { type: string, enum: [invite, accept, decline, confirm] }
+                stake:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      cardDefId: { type: string }
+                      copies: { type: integer }
+      responses:
+        '200': { description: 已处理 }
+  /battle/result/ack:
+    post:
+      summary: 确认离开结算页（重连不再回推结算）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                matchId: { type: string }
+      responses:
+        '200': { description: 已确认 }
 components:
   schemas:
     OddsConfig:

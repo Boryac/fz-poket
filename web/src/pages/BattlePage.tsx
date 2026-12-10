@@ -122,6 +122,8 @@ export default function BattlePage() {
   const phase = useBattleStore((s) => s.phase);
   const room = useBattleStore((s) => s.room);
   const result = useBattleStore((s) => s.result);
+  const rematch = useBattleStore((s) => s.rematch);
+  const matchNotice = useBattleStore((s) => s.matchNotice);
   const error = useBattleStore((s) => s.error);
   const connected = useBattleStore((s) => s.connected);
   const serverOffset = useBattleStore((s) => s.serverOffset);
@@ -131,6 +133,7 @@ export default function BattlePage() {
   const disconnect = useBattleStore((s) => s.disconnect);
   const cancelQueue = useBattleStore((s) => s.cancelQueue);
   const forfeitAndReturn = useBattleStore((s) => s.forfeitAndReturn);
+  const sendRematch = useBattleStore((s) => s.sendRematch);
   const resetToPrep = useBattleStore((s) => s.resetToPrep);
 
   useEffect(() => {
@@ -251,6 +254,11 @@ export default function BattlePage() {
             <motion.div key="result" className="battle-phase-wrap" variants={phaseAnim} initial="initial" animate="animate" exit="exit">
               <ResultScreen
                 result={result}
+                rematch={rematch}
+                config={config}
+                counts={counts}
+                serverNow={serverNow}
+                onRematch={(act, stake) => void sendRematch(act, stake)}
                 onAgain={resetToPrep}
                 onHome={() => {
                   resetToPrep();
@@ -261,6 +269,7 @@ export default function BattlePage() {
           )}
         </AnimatePresence>
 
+        {matchNotice && <div className="battle-toast">{matchNotice}</div>}
         {error && <div className="battle-toast">{error}</div>}
       </div>
 
@@ -1139,6 +1148,26 @@ function TimerRing({ remaining, total }: { remaining: number; total: number }) {
   );
 }
 
+export function rematchRemainingSec(deadline: number | undefined, serverNow: number): number {
+  if (!deadline) return 0;
+  return Math.max(0, Math.ceil((deadline - serverNow) / 1000));
+}
+
+export function rematchClosedText(reason?: string): string {
+  switch (reason) {
+    case 'declined':
+      return '对方拒绝了再战，即将返回准备页';
+    case 'timeout':
+      return '再战邀请已超时，即将返回准备页';
+    case 'left':
+      return '对方已离开结算页，即将返回准备页';
+    case 'invalid_stake':
+      return '赌注卡牌不足，即将返回准备页';
+    default:
+      return '再战已结束，即将返回准备页';
+  }
+}
+
 /** 结算页文案：按对局结果返回标记与说明（纯函数，便于单测）。 */
 export function resultCopy(outcome: BattleResultView['outcome']): { mark: string; sub: string; cls: string } {
   switch (outcome) {
@@ -1155,17 +1184,74 @@ export function resultCopy(outcome: BattleResultView['outcome']): { mark: string
   }
 }
 
-function ResultScreen({ result, onAgain, onHome }: { result: BattleResultView; onAgain: () => void; onHome: () => void }) {
+function ResultScreen({
+  result,
+  rematch,
+  config,
+  counts,
+  serverNow,
+  onRematch,
+  onAgain,
+  onHome,
+}: {
+  result: BattleResultView;
+  rematch: import('@/api/battle').BattleRematchView | null;
+  config: BattleConfig | null;
+  counts: Map<string, number>;
+  serverNow: number;
+  onRematch: (action: 'invite' | 'accept' | 'decline' | 'confirm', stake?: import('@/api/battle').BattleStakeCard[]) => void;
+  onAgain: () => void;
+  onHome: () => void;
+}) {
   const navigate = useNavigate();
   const reduced = usePrefersReducedMotion();
   const copy = resultCopy(result.outcome);
   const win = result.outcome === 'win';
   const lose = result.outcome === 'lose';
   const flipVars = cardFlipVariants(reduced);
+  const remainSec = rematchRemainingSec(rematch?.deadline, serverNow);
+
+  // Rematch stake picker state
+  const [rmRarity, setRmRarity] = useState<BattleStakeRarity>('SR');
+  const [rmStake, setRmStake] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (rematch?.state !== 'stake') return;
+    const pre = rematch.prefillStake ?? [];
+    if (pre.length === 0) return;
+    const firstDef = getCard(pre[0].cardDefId);
+    const rar = (firstDef?.rarity as BattleStakeRarity) || 'SR';
+    setRmRarity(rar);
+    const next: Record<string, number> = {};
+    let valid = true;
+    for (const item of pre) {
+      if ((counts.get(item.cardDefId) ?? 0) < item.copies) {
+        valid = false;
+        break;
+      }
+      next[item.cardDefId] = item.copies;
+    }
+    setRmStake(valid ? next : {});
+  }, [rematch?.state, rematch?.matchId, rematch?.prefillStake, counts]);
+
+  useEffect(() => {
+    if (rematch?.state !== 'closed') return;
+    const t = window.setTimeout(() => {
+      onAgain();
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [rematch?.state, onAgain]);
 
   useEffect(() => {
     if (win) battleHaptic.victory();
   }, [win]);
+
+  const rmRequired = stakeRequired(config, rmRarity);
+  const rmUsed = Object.values(rmStake).reduce((s, v) => s + v, 0);
+  const rmCandidates = useMemo(
+    () => CARDS.filter((c) => c.rarity === rmRarity && (counts.get(c.id) ?? 0) > 0),
+    [rmRarity, counts],
+  );
 
   return (
     <main className="battle-result">
@@ -1189,8 +1275,103 @@ function ResultScreen({ result, onAgain, onHome }: { result: BattleResultView; o
             <span key={round.round}>第 {round.round} 轮 {round.scores[0]} : {round.scores[1]}</span>
           ))}
         </div>
+
+        {rematch && result.outcome !== 'cancelled' && result.outcome !== 'abandoned' && (
+          <div className="battle-rematch-box">
+            {rematch.state === 'open' && (
+              <div className="battle-rematch-row">
+                <button type="button" className="battle-primary-btn" onClick={() => onRematch('invite')}>
+                  再战 ({remainSec}s)
+                </button>
+              </div>
+            )}
+            {rematch.state === 'invitedByMe' && (
+              <div className="battle-rematch-row">
+                <span className="battle-rematch-hint">已邀请对手再战，等待回应… ({remainSec}s)</span>
+                <button type="button" className="battle-text-btn" onClick={() => onRematch('decline')}>
+                  取消
+                </button>
+              </div>
+            )}
+            {rematch.state === 'invitedByOpponent' && (
+              <div className="battle-rematch-row">
+                <span className="battle-rematch-hint">对手「{rematch.opponent.name}」邀请再战 ({remainSec}s)</span>
+                <button type="button" className="battle-primary-btn" onClick={() => onRematch('accept')}>
+                  接受
+                </button>
+                <button type="button" className="battle-text-btn" onClick={() => onRematch('decline')}>
+                  拒绝
+                </button>
+              </div>
+            )}
+            {rematch.state === 'stake' && (
+              <div className="battle-rematch-stake">
+                <div className="battle-rematch-stake-head">
+                  <span>请重选再战赌注 ({remainSec}s)</span>
+                  <div className="battle-rematch-rarities">
+                    {(['N', 'R', 'SR', 'SSR'] as BattleStakeRarity[]).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        className={`battle-rarity-pill ${rmRarity === r ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setRmRarity(r);
+                          setRmStake({});
+                        }}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="battle-rematch-cards">
+                  {rmCandidates.map((c) => {
+                    const owned = counts.get(c.id) ?? 0;
+                    const chosen = rmStake[c.id] ?? 0;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`battle-rematch-card-chip ${chosen > 0 ? 'is-active' : ''}`}
+                        onClick={() => {
+                          if (chosen > 0) {
+                            const next = { ...rmStake };
+                            delete next[c.id];
+                            setRmStake(next);
+                          } else if (rmUsed < rmRequired) {
+                            setRmStake({ ...rmStake, [c.id]: Math.min(owned, rmRequired - rmUsed) });
+                          }
+                        }}
+                      >
+                        {c.name} ×{chosen > 0 ? chosen : owned}
+                      </button>
+                    );
+                  })}
+                  {rmCandidates.length === 0 && <span className="battle-rematch-hint">该稀有度暂无可用卡牌</span>}
+                </div>
+                <button
+                  type="button"
+                  className="battle-primary-btn"
+                  disabled={rematch.confirmed || rmUsed !== rmRequired}
+                  onClick={() =>
+                    onRematch(
+                      'confirm',
+                      Object.entries(rmStake).map(([cardDefId, copies]) => ({ cardDefId, copies })),
+                    )
+                  }
+                >
+                  {rematch.confirmed ? '已确认，等待对手…' : `确认赌注 (${rmUsed}/${rmRequired})`}
+                </button>
+              </div>
+            )}
+            {rematch.state === 'closed' && (
+              <div className="battle-rematch-hint">{rematchClosedText(rematch.closedReason)}</div>
+            )}
+          </div>
+        )}
+
         <div className="battle-result-actions">
-          <button type="button" className="battle-primary-btn" onClick={onAgain}>再来一局</button>
+          <button type="button" className="battle-primary-btn" onClick={onAgain}>返回准备页</button>
           <button type="button" className="battle-text-btn" onClick={onHome}>返回主页</button>
           <button type="button" className="battle-text-btn" onClick={() => navigate('/play/collection')}>回图鉴</button>
         </div>

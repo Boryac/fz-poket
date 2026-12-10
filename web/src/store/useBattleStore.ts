@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import {
+  ackBattleResult,
   cancelBattleQueue,
   fetchBattleConfig,
   fetchBattleLoadout,
   forfeitBattle,
   joinBattleQueue,
   openBattleEventSource,
+  rematchBattle,
   rerollBattleAugment,
   saveBattleLoadout,
   selectBattleAugment,
@@ -14,6 +16,7 @@ import {
   type BattleConfig,
   type BattleEventEnvelope,
   type BattleQueueView,
+  type BattleRematchView,
   type BattleResultView,
   type BattleRoomSnapshot,
   type BattleSnapshotEvent,
@@ -35,6 +38,8 @@ interface BattleState {
   queue: BattleQueueView | null;
   room: BattleRoomSnapshot | null;
   result: BattleResultView | null;
+  rematch: BattleRematchView | null;
+  matchNotice: string | null;
   error: string | null;
   connected: boolean;
   serverOffset: number;
@@ -62,6 +67,7 @@ interface BattleState {
   answer: (option: number) => Promise<void>;
   forfeit: () => Promise<void>;
   forfeitAndReturn: () => Promise<void>;
+  sendRematch: (action: 'invite' | 'accept' | 'decline' | 'confirm', stake?: BattleStakeCard[]) => Promise<void>;
   resetToPrep: () => void;
   syncServerNow: (serverNow: number) => void;
 }
@@ -77,6 +83,8 @@ const initial = {
   queue: null as BattleQueueView | null,
   room: null as BattleRoomSnapshot | null,
   result: null as BattleResultView | null,
+  rematch: null as BattleRematchView | null,
+  matchNotice: null as string | null,
   error: null as string | null,
   connected: false,
   serverOffset: 0,
@@ -138,11 +146,12 @@ export const useBattleStore = create<BattleState>((set, get) => ({
             queue: null,
             phase: snapshot.result ? 'result' : phaseFromRoom(snapshot.room),
             result: snapshot.result ?? null,
+            rematch: snapshot.rematch ?? null,
           });
         } else if (snapshot.kind === 'queue' && snapshot.queue) {
-          set({ phase: 'queue', queue: snapshot.queue, room: null });
+          set({ phase: 'queue', queue: snapshot.queue, room: null, rematch: null });
         } else {
-          set({ phase: 'prep', queue: null, room: null, result: null });
+          set({ phase: 'prep', queue: null, room: null, result: null, rematch: null });
         }
         return;
       }
@@ -156,10 +165,23 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         return;
       }
       if (parsed.type === 'matched') {
-        const data = parsed.data as { room?: BattleRoomSnapshot };
+        const data = parsed.data as { room?: BattleRoomSnapshot; isBot?: boolean; opponentStakeRarity?: string };
         if (data.room) {
           current.syncServerNow(data.room.serverNow);
-          set({ phase: 'matched', room: data.room, queue: null, result: null, selectedOption: null });
+          const matchNotice = data.isBot
+            ? '暂未匹配到真人，已为你安排 AI 陪练'
+            : data.opponentStakeRarity
+              ? `匹配成功 · 对手押注档位：${data.opponentStakeRarity}`
+              : null;
+          set({
+            phase: 'matched',
+            room: data.room,
+            queue: null,
+            result: null,
+            rematch: null,
+            matchNotice,
+            selectedOption: null,
+          });
         }
         return;
       }
@@ -179,12 +201,20 @@ export const useBattleStore = create<BattleState>((set, get) => ({
       if (parsed.type === 'matchEnd') {
         // 玩家确认认输后主动离开：忽略服务端回推的终态，保持 prep。
         if (get().leaveAfterForfeit) return;
-        set({ result: parsed.data as BattleResultView, phase: 'result', selectedOption: null });
+        set({ result: parsed.data as BattleResultView, phase: 'result', selectedOption: null, matchNotice: null });
         // 对局结束：通知剧情系统（服务端核验 battle_finished）。
         const data = parsed.data as BattleResultView;
         if (data && Object.keys(data).length > 0) {
           void useStoryStore.getState().completeCurrentStep();
         }
+        return;
+      }
+      if (parsed.type === 'rematch') {
+        const data = parsed.data as BattleRematchView;
+        if (data?.serverNow) {
+          current.syncServerNow(data.serverNow);
+        }
+        set({ rematch: data });
         return;
       }
       if (parsed.type === 'error') {
@@ -337,7 +367,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
   },
 
   forfeitAndReturn: async () => {
-    const { room } = get();
+    const { room, result } = get();
     // 先置标志：无论认输请求是否成功，都忽略随后 SSE 回推的终态，直接回到准备页。
     set({ leaveAfterForfeit: true });
     if (room) {
@@ -347,11 +377,16 @@ export const useBattleStore = create<BattleState>((set, get) => ({
         // 认输请求失败也允许玩家离开对局。
       }
     }
+    if (result?.matchId) {
+      void ackBattleResult(result.matchId).catch(() => {});
+    }
     set({
       phase: 'prep',
       queue: null,
       room: null,
       result: null,
+      rematch: null,
+      matchNotice: null,
       error: null,
       selectedOption: null,
       stake: {},
@@ -359,18 +394,36 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     });
   },
 
-  resetToPrep: () =>
+  sendRematch: async (action, stake) => {
+    const matchId = get().result?.matchId ?? get().rematch?.matchId;
+    if (!matchId) return;
+    set({ error: null });
+    try {
+      await rematchBattle({ matchId, action, stake });
+    } catch (error) {
+      set({ error: errorMessage(error) });
+    }
+  },
+
+  resetToPrep: () => {
+    const matchId = get().result?.matchId;
+    if (matchId) {
+      void ackBattleResult(matchId).catch(() => {});
+    }
     set({
       phase: 'prep',
       queue: null,
       room: null,
       result: null,
+      rematch: null,
+      matchNotice: null,
       error: null,
       selectedOption: null,
       stake: {},
       stakeRarity: 'SR',
       leaveAfterForfeit: false,
-    }),
+    });
+  },
 
   syncServerNow: (serverNow) => {
     if (!Number.isFinite(serverNow)) return;

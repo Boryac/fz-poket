@@ -45,6 +45,7 @@ type queueEntry struct {
 	playerID       string
 	name           string
 	characterID    string
+	characterName  string
 	stake          battle.Stake
 	loadoutCardIDs []string
 	loadoutTags    [][]string
@@ -54,8 +55,11 @@ type queueEntry struct {
 type activeRoom struct {
 	room       *battle.Room
 	players    [2]string
+	entries    [2]*queueEntry
 	bot        *battle.BotController
 	settled    bool
+	acked      [2]bool
+	rematch    *rematchState
 	result     [2]battleResultView
 	finishedAt time.Time
 	// settleFails 记录结算落库的连续失败次数，达到上限后强制放弃对局。
@@ -93,8 +97,8 @@ type battleHub struct {
 	botTimeout time.Duration
 
 	clients    map[string]*battleClient
-	queue      map[string][]*queueEntry // bucketed by stake.Rarity
-	inFlight   map[string]bool          // players transitioning from queue pop to room creation
+	queue      []*queueEntry   // unified queue: any stake rarity can match any human
+	inFlight   map[string]bool // players transitioning from queue pop to room creation
 	rooms      map[string]*activeRoom
 	playerRoom map[string]string
 	// questionHistory 记录每个玩家历史用过的题（内存级）：跨局优先抽未用题。
@@ -109,7 +113,7 @@ func newBattleHub(s *store.Store, engine *engineclient.Client, bank *battle.Ques
 		rng:             rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), uint64(time.Now().UnixNano()>>1))),
 		botTimeout:      battleDefaultBotTimeout,
 		clients:         map[string]*battleClient{},
-		queue:           map[string][]*queueEntry{},
+		queue:           nil,
 		inFlight:        map[string]bool{},
 		rooms:           map[string]*activeRoom{},
 		playerRoom:      map[string]string{},
@@ -131,27 +135,26 @@ func (h *battleHub) tick(now time.Time) {
 	h.mu.Lock()
 	// 1. Check 30s queue timeout -> spawn AI opponent outside lock.
 	var timedOut []*queueEntry
-	for rarity, bucket := range h.queue {
-		kept := bucket[:0]
-		for _, entry := range bucket {
-			if now.Sub(entry.joinedAt) >= h.botTimeout && !h.inFlight[entry.playerID] {
-				h.inFlight[entry.playerID] = true
-				timedOut = append(timedOut, entry)
-			} else {
-				kept = append(kept, entry)
-			}
+	kept := h.queue[:0]
+	for _, entry := range h.queue {
+		if h.clients[entry.playerID] == nil {
+			continue // prune disconnected ghost entries
 		}
-		if len(kept) == 0 {
-			delete(h.queue, rarity)
+		if now.Sub(entry.joinedAt) >= h.botTimeout && !h.inFlight[entry.playerID] {
+			h.inFlight[entry.playerID] = true
+			timedOut = append(timedOut, entry)
 		} else {
-			h.queue[rarity] = kept
+			kept = append(kept, entry)
 		}
 	}
+	h.queue = kept
 
-	// 2. Drive active rooms, disconnects, bot answers, and GC.
+	// 2. Drive active rooms, disconnects, bot answers, rematch windows, and GC.
 	for _, ar := range h.rooms {
 		if ar.settled {
-			if !ar.finishedAt.IsZero() && now.Sub(ar.finishedAt) > 10*time.Minute {
+			h.tickRematchLocked(ar, now)
+			bothAcked := ar.acked[0] && (ar.acked[1] || battle.IsBotPlayerID(ar.players[1]))
+			if bothAcked || (!ar.finishedAt.IsZero() && now.Sub(ar.finishedAt) > 2*time.Minute) {
 				delete(h.rooms, ar.room.ID)
 				for _, id := range ar.players {
 					if h.playerRoom[id] == ar.room.ID {
@@ -276,11 +279,9 @@ func resolveStake(input []battleStakeInput, cfg *engineclient.BattleConfig) (bat
 }
 
 func (h *battleHub) findQueueEntryLocked(playerID string) *queueEntry {
-	for _, bucket := range h.queue {
-		for _, item := range bucket {
-			if item.playerID == playerID {
-				return item
-			}
+	for _, item := range h.queue {
+		if item.playerID == playerID {
+			return item
 		}
 	}
 	return nil
@@ -288,31 +289,19 @@ func (h *battleHub) findQueueEntryLocked(playerID string) *queueEntry {
 
 func (h *battleHub) removeQueueEntryLocked(playerID string) bool {
 	removed := false
-	for rarity, bucket := range h.queue {
-		next := bucket[:0]
-		for _, item := range bucket {
-			if item.playerID == playerID {
-				removed = true
-			} else {
-				next = append(next, item)
-			}
-		}
-		if len(next) == 0 {
-			delete(h.queue, rarity)
+	next := h.queue[:0]
+	for _, item := range h.queue {
+		if item.playerID == playerID {
+			removed = true
 		} else {
-			h.queue[rarity] = next
+			next = append(next, item)
 		}
 	}
+	h.queue = next
 	return removed
 }
 
-// JoinQueue validates the player's wager and either pairs with a waiting player
-// in the same stake-rarity bucket or joins the bucket queue.
-func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string, input []battleStakeInput, loadoutCardIDs []string, loadoutTags [][]string) error {
-	cfg, err := h.Config(ctx)
-	if err != nil {
-		return err
-	}
+func (h *battleHub) buildQueueEntry(ctx context.Context, cfg *engineclient.BattleConfig, playerID, characterID string, input []battleStakeInput, loadoutCardIDs []string, loadoutTags [][]string) (*queueEntry, error) {
 	characterID = strings.TrimSpace(characterID)
 	if characterID == "none" {
 		characterID = ""
@@ -321,14 +310,14 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 	if characterID != "" {
 		character := characterByID(cfg, characterID)
 		if character == nil {
-			return newBattleError(http.StatusBadRequest, "battle_invalid_character", "角色不存在")
+			return nil, newBattleError(http.StatusBadRequest, "battle_invalid_character", "角色不存在")
 		}
 		inv, err := h.store.GetInventory(ctx, playerID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if inv["partner-"+character.ID] <= 0 {
-			return newBattleError(http.StatusForbidden, "battle_character_locked", "需先在商店兑换该伙伴")
+			return nil, newBattleError(http.StatusForbidden, "battle_character_locked", "需先在商店兑换该伙伴")
 		}
 		characterID = character.ID
 		characterName = character.Name
@@ -337,20 +326,43 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 	}
 	stake, err := resolveStake(input, cfg)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	owned, err := h.store.AvailableStakeCards(ctx, playerID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, card := range stake.Cards {
 		if owned[card.CardDefID] < card.Copies {
-			return newBattleError(http.StatusConflict, "battle_not_enough_cards", "赌注卡牌数量不足")
+			return nil, newBattleError(http.StatusConflict, "battle_not_enough_cards", "赌注卡牌数量不足")
 		}
 	}
 	name := playerID
 	if account, err := h.store.AccountByPlayer(ctx, playerID); err == nil && account.Username != "" {
 		name = account.Username
+	}
+	return &queueEntry{
+		playerID:       playerID,
+		name:           name,
+		characterID:    characterID,
+		characterName:  characterName,
+		stake:          stake,
+		loadoutCardIDs: loadoutCardIDs,
+		loadoutTags:    loadoutTags,
+		joinedAt:       time.Now(),
+	}, nil
+}
+
+// JoinQueue validates the player's wager and either pairs with any connected
+// waiting human player (cross-rarity allowed) or joins the unified queue.
+func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string, input []battleStakeInput, loadoutCardIDs []string, loadoutTags [][]string) error {
+	cfg, err := h.Config(ctx)
+	if err != nil {
+		return err
+	}
+	entry, err := h.buildQueueEntry(ctx, cfg, playerID, characterID, input, loadoutCardIDs, loadoutTags)
+	if err != nil {
+		return err
 	}
 
 	h.mu.Lock()
@@ -368,6 +380,9 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 			h.mu.Unlock()
 			return newBattleError(http.StatusConflict, "battle_already_in_match", "你已在对局中")
 		}
+		if ar != nil {
+			h.ackResultLocked(ar, playerID, time.Now())
+		}
 		delete(h.playerRoom, playerID)
 	}
 	if h.findQueueEntryLocked(playerID) != nil {
@@ -375,29 +390,34 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 		return newBattleError(http.StatusConflict, "battle_already_in_queue", "你已在匹配队列中")
 	}
 
-	entry := &queueEntry{playerID: playerID, name: name, characterID: characterID, stake: stake, loadoutCardIDs: loadoutCardIDs, loadoutTags: loadoutTags, joinedAt: time.Now()}
-	bucket := h.queue[stake.Rarity]
-	var opponent *queueEntry
-	if len(bucket) > 0 {
-		// 同档位随机匹配
-		idx := h.rng.IntN(len(bucket))
-		opponent = bucket[idx]
-		bucket = append(bucket[:idx], bucket[idx+1:]...)
-		if len(bucket) == 0 {
-			delete(h.queue, stake.Rarity)
-		} else {
-			h.queue[stake.Rarity] = bucket
+	// Prune disconnected entries and pick a random connected opponent.
+	var candidates []*queueEntry
+	kept := h.queue[:0]
+	for _, q := range h.queue {
+		if h.clients[q.playerID] == nil {
+			continue
 		}
+		kept = append(kept, q)
+		if !h.inFlight[q.playerID] {
+			candidates = append(candidates, q)
+		}
+	}
+	h.queue = kept
+
+	var opponent *queueEntry
+	if len(candidates) > 0 {
+		opponent = candidates[h.rng.IntN(len(candidates))]
+		h.removeQueueEntryLocked(opponent.playerID)
 		h.inFlight[opponent.playerID] = true
 		h.inFlight[entry.playerID] = true
 	} else {
-		h.queue[stake.Rarity] = append(bucket, entry)
+		h.queue = append(h.queue, entry)
 		h.sendToLocked(playerID, "queue", map[string]any{
-			"inQueue":     true,
-			"since":       entry.joinedAt.UnixMilli(),
-			"characterId": characterID,
-			"characterName": characterName,
-			"stake":       stake,
+			"inQueue":       true,
+			"since":         entry.joinedAt.UnixMilli(),
+			"characterId":   entry.characterID,
+			"characterName": entry.characterName,
+			"stake":         entry.stake,
 		})
 		h.mu.Unlock()
 		_ = h.store.LogBattleQueueJoin(ctx, playerID)
@@ -411,10 +431,20 @@ func (h *battleHub) JoinQueue(ctx context.Context, playerID, characterID string,
 		delete(h.inFlight, opponent.playerID)
 		delete(h.inFlight, entry.playerID)
 		if h.clients[opponent.playerID] != nil {
-			h.queue[opponent.stake.Rarity] = append([]*queueEntry{opponent}, h.queue[opponent.stake.Rarity]...)
+			h.queue = append([]*queueEntry{opponent}, h.queue...)
 			h.sendToLocked(opponent.playerID, "error", map[string]any{"code": "battle_match_failed", "message": "匹配失败，已重新入队"})
 		}
-		h.sendToLocked(entry.playerID, "error", map[string]any{"code": "battle_match_failed", "message": err.Error()})
+		if h.clients[entry.playerID] != nil {
+			h.queue = append(h.queue, entry)
+			h.sendToLocked(entry.playerID, "queue", map[string]any{
+				"inQueue":       true,
+				"since":         entry.joinedAt.UnixMilli(),
+				"characterId":   entry.characterID,
+				"characterName": entry.characterName,
+				"stake":         entry.stake,
+			})
+			h.sendToLocked(entry.playerID, "error", map[string]any{"code": "battle_match_failed", "message": "匹配启动失败，已重新入队"})
+		}
 		h.mu.Unlock()
 		return nil
 	}
@@ -462,7 +492,7 @@ func (h *battleHub) startMatch(ctx context.Context, cfg *engineclient.BattleConf
 		_ = h.store.AbandonBattleMatch(ctx, matchID)
 		return err
 	}
-	ar := &activeRoom{room: room, players: [2]string{a.playerID, b.playerID}}
+	ar := &activeRoom{room: room, players: [2]string{a.playerID, b.playerID}, entries: [2]*queueEntry{a, b}}
 	h.mu.Lock()
 	delete(h.inFlight, a.playerID)
 	delete(h.inFlight, b.playerID)
@@ -476,8 +506,18 @@ func (h *battleHub) startMatch(ctx context.Context, cfg *engineclient.BattleConf
 	if h.clients[b.playerID] == nil {
 		ar.disconnectedAt[1] = now
 	}
-	h.sendToLocked(a.playerID, "matched", map[string]any{"matchId": matchID, "room": room.Snapshot(0, now), "opponent": opponentView(room, 0)})
-	h.sendToLocked(b.playerID, "matched", map[string]any{"matchId": matchID, "room": room.Snapshot(1, now), "opponent": opponentView(room, 1)})
+	h.sendToLocked(a.playerID, "matched", map[string]any{
+		"matchId":             matchID,
+		"room":                room.Snapshot(0, now),
+		"opponent":            opponentView(room, 0),
+		"opponentStakeRarity": b.stake.Rarity,
+	})
+	h.sendToLocked(b.playerID, "matched", map[string]any{
+		"matchId":             matchID,
+		"room":                room.Snapshot(1, now),
+		"opponent":            opponentView(room, 1),
+		"opponentStakeRarity": a.stake.Rarity,
+	})
 	h.mu.Unlock()
 	return nil
 }
@@ -545,6 +585,7 @@ func (h *battleHub) startBotMatch(ctx context.Context, human *queueEntry) {
 	ar := &activeRoom{
 		room:    room,
 		players: [2]string{human.playerID, botPlayer.ID},
+		entries: [2]*queueEntry{human, nil},
 		bot:     &battle.BotController{BotIndex: 1},
 	}
 	h.mu.Lock()
@@ -556,10 +597,11 @@ func (h *battleHub) startBotMatch(ctx context.Context, human *queueEntry) {
 		ar.disconnectedAt[0] = now
 	}
 	h.sendToLocked(human.playerID, "matched", map[string]any{
-		"matchId":  matchID,
-		"room":     room.Snapshot(0, now),
-		"opponent": opponentView(room, 0),
-		"isBot":    true,
+		"matchId":             matchID,
+		"room":                room.Snapshot(0, now),
+		"opponent":            opponentView(room, 0),
+		"isBot":               true,
+		"opponentStakeRarity": botPlayer.Stake.Rarity,
 	})
 	h.mu.Unlock()
 }
@@ -895,6 +937,9 @@ func (h *battleHub) settleRoomLocked(ar *activeRoom, now time.Time, status strin
 		Rewards:   []battleRewardView{},
 		LostStake: []battle.StakeCard{},
 	}
+	if status != "cancelled" && status != "abandoned" {
+		ar.rematch = newRematchState(ar, now, h.rng)
+	}
 	for i, playerID := range ar.players {
 		if battle.IsBotPlayerID(playerID) {
 			continue
@@ -915,6 +960,9 @@ func (h *battleHub) settleRoomLocked(ar *activeRoom, now time.Time, status strin
 		}
 		ar.result[i] = view
 		h.sendToLocked(playerID, "matchEnd", view)
+		if ar.rematch != nil {
+			h.sendToLocked(playerID, "rematch", h.rematchViewLocked(ar, i, now))
+		}
 	}
 }
 
@@ -1038,11 +1086,15 @@ func (h *battleHub) Attach(playerID string) (*battleClient, func()) {
 			// A player who drops while waiting should not stay in the queue.
 			h.removeQueueEntryLocked(playerID)
 			if matchID, ok := h.playerRoom[playerID]; ok {
-				if ar := h.rooms[matchID]; ar != nil && !ar.settled {
-					for i, id := range ar.players {
-						if id == playerID {
-							ar.disconnectedAt[i] = time.Now()
+				if ar := h.rooms[matchID]; ar != nil {
+					if !ar.settled {
+						for i, id := range ar.players {
+							if id == playerID {
+								ar.disconnectedAt[i] = time.Now()
+							}
 						}
+					} else {
+						h.handleRematchDisconnectLocked(ar, playerID, time.Now())
 					}
 				}
 			}
@@ -1064,11 +1116,19 @@ func (h *battleHub) SnapshotFor(playerID string) map[string]any {
 					index = i
 				}
 			}
-			out := map[string]any{"kind": "room", "room": ar.room.Snapshot(index, time.Now())}
 			if ar.settled {
+				if ar.acked[index] {
+					return map[string]any{"kind": "idle"}
+				}
+				now := time.Now()
+				out := map[string]any{"kind": "room", "room": ar.room.Snapshot(index, now)}
 				out["result"] = ar.result[index]
+				if ar.rematch != nil {
+					out["rematch"] = h.rematchViewLocked(ar, index, now)
+				}
+				return out
 			}
-			return out
+			return map[string]any{"kind": "room", "room": ar.room.Snapshot(index, time.Now())}
 		}
 	}
 	if item := h.findQueueEntryLocked(playerID); item != nil {
@@ -1279,7 +1339,9 @@ func (h *Handler) battleEvents(w http.ResponseWriter, r *http.Request) {
 	if snapErr != nil {
 		snapshotPayload = []byte(`{"type":"snapshot","data":{"kind":"idle"}}`)
 	}
-	_, _ = w.Write([]byte("data: " + string(snapshotPayload) + "\n\n"))
+	if _, err := w.Write([]byte("data: " + string(snapshotPayload) + "\n\n")); err != nil {
+		return
+	}
 	flusher.Flush()
 	heartbeat := time.NewTicker(15 * time.Second)
 	defer heartbeat.Stop()
@@ -1289,10 +1351,14 @@ func (h *Handler) battleEvents(w http.ResponseWriter, r *http.Request) {
 			if !open {
 				return
 			}
-			_, _ = w.Write([]byte("data: " + string(payload) + "\n\n"))
+			if _, err := w.Write([]byte("data: " + string(payload) + "\n\n")); err != nil {
+				return
+			}
 			flusher.Flush()
 		case <-heartbeat.C:
-			_, _ = w.Write([]byte(": ping\n\n"))
+			if _, err := w.Write([]byte(": ping\n\n")); err != nil {
+				return
+			}
 			flusher.Flush()
 		case <-r.Context().Done():
 			return

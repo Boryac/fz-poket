@@ -163,11 +163,23 @@ export interface BattleResultView {
   rewardBoosted?: boolean;
 }
 
+export interface BattleRematchView {
+  matchId: string;
+  state: 'open' | 'invitedByMe' | 'invitedByOpponent' | 'stake' | 'closed';
+  deadline: number;
+  serverNow: number;
+  opponent: { name: string; isBot?: boolean };
+  closedReason?: 'declined' | 'timeout' | 'left' | 'invalid_stake';
+  prefillStake?: BattleStakeCard[];
+  confirmed?: boolean;
+}
+
 export interface BattleSnapshotEvent {
   kind: 'idle' | 'queue' | 'room';
   queue?: BattleQueueView;
   room?: BattleRoomSnapshot;
   result?: BattleResultView;
+  rematch?: BattleRematchView;
 }
 
 export interface BattleEventEnvelope<T = unknown> {
@@ -254,6 +266,18 @@ export async function submitBattleAnswer(input: {
 
 export async function forfeitBattle(matchId: string): Promise<void> {
   await api.forfeitBattle({ matchId });
+}
+
+export async function rematchBattle(input: {
+  matchId: string;
+  action: 'invite' | 'accept' | 'decline' | 'confirm';
+  stake?: BattleStakeCard[];
+}): Promise<void> {
+  await request('/battle/rematch', { method: 'POST', body: input });
+}
+
+export async function ackBattleResult(matchId: string): Promise<void> {
+  await request('/battle/result/ack', { method: 'POST', body: { matchId } });
 }
 
 export function openBattleEventSource(): EventSource {

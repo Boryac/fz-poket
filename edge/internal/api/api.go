@@ -127,6 +127,8 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/battle/queue", h.withCSRF(h.withAuth(h.battleQueueDelete)))
 	mux.HandleFunc("POST /api/v1/battle/answer", h.withCSRF(h.withAuth(h.battleAnswer)))
 	mux.HandleFunc("POST /api/v1/battle/forfeit", h.withCSRF(h.withAuth(h.battleForfeit)))
+	mux.HandleFunc("POST /api/v1/battle/rematch", h.withCSRF(h.withAuth(h.battleRematch)))
+	mux.HandleFunc("POST /api/v1/battle/result/ack", h.withCSRF(h.withAuth(h.battleResultAck)))
 	mux.HandleFunc("GET /api/v1/battle/loadout", h.withAuth(h.battleLoadoutGet))
 	mux.HandleFunc("PUT /api/v1/battle/loadout", h.withCSRF(h.withAuth(h.battleLoadoutPut)))
 	mux.HandleFunc("POST /api/v1/battle/augment/select", h.withCSRF(h.withAuth(h.battleAugmentSelect)))
