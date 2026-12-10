@@ -150,6 +150,14 @@ export default function BattlePage() {
   }, [result, reloadData]);
 
   useEffect(() => {
+    if (!matchNotice) return;
+    const t = window.setTimeout(() => {
+      useBattleStore.setState({ matchNotice: null });
+    }, 3500);
+    return () => window.clearTimeout(t);
+  }, [matchNotice]);
+
+  useEffect(() => {
     if (phase !== 'matched' && phase !== 'playing' && phase !== 'roundEnd') return;
     const guard = (event: BeforeUnloadEvent) => {
       event.preventDefault();
