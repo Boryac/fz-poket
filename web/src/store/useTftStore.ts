@@ -1,13 +1,54 @@
 import { create } from 'zustand';
+import type {
+  BattleEventEnvelope,
+  TftLobbyView,
+  TftSeat,
+  TftShopOffer,
+  TftUnit,
+} from '@/api/battle';
 import {
   cancelTftQueue,
   joinTftQueue,
   openTftEventSource,
   sendTftAction,
-  type BattleEventEnvelope,
-  type TftLobbyView,
 } from '@/api/battle';
 import { useGameStore } from './useGameStore';
+
+function normalizeSeat(seat: TftSeat): TftSeat {
+  const normUnit = (u: TftUnit): TftUnit => ({
+    ...u,
+    tags: Array.isArray(u.tags) ? u.tags : [],
+  });
+  const normOffer = (o: TftShopOffer): TftShopOffer => ({
+    ...o,
+    tags: Array.isArray(o.tags) ? o.tags : [],
+  });
+  return {
+    ...seat,
+    board: Array.isArray(seat.board) ? seat.board.map(normUnit) : [],
+    bench: Array.isArray(seat.bench) ? seat.bench.map(normUnit) : [],
+    shop: Array.isArray(seat.shop) ? seat.shop.map(normOffer) : [],
+    activeSynergies: Array.isArray(seat.activeSynergies) ? seat.activeSynergies : [],
+    augments: Array.isArray(seat.augments) ? seat.augments : [],
+  };
+}
+
+export function normalizeTftLobby(lobby: TftLobbyView): TftLobbyView {
+  const seats = Array.isArray(lobby.seats) ? lobby.seats.map(normalizeSeat) : [];
+  const me = lobby.me ? normalizeSeat(lobby.me) : seats[lobby.youSeat];
+  const augment = lobby.augment
+    ? {
+        ...lobby.augment,
+        choices: Array.isArray(lobby.augment.choices) ? lobby.augment.choices : [],
+      }
+    : undefined;
+  return {
+    ...lobby,
+    seats,
+    me,
+    augment,
+  };
+}
 
 interface TftQueueState {
   inQueue: boolean;
@@ -58,10 +99,11 @@ export const useTftStore = create<TftState>((set, get) => ({
       if (parsed.type === 'snapshot') {
         const snap = parsed.data as { kind: string; lobby?: TftLobbyView; queue?: TftQueueState };
         if (snap.kind === 'lobby' && snap.lobby) {
+          const norm = normalizeTftLobby(snap.lobby);
           set({
-            lobby: snap.lobby,
+            lobby: norm,
             queue: null,
-            serverOffset: snap.lobby.serverNow - Date.now(),
+            serverOffset: norm.serverNow - Date.now(),
           });
         } else if (snap.kind === 'queue' && snap.queue) {
           set({ queue: snap.queue, lobby: null });
@@ -76,7 +118,7 @@ export const useTftStore = create<TftState>((set, get) => ({
         return;
       }
       if (parsed.type === 'lobby') {
-        const l = parsed.data as TftLobbyView;
+        const l = normalizeTftLobby(parsed.data as TftLobbyView);
         set({
           lobby: l,
           queue: null,

@@ -3,7 +3,7 @@ import { emitBattleVfx, subscribeBattleVfx, type BattleVfxEvent } from '@/compon
 import { battleSfx } from '@/components/battle/battleSfx';
 import { useGameStore } from '@/store/useGameStore';
 import * as battleApi from '@/api/battle';
-import { useTftStore } from '@/store/useTftStore';
+import { normalizeTftLobby, useTftStore } from '@/store/useTftStore';
 
 vi.mock('@/api/battle', async () => {
   const actual = await vi.importActual<typeof import('@/api/battle')>('@/api/battle');
@@ -74,5 +74,72 @@ describe('Battle VFX & Surrender', () => {
       matchId: 'tft-unit-1',
       action: 'surrender',
     });
+  });
+
+  it('normalizes null Go slices in TFT lobby snapshots to empty arrays', () => {
+    const raw = {
+      matchId: 'tft-null-test',
+      mode: 'free',
+      stage: 1,
+      phase: 'augment',
+      deadline: 1000,
+      serverNow: 900,
+      youSeat: 0,
+      finished: false,
+      seats: [
+        {
+          index: 0,
+          playerId: 'p1',
+          name: '玩家',
+          isBot: false,
+          hp: 100,
+          gold: 10,
+          level: 3,
+          xp: 0,
+          xpNext: 4,
+          streak: 0,
+          board: null,
+          bench: null,
+          shop: null,
+          activeSynergies: null,
+          augments: null,
+          ready: false,
+          eliminated: false,
+          rank: 0,
+          rewardDust: 0,
+          rewardScore: 0,
+        },
+      ],
+      me: {
+        index: 0,
+        playerId: 'p1',
+        name: '玩家',
+        isBot: false,
+        hp: 100,
+        gold: 10,
+        level: 3,
+        xp: 0,
+        xpNext: 4,
+        streak: 0,
+        board: null,
+        bench: null,
+        shop: null,
+        activeSynergies: null,
+        augments: null,
+        ready: false,
+        eliminated: false,
+        rank: 0,
+        rewardDust: 0,
+        rewardScore: 0,
+      },
+    } as unknown as battleApi.TftLobbyView;
+
+    const norm = normalizeTftLobby(raw);
+    expect(norm.me?.board).toEqual([]);
+    expect(norm.me?.bench).toEqual([]);
+    expect(norm.me?.shop).toEqual([]);
+    expect(norm.me?.activeSynergies).toEqual([]);
+    expect(norm.me?.augments).toEqual([]);
+    expect(norm.seats[0].bench).toEqual([]);
   });
 });

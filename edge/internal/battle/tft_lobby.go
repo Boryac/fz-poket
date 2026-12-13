@@ -169,15 +169,20 @@ func NewTftLobby(id, mode string, humans []struct{ ID, Name string }, catalog []
 			botIdx++
 		}
 		seat := &TftSeat{
-			Index:     i,
-			PlayerID:  pid,
-			Name:      name,
-			IsBot:     isBot,
-			HP:        TftStartHP,
-			Gold:      TftStartGold,
-			Level:     TftStartLevel,
-			XPNext:    tftXPTable[TftStartLevel],
-			BonusTags: map[string]int{},
+			Index:           i,
+			PlayerID:        pid,
+			Name:            name,
+			IsBot:           isBot,
+			HP:              TftStartHP,
+			Gold:            TftStartGold,
+			Level:           TftStartLevel,
+			XPNext:          tftXPTable[TftStartLevel],
+			Board:           []*TftUnit{},
+			Bench:           []*TftUnit{},
+			Shop:            []*TftShopOffer{},
+			ActiveSynergies: []ActiveSynergy{},
+			Augments:        []AugmentDef{},
+			BonusTags:       map[string]int{},
 		}
 		l.rollShopForSeat(seat)
 		// Deal 1 starter 1-cost unit onto board so every player begins with an active board
@@ -252,7 +257,11 @@ func (l *TftLobby) recomputeSeatSynergy(seat *TftSeat) {
 		}
 	}
 	seat.Synergy = EvaluateSynergies(tagRows, seat.BonusTags)
-	seat.ActiveSynergies = seat.Synergy.Active
+	if seat.Synergy.Active == nil {
+		seat.ActiveSynergies = []ActiveSynergy{}
+	} else {
+		seat.ActiveSynergies = seat.Synergy.Active
+	}
 }
 
 func (l *TftLobby) startAugmentOrPrep(now time.Time) {
@@ -1085,6 +1094,26 @@ func (l *TftLobby) assignSeatRewards(seat *TftSeat) {
 }
 
 func (l *TftLobby) Snapshot(youSeat int, now time.Time) map[string]any {
+	for _, st := range l.Seats {
+		if st == nil {
+			continue
+		}
+		if st.Board == nil {
+			st.Board = []*TftUnit{}
+		}
+		if st.Bench == nil {
+			st.Bench = []*TftUnit{}
+		}
+		if st.Shop == nil {
+			st.Shop = []*TftShopOffer{}
+		}
+		if st.ActiveSynergies == nil {
+			st.ActiveSynergies = []ActiveSynergy{}
+		}
+		if st.Augments == nil {
+			st.Augments = []AugmentDef{}
+		}
+	}
 	out := map[string]any{
 		"matchId":   l.ID,
 		"mode":      l.Mode,
