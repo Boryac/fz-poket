@@ -250,6 +250,9 @@ func (h *tftHub) broadcastLobbyLocked(l *battle.TftLobby, now time.Time) {
 		if s == nil || s.IsBot {
 			continue
 		}
+		if h.playerLobby[s.PlayerID] != l.ID {
+			continue
+		}
 		h.sendToLocked(s.PlayerID, "lobby", l.Snapshot(i, now))
 	}
 }

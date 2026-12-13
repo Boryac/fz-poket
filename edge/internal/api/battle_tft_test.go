@@ -48,4 +48,12 @@ func TestTftHubSnapshotClearsFinishedOrEliminated(t *testing.T) {
 	if _, stillBound := hub.playerLobby["p1"]; stillBound {
 		t.Fatalf("expected p1 to be unbound from playerLobby")
 	}
+
+	// Ensure broadcastLobbyLocked does not push events to unbound players
+	ch := make(chan []byte, 4)
+	hub.clients["p1"] = &battleClient{playerID: "p1", ch: ch}
+	hub.broadcastLobbyLocked(lobby, now.Add(2*time.Second))
+	if len(ch) != 0 {
+		t.Fatalf("expected 0 broadcasts to unbound player p1, got %d", len(ch))
+	}
 }

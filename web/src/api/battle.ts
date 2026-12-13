@@ -264,6 +264,7 @@ export interface TftUnit {
   rarity: string;
   cost: number;
   star: number;
+  power?: number;
   tags: string[];
 }
 
@@ -291,6 +292,7 @@ export interface TftSeat {
   bench: TftUnit[];
   shop: TftShopOffer[];
   activeSynergies: ActiveSynergy[];
+  boardPower?: number;
   augments: AugmentDef[];
   ready: boolean;
   eliminated: boolean;

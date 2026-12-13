@@ -208,6 +208,23 @@ export function SynergyEmblem({
   );
 }
 
+export function computeUnitPower(rarity: string, star = 1): number {
+  const base =
+    rarity === 'UR' ? 60 : rarity === 'SSR' ? 40 : rarity === 'SR' ? 26 : rarity === 'R' ? 16 : 10;
+  if (star >= 3) return Math.floor((base * 32) / 10);
+  if (star === 2) return Math.floor((base * 18) / 10);
+  return base;
+}
+
+export function rarityPassiveLabel(rarity: string, star = 1): string | null {
+  if (star >= 3) return '三星·暴击重击';
+  if (star === 2) return '二星·初分+破局';
+  if (rarity === 'UR') return '免错·压制';
+  if (rarity === 'SSR') return '暴击·护盾';
+  if (rarity === 'SR') return '双技充能';
+  return null;
+}
+
 /** 复用抽卡真实卡面结构（CardFace + CardHoloLayers）的可交互对局卡 */
 export function TacticalCardTile({
   cardDefId,
@@ -215,6 +232,7 @@ export function TacticalCardTile({
   rarity,
   tags,
   star,
+  power,
   cost,
   bought,
   mergeHint,
@@ -228,6 +246,7 @@ export function TacticalCardTile({
   rarity: string;
   tags: string[];
   star?: number;
+  power?: number;
   cost?: number;
   bought?: boolean;
   mergeHint?: 'merge' | 'pair';
@@ -241,6 +260,8 @@ export function TacticalCardTile({
   const fx = RARITY_FX[safeRarity] ?? RARITY_FX.N;
   const displayName = def?.name ?? name;
   const artSrc = def ? cardThumbUrl(def) : undefined;
+  const displayPower = power ?? computeUnitPower(safeRarity, star ?? 1);
+  const passiveText = rarityPassiveLabel(safeRarity, star ?? 1);
 
   return (
     <div
@@ -304,6 +325,10 @@ export function TacticalCardTile({
               intensity={safeRarity === 'UR' ? 1 : 0.75}
             />
           )}
+          <span className="bv-power-badge" title={`战力 ${displayPower}`}>
+            ⚔ {displayPower}
+          </span>
+          {passiveText && <span className={`bv-passive-pill rarity-${safeRarity} star-${star ?? 1}`}>{passiveText}</span>}
         </div>
 
         {/* 底部纯图形羁绊小徽章（绝不显示英文 tag ID） */}

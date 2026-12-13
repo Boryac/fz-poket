@@ -159,3 +159,40 @@ func TestTftLobbySurrender(t *testing.T) {
 		t.Fatalf("expected seat 7 rank 1 with 180 bounty dust, got finished=%v phase=%s rank=%d dust=%d", lobby.Finished, lobby.Phase, lobby.Seats[7].Rank, lobby.Seats[7].RewardDust)
 	}
 }
+
+func TestTftStarAndRarityCombatPower(t *testing.T) {
+	if got := TftUnitPower("N", 1); got != 10 {
+		t.Fatalf("expected N 1-star power=10, got %d", got)
+	}
+	if got := TftUnitPower("UR", 3); got != 192 {
+		t.Fatalf("expected UR 3-star power=192, got %d", got)
+	}
+
+	bank := &QuestionBank{
+		all:        []Question{{ID: "q1", Category: "folk", Stem: "Q1", Options: []string{"A", "B", "C", "D"}, Answer: 0}},
+		byCategory: map[string][]Question{},
+	}
+	bank.byCategory["folk"] = bank.all
+	cat := []TftCardDef{
+		{ID: "c-ur", Name: "船政军舰", Rarity: "UR", Cost: 4, Tags: []string{"heroes", "minriver", "oracle"}},
+	}
+	lobby, err := NewTftLobby("tft-power", "free", []struct{ ID, Name string }{{ID: "p1", Name: "甲"}}, cat, bank, rand.New(rand.NewPCG(3, 4)), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	seat := lobby.Seats[0]
+	seat.Board = []*TftUnit{
+		{InstanceID: "u1", CardDefID: "c-ur", Name: "船政军舰", Rarity: "UR", Cost: 4, Star: 3, Power: TftUnitPower("UR", 3), Tags: []string{"heroes", "minriver", "oracle"}},
+	}
+	lobby.recomputeSeatSynergy(seat)
+	if seat.BoardPower != 192 {
+		t.Fatalf("expected seat BoardPower=192, got %d", seat.BoardPower)
+	}
+	cp := lobby.buildCombatPlayer(seat, false)
+	if cp.Score < 18 {
+		t.Fatalf("expected 3-star UR opening score >= 18, got %d", cp.Score)
+	}
+	if cp.WrongForgives < 1 || cp.NegativeShields < 1 || cp.Synergy.CritChance < 0.4 {
+		t.Fatalf("expected 3-star UR passives (forgives=%d shields=%d crit=%.2f)", cp.WrongForgives, cp.NegativeShields, cp.Synergy.CritChance)
+	}
+}

@@ -899,6 +899,17 @@ function BattleScreen({
     emitBanner({ title: `传送门 · ${room.portal.name}`, sub: room.portal.desc, tone: 'jade' });
   }, [room.matchId, room.portal]);
 
+  const turnNotifiedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!current || revealed || !isMyTurn) return;
+    const key = `${current.id}:${current.index}:${current.turnPlayerId}`;
+    if (turnNotifiedRef.current === key) return;
+    turnNotifiedRef.current = key;
+    emitBanner({ title: '轮到你作答！', sub: '请抓紧时间选择答案', tone: 'jade' });
+    battleSfx.turnStart();
+    battleHaptic.tap();
+  }, [current, revealed, isMyTurn]);
+
   const lastRevealedIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!current || !revealed) return;
@@ -987,10 +998,13 @@ function BattleScreen({
           animate={{ opacity: 1, x: 0 }}
           exit={reduced ? undefined : { opacity: 0, x: 14 }}
           transition={{ duration: 0.18 }}
-          className={`battle-glass-card battle-question-card ${isDouble ? 'fx-double' : ''} ${isRush ? 'fx-rush' : ''}`}
+          className={`battle-glass-card battle-question-card ${isMyTurn && !revealed ? 'my-turn' : !revealed ? 'opp-turn' : ''} ${isDouble ? 'fx-double' : ''} ${isRush ? 'fx-rush' : ''}`}
         >
           <div className="battle-question-meta">
             <div className="battle-question-meta-left">
+              <span className={`tft-turn-pill ${isMyTurn && !revealed ? 'mine' : revealed ? 'done' : 'opp'}`}>
+                {revealed ? (current.correct ? '✓ 回答正确' : '✕ 已揭晓') : isMyTurn ? '⚡ 你的回合' : '⏳ 对手回合'}
+              </span>
               <span className="battle-category">{current.categoryLabel}</span>
               {isDouble && <span className="battle-double-badge">×2 鸿运</span>}
             </div>
@@ -1266,7 +1280,10 @@ function PlayerBadge({
         )}
       </div>
       <div className="battle-player-meta">
-        <div className="battle-player-name">{side === 'me' ? '我方' : '对手'} · {player.name}</div>
+        <div className="battle-player-name">
+          {side === 'me' ? '我方' : '对手'} · {player.name}
+          {active && <span className={`battle-turn-tag ${side === 'op' ? 'opp' : ''}`}>作答中</span>}
+        </div>
         <div className="battle-player-role">
           {player.characterId ? `${player.characterName} · ${player.categoryLabel}` : (player.categoryLabel || '全题库')}
         </div>

@@ -58,6 +58,28 @@ func CostForRarity(rarity string) int {
 	}
 }
 
+func TftUnitPower(rarity string, star int) int {
+	base := 10
+	switch rarity {
+	case "R":
+		base = 16
+	case "SR":
+		base = 26
+	case "SSR":
+		base = 40
+	case "UR":
+		base = 60
+	}
+	switch star {
+	case 2:
+		return (base * 18) / 10
+	case 3:
+		return (base * 32) / 10
+	default:
+		return base
+	}
+}
+
 type TftUnit struct {
 	InstanceID string   `json:"instanceId"`
 	CardDefID  string   `json:"cardDefId"`
@@ -65,6 +87,7 @@ type TftUnit struct {
 	Rarity     string   `json:"rarity"`
 	Cost       int      `json:"cost"`
 	Star       int      `json:"star"` // 1, 2, 3
+	Power      int      `json:"power"`
 	Tags       []string `json:"tags"`
 }
 
@@ -91,9 +114,10 @@ type TftSeat struct {
 	Board            []*TftUnit      `json:"board"`
 	Bench            []*TftUnit      `json:"bench"`
 	Shop             []*TftShopOffer `json:"shop"`
-	Synergy          SynergyProfile  `json:"-"`
-	ActiveSynergies  []ActiveSynergy `json:"activeSynergies"`
-	Augments         []AugmentDef    `json:"augments"`
+	Synergy           SynergyProfile  `json:"-"`
+	ActiveSynergies   []ActiveSynergy `json:"activeSynergies"`
+	BoardPower        int             `json:"boardPower"`
+	Augments          []AugmentDef    `json:"augments"`
 	BonusTags        map[string]int  `json:"-"`
 	Ready            bool            `json:"ready"`
 	Eliminated       bool            `json:"eliminated"`
@@ -206,6 +230,7 @@ func (l *TftLobby) newUnit(def TftCardDef) *TftUnit {
 		Rarity:     def.Rarity,
 		Cost:       def.Cost,
 		Star:       1,
+		Power:      TftUnitPower(def.Rarity, 1),
 		Tags:       append([]string(nil), def.Tags...),
 	}
 }
@@ -247,7 +272,12 @@ func (l *TftLobby) rollShopForSeat(seat *TftSeat) {
 
 func (l *TftLobby) recomputeSeatSynergy(seat *TftSeat) {
 	var tagRows [][]string
+	totalPower := 0
 	for _, u := range seat.Board {
+		if u.Power <= 0 {
+			u.Power = TftUnitPower(u.Rarity, u.Star)
+		}
+		totalPower += u.Power
 		// 2★ contributes 1 extra tag count to its primary origin, 3★ contributes 2
 		tagRows = append(tagRows, u.Tags)
 		if u.Star >= 2 && len(u.Tags) > 0 {
@@ -256,6 +286,7 @@ func (l *TftLobby) recomputeSeatSynergy(seat *TftSeat) {
 			}
 		}
 	}
+	seat.BoardPower = totalPower
 	seat.Synergy = EvaluateSynergies(tagRows, seat.BonusTags)
 	if seat.Synergy.Active == nil {
 		seat.ActiveSynergies = []ActiveSynergy{}
@@ -421,6 +452,7 @@ func (l *TftLobby) tryAutoMerge(s *TftSeat, cardDefID string) {
 				Rarity:     template.Rarity,
 				Cost:       template.Cost,
 				Star:       star + 1,
+				Power:      TftUnitPower(template.Rarity, star+1),
 				Tags:       template.Tags,
 			}
 			if keptOnBoard || len(s.Board) < s.Level {
@@ -689,10 +721,55 @@ func (l *TftLobby) startCombat(now time.Time) {
 func (l *TftLobby) buildCombatPlayer(seat *TftSeat, isGhost bool) *Player {
 	var tags [][]string
 	starScoreBonus := 0
+	openingScore := 0
+	flatCorrectBonus := 0
+	critBonus := 0.0
+	bonusShields := 0
+	bonusForgives := 0
+	bonusBreak := 0
+	bonusSwap := 0
+	bonusWager := 0
+	bonusSabotage := 0
+	srCount := 0
+
 	for _, u := range seat.Board {
 		tags = append(tags, u.Tags)
-		if u.Star >= 2 {
-			starScoreBonus += (u.Star - 1) * 2
+		// Star-up impact: 2★ and 3★ provide clear numerical & tactical spikes
+		if u.Star == 2 {
+			starScoreBonus += 2
+			openingScore += 3
+			flatCorrectBonus += 1
+			if bonusBreak < 2 {
+				bonusBreak++
+			}
+		} else if u.Star >= 3 {
+			starScoreBonus += 4
+			openingScore += 8
+			flatCorrectBonus += 2
+			critBonus += 0.25
+			bonusShields++
+			bonusWager++
+			bonusSwap++
+		}
+		// High-rarity passives: SR / SSR / UR feel decisively stronger
+		switch u.Rarity {
+		case "SR":
+			openingScore += 2
+			if srCount < 2 {
+				bonusBreak++
+				bonusSwap++
+				srCount++
+			}
+		case "SSR":
+			openingScore += 5
+			critBonus += 0.15
+			bonusShields++
+		case "UR":
+			openingScore += 10
+			critBonus += 0.20
+			bonusForgives++
+			bonusWager++
+			bonusSabotage++
 		}
 	}
 	id := seat.PlayerID
@@ -710,15 +787,21 @@ func (l *TftLobby) buildCombatPlayer(seat *TftSeat, isGhost bool) *Player {
 		BonusTags:     seat.BonusTags,
 	}
 	p.Synergy = EvaluateSynergies(tags, seat.BonusTags)
+	p.Synergy.FoodFlatBonus += flatCorrectBonus
+	p.Synergy.CritChance += critBonus
+	if p.Synergy.CritChance > 0.75 {
+		p.Synergy.CritChance = 0.75
+	}
+	p.Score += openingScore
 	if p.Synergy.ArtisanStarBonus {
 		p.Score += starScoreBonus
 	}
-	p.NegativeShields = p.Synergy.NegativeShields
-	p.BreakCharges = p.Synergy.BreakCharges
-	p.SwapCharges = p.Synergy.SwapCharges
-	p.WagerCharges = 1 + p.Synergy.WagerCharges
-	p.SabotageCharges = 1 + p.Synergy.SabotageCharges
-	p.WrongForgives = p.Synergy.WrongForgives
+	p.NegativeShields = p.Synergy.NegativeShields + bonusShields
+	p.BreakCharges = p.Synergy.BreakCharges + bonusBreak
+	p.SwapCharges = p.Synergy.SwapCharges + bonusSwap
+	p.WagerCharges = 1 + p.Synergy.WagerCharges + bonusWager
+	p.SabotageCharges = 1 + p.Synergy.SabotageCharges + bonusSabotage
+	p.WrongForgives = p.Synergy.WrongForgives + bonusForgives
 	p.OracleElims = p.Synergy.OracleAutoElims
 	return p
 }
@@ -927,7 +1010,7 @@ func (l *TftLobby) resolvePair(pair *TftPair) []int {
 	s1 := pair.Room.Players[1].Score
 	var elims []int
 
-	applyLoss := func(loserIdx int, gap int) {
+	applyLoss := func(loserIdx int, winnerIdx int, gap int) {
 		seat := l.Seats[loserIdx]
 		if seat.Eliminated {
 			return
@@ -937,7 +1020,20 @@ func (l *TftLobby) resolvePair(pair *TftPair) []int {
 		} else {
 			seat.Streak--
 		}
-		dmg := 8 + l.Stage*2 + gap/4 - seat.Synergy.DamageReduction
+		pressure := 0
+		if winnerIdx >= 0 && winnerIdx < len(l.Seats) && l.Seats[winnerIdx] != nil {
+			for _, u := range l.Seats[winnerIdx].Board {
+				if u.Star >= 3 {
+					pressure += 4
+				}
+				if u.Rarity == "SSR" {
+					pressure += 2
+				} else if u.Rarity == "UR" {
+					pressure += 3
+				}
+			}
+		}
+		dmg := 8 + l.Stage*2 + gap/4 + pressure - seat.Synergy.DamageReduction
 		if dmg < 3 {
 			dmg = 3
 		}
@@ -973,18 +1069,18 @@ func (l *TftLobby) resolvePair(pair *TftPair) []int {
 	if s0 > s1 {
 		applyWin(pair.SeatA)
 		if pair.GhostOf < 0 {
-			applyLoss(pair.SeatB, s0-s1)
+			applyLoss(pair.SeatB, pair.SeatA, s0-s1)
 		}
 	} else if s1 > s0 {
 		if pair.GhostOf < 0 {
 			applyWin(pair.SeatB)
 		}
-		applyLoss(pair.SeatA, s1-s0)
+		applyLoss(pair.SeatA, pair.SeatB, s1-s0)
 	} else {
 		// Draw: both take minor chip damage (only real seats)
-		applyLoss(pair.SeatA, 0)
+		applyLoss(pair.SeatA, -1, 0)
 		if pair.GhostOf < 0 {
-			applyLoss(pair.SeatB, 0)
+			applyLoss(pair.SeatB, -1, 0)
 		}
 	}
 	return elims

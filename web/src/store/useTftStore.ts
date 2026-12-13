@@ -62,6 +62,7 @@ interface TftState {
   eventSource: EventSource | null;
   queue: TftQueueState | null;
   lobby: TftLobbyView | null;
+  leftMatchIds: string[];
   serverOffset: number;
   error: string | null;
 
@@ -82,10 +83,15 @@ export const useTftStore = create<TftState>((set, get) => ({
   eventSource: null,
   queue: null,
   lobby: null,
+  leftMatchIds: [],
   serverOffset: 0,
   error: null,
 
   connect: () => {
+    const cur = get().lobby;
+    if (cur && (cur.finished || cur.me?.eliminated)) {
+      set({ lobby: null, queue: null });
+    }
     if (get().eventSource || typeof EventSource === 'undefined') return;
     const es = openTftEventSource();
     es.onopen = () => set({ connected: true });
@@ -100,6 +106,10 @@ export const useTftStore = create<TftState>((set, get) => ({
       if (parsed.type === 'snapshot') {
         const snap = parsed.data as { kind: string; lobby?: TftLobbyView; queue?: TftQueueState };
         if (snap.kind === 'lobby' && snap.lobby) {
+          if (get().leftMatchIds.includes(snap.lobby.matchId) && (snap.lobby.finished || snap.lobby.me?.eliminated)) {
+            set({ lobby: null, queue: null });
+            return;
+          }
           const norm = normalizeTftLobby(snap.lobby);
           set({
             lobby: norm,
@@ -119,7 +129,11 @@ export const useTftStore = create<TftState>((set, get) => ({
         return;
       }
       if (parsed.type === 'lobby') {
-        const l = normalizeTftLobby(parsed.data as TftLobbyView);
+        const raw = parsed.data as TftLobbyView;
+        if (get().leftMatchIds.includes(raw.matchId)) {
+          return;
+        }
+        const l = normalizeTftLobby(raw);
         set({
           lobby: l,
           queue: null,
@@ -189,7 +203,14 @@ export const useTftStore = create<TftState>((set, get) => ({
 
   leaveFinished: () => {
     const matchId = get().lobby?.matchId;
-    set({ lobby: null, queue: null, error: null });
+    set((state) => ({
+      lobby: null,
+      queue: null,
+      error: null,
+      leftMatchIds: matchId && !state.leftMatchIds.includes(matchId)
+        ? [...state.leftMatchIds, matchId]
+        : state.leftMatchIds,
+    }));
     if (matchId) {
       void sendTftAction({ matchId, action: 'leave' }).catch(() => {});
     }

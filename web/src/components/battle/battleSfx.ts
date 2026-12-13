@@ -139,4 +139,9 @@ export const battleSfx = {
     if (!isEnabled()) return;
     tone(196, 0.22, 'triangle', 0.06, 0, 110);
   },
+  turnStart() {
+    if (!isEnabled()) return;
+    tone(587.33, 0.11, 'sine', 0.07, 0);
+    tone(880, 0.16, 'triangle', 0.08, 0.07);
+  },
 };

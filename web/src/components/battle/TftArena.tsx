@@ -403,6 +403,9 @@ export function TftArena({ onExit }: { onExit: () => void }) {
           <span className="tft-pop-pill">
             👥 {me.board.length}/{me.level}
           </span>
+          <span className="tft-power-pill" title="当前上阵总战力（星级与高稀有度自动加成）">
+            ⚔ {me.boardPower ?? 0}
+          </span>
           {me.streak !== 0 && (
             <span className={`tft-streak-pill ${me.streak > 0 ? 'win' : 'lose'}`}>
               {me.streak > 0 ? `🔥 ${me.streak}` : `❄ ${Math.abs(me.streak)}`}
@@ -740,6 +743,7 @@ function TftUnitCard({
         rarity={unit.rarity}
         tags={unit.tags}
         star={unit.star}
+        power={unit.power}
         compact={compact}
         onPrimary={onToggle}
         onSell={onSell}
@@ -769,7 +773,19 @@ function TftCombatView({
   const oppPlayer = room.players[room.you === 0 ? 1 : 0];
   const q = room.current;
   const revealed = q?.correct !== undefined;
+  const isMyTurn = Boolean(q && !revealed && q.turnPlayerId === mePlayer.playerId);
   const ghostLabel = combat.ghostOf >= 0 ? ` · ${seats[combat.ghostOf]?.name ?? ''}镜像` : '';
+
+  const turnNotifiedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!q || !isMyTurn) return;
+    const key = `${q.id}:${q.index}:${q.turnPlayerId}`;
+    if (turnNotifiedRef.current === key) return;
+    turnNotifiedRef.current = key;
+    emitBanner({ title: '轮到你作答！', sub: '请抓紧时间选择答案', tone: 'jade' });
+    battleSfx.turnStart();
+    battleHaptic.tap();
+  }, [q, isMyTurn]);
 
   return (
     <motion.section
@@ -779,22 +795,33 @@ function TftCombatView({
       transition={SPRING_UI}
     >
       <div className="tft-vs-bar">
-        <div className="tft-vs-side you">
+        <div className={`tft-vs-side you ${isMyTurn ? 'acting' : ''}`}>
           <strong>{mePlayer.name}</strong>
+          {isMyTurn && <span className="battle-turn-tag">作答中</span>}
           <b>{mePlayer.score}</b>
         </div>
         <div className="tft-vs-mid">
           <span>VS</span>
           <small>{ghostLabel || `第 ${room.round} 题`}</small>
         </div>
-        <div className="tft-vs-side opp">
+        <div className={`tft-vs-side opp ${q && !revealed && !isMyTurn ? 'acting' : ''}`}>
           <b>{oppPlayer.score}</b>
+          {q && !revealed && !isMyTurn && <span className="battle-turn-tag opp">作答中</span>}
           <strong>{oppPlayer.name}</strong>
         </div>
       </div>
 
       {q ? (
-        <div className={`tft-question-box ${q.sabotaged ? 'sabotaged' : ''}`}>
+        <div className={`tft-question-box ${isMyTurn ? 'my-turn' : !revealed ? 'opp-turn' : ''} ${q.sabotaged ? 'sabotaged' : ''}`}>
+          <div className={`tft-turn-pill ${isMyTurn ? 'mine' : revealed ? 'done' : 'opp'}`}>
+            {revealed
+              ? q.correct
+                ? '✓ 回答正确'
+                : '✕ 本题已揭晓'
+              : isMyTurn
+                ? '⚡ 你的回合 · 请作答'
+                : `⏳ 对手回合 · ${oppPlayer.name} 思考中…`}
+          </div>
           {q.sabotaged && <div className="tft-sabotage-banner">迷雾干扰中 — 视野受限</div>}
           <p className="tft-stem">{q.stem}</p>
           <div className="tft-opts">
@@ -806,8 +833,8 @@ function TftCombatView({
                 <motion.button
                   key={idx}
                   type="button"
-                  disabled={revealed || q.selected !== undefined || elim}
-                  whileTap={revealed || elim || reduced ? undefined : { scale: 0.97 }}
+                  disabled={!isMyTurn || revealed || q.selected !== undefined || elim}
+                  whileTap={!isMyTurn || revealed || elim || reduced ? undefined : { scale: 0.97 }}
                   className={`tft-opt-btn ${picked ? 'picked' : ''} ${elim ? 'elim' : ''} ${isCorrect ? 'correct' : ''}`}
                   onClick={() => onAnswer(q.id, idx)}
                 >
@@ -818,20 +845,23 @@ function TftCombatView({
             })}
           </div>
           <div className="tft-skill-row">
-            {SKILL_META.map((sk) => (
-              <button
-                key={sk.id}
-                type="button"
-                className={`tft-skill-btn ${sk.id}`}
-                disabled={revealed || gold < sk.cost}
-                onClick={() => onSkill(sk.id)}
-                title={sk.desc}
-              >
-                <SkillGlyph skill={sk.id} />
-                <span>{sk.name}</span>
-                <b>{sk.cost}金</b>
-              </button>
-            ))}
+            {SKILL_META.map((sk) => {
+              const skillAllowed = sk.id === 'sabotage' ? !revealed : isMyTurn;
+              return (
+                <button
+                  key={sk.id}
+                  type="button"
+                  className={`tft-skill-btn ${sk.id}`}
+                  disabled={!skillAllowed || gold < sk.cost}
+                  onClick={() => onSkill(sk.id)}
+                  title={sk.desc}
+                >
+                  <SkillGlyph skill={sk.id} />
+                  <span>{sk.name}</span>
+                  <b>{sk.cost}金</b>
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : (

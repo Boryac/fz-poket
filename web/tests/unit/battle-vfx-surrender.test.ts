@@ -5,7 +5,7 @@ import { useGameStore } from '@/store/useGameStore';
 import * as battleApi from '@/api/battle';
 import { normalizeTftLobby, useTftStore } from '@/store/useTftStore';
 import { SYNERGIES } from '@/data/synergies';
-import { SYNERGY_VISUAL } from '@/components/battle/BattleVisuals';
+import { SYNERGY_VISUAL, computeUnitPower, rarityPassiveLabel } from '@/components/battle/BattleVisuals';
 
 vi.mock('@/api/battle', async () => {
   const actual = await vi.importActual<typeof import('@/api/battle')>('@/api/battle');
@@ -48,6 +48,7 @@ describe('Battle VFX & Surrender', () => {
       battleSfx.shopRoll();
       battleSfx.buy();
       battleSfx.surrender();
+      battleSfx.turnStart();
     }).not.toThrow();
 
     useGameStore.setState({ soundEnabled: false });
@@ -175,5 +176,16 @@ describe('Battle VFX & Surrender', () => {
       expect(SYNERGY_VISUAL[s.id].label.length).toBeGreaterThan(0);
       expect(SYNERGY_VISUAL[s.id].path.length).toBeGreaterThan(5);
     }
+  });
+
+  it('computes scaled unit power and rarity/star passive labels', () => {
+    expect(computeUnitPower('N', 1)).toBe(10);
+    expect(computeUnitPower('UR', 1)).toBe(60);
+    expect(computeUnitPower('UR', 2)).toBe(108);
+    expect(computeUnitPower('UR', 3)).toBe(192);
+    expect(rarityPassiveLabel('UR', 3)).toContain('三星');
+    expect(rarityPassiveLabel('UR', 1)).toContain('免错');
+    expect(rarityPassiveLabel('SSR', 1)).toContain('暴击');
+    expect(rarityPassiveLabel('N', 1)).toBeNull();
   });
 });

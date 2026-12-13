@@ -4134,6 +4134,122 @@
   50% { transform: scale(1.06); }
 }
 
+/* ==========================================================================
+   回合归属强焦点提示 & 升星/高稀有度战力徽章
+   ========================================================================== */
+.tft-power-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 11px;
+  background: rgba(124, 92, 191, 0.12);
+  border: 1px solid rgba(124, 92, 191, 0.3);
+  color: var(--violet);
+}
+
+.bv-power-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  z-index: 12;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #fde047;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(4px);
+}
+
+.bv-passive-pill {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 12;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 8px;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--teal);
+  border: 1px solid rgba(14, 124, 116, 0.25);
+}
+.bv-passive-pill.rarity-SSR,
+.bv-passive-pill.star-2 {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: rgba(201, 162, 39, 0.5);
+}
+.bv-passive-pill.rarity-UR,
+.bv-passive-pill.star-3 {
+  background: linear-gradient(120deg, #fae8ff, #e0f2fe);
+  color: #7e22ce;
+  border-color: rgba(192, 132, 252, 0.55);
+}
+
+.tft-turn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+.tft-turn-pill.mine {
+  background: linear-gradient(135deg, var(--teal), #10b981);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(14, 124, 116, 0.35);
+  animation: battle-urgent-pulse 1.5s ease-in-out infinite;
+}
+.tft-turn-pill.opp {
+  background: var(--surface-100);
+  color: var(--ink-500);
+  border: 1px solid var(--b-border);
+}
+.tft-turn-pill.done {
+  background: rgba(14, 124, 116, 0.1);
+  color: var(--teal);
+}
+
+.tft-question-box.my-turn,
+.battle-question-card.my-turn {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(14, 124, 116, 0.22), 0 14px 34px rgba(14, 124, 116, 0.14);
+}
+.tft-question-box.opp-turn .tft-opts,
+.battle-question-card.opp-turn .battle-options {
+  opacity: 0.62;
+}
+
+.tft-vs-side.acting {
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: rgba(14, 124, 116, 0.12);
+  border: 1px solid rgba(14, 124, 116, 0.32);
+}
+
+.battle-turn-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+}
+.battle-turn-tag.opp {
+  background: var(--gold);
+  color: #fff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .battle-queue-ring,
   .battle-queue-radar,
