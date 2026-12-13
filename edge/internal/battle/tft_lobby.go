@@ -981,6 +981,93 @@ func (l *TftLobby) resolvePair(pair *TftPair) []int {
 	return elims
 }
 
+// Surrender immediately eliminates the player at seatIdx, assigns their
+// authoritative rank & rewards based on remaining alive seats, resolves any
+// active combat pair in favor of the opponent, and finishes the lobby if <= 1
+// player remains alive.
+func (l *TftLobby) Surrender(seatIdx int, now time.Time) ([]int, bool, error) {
+	if seatIdx < 0 || seatIdx >= len(l.Seats) {
+		return nil, false, fmt.Errorf("无效席位")
+	}
+	if l.Finished {
+		return nil, true, fmt.Errorf("对局已结束")
+	}
+	seat := l.Seats[seatIdx]
+	if seat == nil || seat.Eliminated {
+		return nil, false, fmt.Errorf("你已被淘汰")
+	}
+
+	aliveBefore := 0
+	for _, st := range l.Seats {
+		if st != nil && !st.Eliminated {
+			aliveBefore++
+		}
+	}
+
+	seat.HP = 0
+	seat.Eliminated = true
+	seat.Ready = true
+	seat.Rank = aliveBefore
+	l.assignSeatRewards(seat)
+	newlyEliminated := []int{seatIdx}
+
+	if l.Phase == "combat" {
+		for _, pair := range l.Pairs {
+			if pair == nil || pair.Resolved {
+				continue
+			}
+			if pair.SeatA != seatIdx && (pair.GhostOf >= 0 || pair.SeatB != seatIdx) {
+				continue
+			}
+			pair.Resolved = true
+			if pair.Room != nil && !pair.Room.Finished {
+				oppSlot := 1
+				oppSeatIdx := pair.SeatB
+				if pair.SeatB == seatIdx {
+					oppSlot = 0
+					oppSeatIdx = pair.SeatA
+				}
+				pair.Room.Winner = &oppSlot
+				pair.Room.EndReason = "forfeit"
+				pair.Room.Current = nil
+				pair.Room.Phase = PhaseMatchEnd
+				pair.Room.Finished = true
+				if pair.GhostOf < 0 || oppSeatIdx == pair.SeatA {
+					opp := l.Seats[oppSeatIdx]
+					if opp != nil && !opp.Eliminated {
+						if opp.Streak < 0 {
+							opp.Streak = 1
+						} else {
+							opp.Streak++
+						}
+						opp.Gold++
+						pair.WinnerSeat = oppSeatIdx
+					}
+				}
+				pair.LoserSeat = seatIdx
+			}
+		}
+	}
+
+	var alive []*TftSeat
+	for _, st := range l.Seats {
+		if st != nil && !st.Eliminated {
+			alive = append(alive, st)
+		}
+	}
+	if len(alive) <= 1 {
+		if len(alive) == 1 {
+			alive[0].Rank = 1
+			l.assignSeatRewards(alive[0])
+		}
+		l.Phase = "finished"
+		l.Finished = true
+		return newlyEliminated, true, nil
+	}
+	_ = now
+	return newlyEliminated, false, nil
+}
+
 func (l *TftLobby) assignSeatRewards(seat *TftSeat) {
 	if seat.RewardSettled {
 		return

@@ -462,6 +462,27 @@ func (h *Handler) battleTftAction(w http.ResponseWriter, r *http.Request) {
 		err = l.AnswerCombat(seatIdx, req.QuestionID, req.Option, now)
 	case "skill":
 		err = l.UseCombatSkill(seatIdx, req.Skill, now)
+	case "surrender":
+		elims, finished, sErr := l.Surrender(seatIdx, now)
+		if sErr != nil {
+			writeError(w, http.StatusBadRequest, "tft_action_error", sErr.Error())
+			return
+		}
+		for _, idx := range elims {
+			if idx >= 0 && idx < len(l.Seats) {
+				h.tftHub.settleSeatReward(l, l.Seats[idx])
+			}
+		}
+		if finished {
+			for _, st := range l.Seats {
+				if st != nil && !st.Eliminated {
+					h.tftHub.settleSeatReward(l, st)
+				}
+			}
+		}
+		h.tftHub.broadcastLobbyLocked(l, now)
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+		return
 	case "leave":
 		delete(h.tftHub.playerLobby, p.ID)
 		h.tftHub.sendToLocked(p.ID, "left", map[string]any{"ok": true})

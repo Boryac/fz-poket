@@ -29,9 +29,10 @@ interface TftState {
   joinQueue: (mode: 'free' | 'bounty', quickStart?: boolean) => Promise<void>;
   cancelQueue: () => Promise<void>;
   act: (
-    action: 'buy' | 'sell' | 'reroll' | 'level' | 'toggle' | 'ready' | 'augment' | 'rerollAugment' | 'answer' | 'skill' | 'leave',
+    action: 'buy' | 'sell' | 'reroll' | 'level' | 'toggle' | 'ready' | 'augment' | 'rerollAugment' | 'answer' | 'skill' | 'surrender' | 'leave',
     extra?: Record<string, unknown>,
   ) => Promise<void>;
+  surrender: () => Promise<void>;
 }
 
 export const useTftStore = create<TftState>((set, get) => ({
@@ -129,6 +130,17 @@ export const useTftStore = create<TftState>((set, get) => ({
       await sendTftAction({ matchId, action, ...extra });
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '操作失败' });
+    }
+  },
+
+  surrender: async () => {
+    const matchId = get().lobby?.matchId;
+    if (!matchId) return;
+    set({ error: null });
+    try {
+      await sendTftAction({ matchId, action: 'surrender' });
+    } catch (err) {
+      set({ error: err instanceof Error ? err.message : '弃权失败' });
     }
   },
 }));

@@ -329,7 +329,7 @@ export async function cancelTftQueue(): Promise<void> {
 
 export async function sendTftAction(body: {
   matchId?: string;
-  action: 'buy' | 'sell' | 'reroll' | 'level' | 'toggle' | 'ready' | 'augment' | 'rerollAugment' | 'answer' | 'skill' | 'leave';
+  action: 'buy' | 'sell' | 'reroll' | 'level' | 'toggle' | 'ready' | 'augment' | 'rerollAugment' | 'answer' | 'skill' | 'surrender' | 'leave';
   offerIndex?: number;
   instanceId?: string;
   augmentId?: string;

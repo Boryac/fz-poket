@@ -1,6 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { AugmentView } from '@/api/battle';
 import { battleHaptic, cardFlipVariants, usePrefersReducedMotion } from './battleMotion';
+import { emitBattleVfx } from './BattleVfxCanvas';
+import { emitScreenImpact } from './BattleFxLayer';
+import { battleSfx } from './battleSfx';
 
 export function AugmentPickerModal({
   augment,
@@ -17,12 +20,18 @@ export function AugmentPickerModal({
   const reduced = usePrefersReducedMotion();
   const variants = cardFlipVariants(reduced);
   const progressPct = Math.max(0, Math.min(100, (remainingSec / 12) * 100));
+  const tierLabel =
+    augment.tier === 'prismatic'
+      ? '棱彩海克斯'
+      : augment.tier === 'gold'
+        ? '金阶锦囊'
+        : '银阶锦囊';
 
   return (
-    <section className="battle-glass-card battle-augment-panel" aria-label="锦囊妙计三选一">
+    <section className={`battle-glass-card battle-augment-panel tier-${augment.tier}`} aria-label="海克斯强化三选一">
       <div className="battle-augment-head">
         <span className={`battle-augment-tier ${augment.tier}`}>
-          {augment.tier === 'gold' ? '金阶锦囊' : '银阶锦囊'} · {augment.stage === 'open' ? '开局初选' : '半场变阵'}
+          {tierLabel} · {augment.stage === 'open' ? '开局初选' : '半场变阵'}
         </span>
         <span className="battle-augment-timer">{Math.max(0, Math.ceil(remainingSec))}s</span>
       </div>
@@ -31,7 +40,7 @@ export function AugmentPickerModal({
         <i style={{ width: `${progressPct}%` }} />
       </div>
 
-      <h2 className="battle-augment-title">{chosen ? '已选定锦囊，等待对手…' : '选择一项本局强化'}</h2>
+      <h2 className="battle-augment-title">{chosen ? '已选定强化，等待对手…' : '选择一项本局强化'}</h2>
 
       <div className="battle-augment-grid">
         <AnimatePresence mode="popLayout">
@@ -48,10 +57,19 @@ export function AugmentPickerModal({
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                whileTap={chosen || reduced ? undefined : { scale: 0.97 }}
+                whileHover={chosen || reduced ? undefined : { y: -3, scale: 1.02 }}
+                whileTap={chosen || reduced ? undefined : { scale: 0.96 }}
                 className={`battle-augment-card ${c.tier} ${isSelected ? 'selected' : ''} ${isDimmed ? 'dimmed' : ''}`}
                 onClick={() => {
                   battleHaptic.accent();
+                  if (c.tier === 'prismatic') {
+                    emitBattleVfx({ type: 'prismaticFlash' });
+                    emitScreenImpact('flash-prismatic');
+                    battleSfx.prismatic();
+                  } else {
+                    emitScreenImpact('flash-gold');
+                    battleSfx.buy();
+                  }
                   onSelect(c.id);
                 }}
               >
@@ -71,6 +89,7 @@ export function AugmentPickerModal({
           disabled={chosen || augment.rerolled}
           onClick={() => {
             battleHaptic.tap();
+            battleSfx.shopRoll();
             onReroll();
           }}
         >

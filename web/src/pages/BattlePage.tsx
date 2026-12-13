@@ -12,11 +12,17 @@ import { BattleLeaderboardDrawer } from '@/components/battle/BattleLeaderboardDr
 import { BattleLoadoutBuilder } from '@/components/battle/BattleLoadoutBuilder';
 import { AugmentPickerModal } from '@/components/battle/AugmentPickerModal';
 import {
+  BannerAnnouncer,
   EliminatedStrike,
   ScoreBreakdownFloater,
+  ScreenImpactOverlay,
   StreakBadge,
   VictoryConfetti,
+  emitBanner,
+  emitScreenImpact,
 } from '@/components/battle/BattleFxLayer';
+import { BattleVfxCanvas, emitBattleVfx } from '@/components/battle/BattleVfxCanvas';
+import { battleSfx } from '@/components/battle/battleSfx';
 import {
   SPRING_CEREMONY,
   SPRING_UI,
@@ -230,11 +236,15 @@ export default function BattlePage() {
 
   return (
     <div className={`battle-page orientation-${orientation}`}>
+      <BattleVfxCanvas />
+      <ScreenImpactOverlay />
+      <BannerAnnouncer />
       <div className="battle-stage">
         <BattleTopbar
           phase={phase}
           connected={connected}
           onBack={handleBack}
+          onForfeit={() => setLeaveConfirm(true)}
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
         />
 
@@ -327,20 +337,23 @@ function BattleTopbar({
   phase,
   connected,
   onBack,
+  onForfeit,
   onOpenLeaderboard,
 }: {
   phase: string;
   connected: boolean;
   onBack: () => void;
+  onForfeit: () => void;
   onOpenLeaderboard: () => void;
 }) {
+  const inMatch = phase === 'matched' || phase === 'playing' || phase === 'roundEnd' || phase === 'augment';
   const title =
     phase === 'prep'
       ? '赛前准备'
       : phase === 'queue'
         ? '寻找对手'
         : phase === 'augment'
-          ? '锦囊妙计'
+          ? '海克斯强化'
           : phase === 'result'
             ? '对局结算'
             : '答题对战';
@@ -355,6 +368,11 @@ function BattleTopbar({
         {phase === 'prep' && (
           <button type="button" className="battle-lb-btn" onClick={onOpenLeaderboard}>
             排行榜
+          </button>
+        )}
+        {inMatch && (
+          <button type="button" className="battle-topbar-forfeit" onClick={onForfeit}>
+            弃权
           </button>
         )}
         <span className={`battle-live ${connected ? 'online' : ''}`} aria-label={connected ? '已连接' : '连接中'} title={connected ? '已连接' : '连接中'}>
@@ -808,7 +826,6 @@ function BattleScreen({
 }) {
   const selectedOption = useBattleStore((s) => s.selectedOption);
   const answer = useBattleStore((s) => s.answer);
-  const forfeit = useBattleStore((s) => s.forfeit);
   const reduced = usePrefersReducedMotion();
 
   const me = room.players[room.you];
@@ -826,7 +843,14 @@ function BattleScreen({
       : null;
   const nextIn = room.nextAt ? Math.max(0, room.nextAt - serverNow) : 0;
 
-  // 触发触觉反馈：答对/答错 & 倒计时紧急态
+  // 触发触觉、音效与高张力特效：答对连击 / 答错震动 / 传送门开局
+  const portalShownRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!room.portal || portalShownRef.current === room.matchId) return;
+    portalShownRef.current = room.matchId;
+    emitBanner({ title: `传送门 · ${room.portal.name}`, sub: room.portal.desc, tone: 'jade' });
+  }, [room.matchId, room.portal]);
+
   const lastRevealedIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!current || !revealed) return;
@@ -834,10 +858,23 @@ function BattleScreen({
     if (lastRevealedIdRef.current === key) return;
     lastRevealedIdRef.current = key;
     if (current.turnPlayerId === me.playerId) {
-      if (current.correct) battleHaptic.correct();
-      else battleHaptic.wrong();
+      if (current.correct) {
+        battleHaptic.correct();
+        const streak = me.streak ?? 1;
+        battleSfx.correct(streak);
+        if (streak >= 2) {
+          emitBattleVfx({ type: 'comboBurst', level: streak, prismatic: streak >= 4 });
+          emitScreenImpact('flash-gold');
+        }
+      } else {
+        battleHaptic.wrong();
+        battleSfx.wrong();
+        emitBattleVfx({ type: 'damageSlash', heavy: false });
+        emitScreenImpact('flash-red');
+        emitScreenImpact('shake-sm');
+      }
     }
-  }, [current, revealed, me.playerId]);
+  }, [current, revealed, me.playerId, me.streak]);
 
   const lowTimerTriggeredRef = useRef<string | null>(null);
   useEffect(() => {
@@ -993,6 +1030,8 @@ function BattleScreen({
             className="battle-skill-btn"
             onClick={() => {
               battleHaptic.accent();
+              emitBattleVfx({ type: 'skillCast', skill: 'break' });
+              battleSfx.skill('break');
               void useBattleStore.getState().useSkill('break');
             }}
           >
@@ -1005,6 +1044,8 @@ function BattleScreen({
             className="battle-skill-btn swap"
             onClick={() => {
               battleHaptic.accent();
+              emitBattleVfx({ type: 'skillCast', skill: 'swap' });
+              battleSfx.skill('swap');
               void useBattleStore.getState().useSkill('swap');
             }}
           >
@@ -1017,6 +1058,9 @@ function BattleScreen({
             className="battle-skill-btn wager"
             onClick={() => {
               battleHaptic.accent();
+              emitBattleVfx({ type: 'skillCast', skill: 'wager' });
+              emitScreenImpact('flash-gold');
+              battleSfx.skill('wager');
               void useBattleStore.getState().useSkill('wager');
             }}
           >
@@ -1029,6 +1073,9 @@ function BattleScreen({
             className="battle-skill-btn sabotage"
             onClick={() => {
               battleHaptic.accent();
+              emitBattleVfx({ type: 'skillCast', skill: 'sabotage' });
+              emitScreenImpact('flash-violet');
+              battleSfx.skill('sabotage');
               void useBattleStore.getState().useSkill('sabotage');
             }}
           >
@@ -1105,9 +1152,6 @@ function BattleScreen({
                 <TimerRing remaining={remaining} total={durationSec} />
                 {renderHudPills()}
               </div>
-              <button type="button" className="battle-forfeit" onClick={() => void forfeit()}>
-                认输并结束本局
-              </button>
             </aside>
           </>
         ) : (
@@ -1126,9 +1170,6 @@ function BattleScreen({
               </div>
               <TimerRing remaining={remaining} total={durationSec} />
             </div>
-            <button type="button" className="battle-forfeit" onClick={() => void forfeit()}>
-              认输并结束本局
-            </button>
           </>
         )
       )}
