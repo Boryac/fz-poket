@@ -34,6 +34,7 @@ type Handler struct {
 	tileCache       *tileCache
 	loginAttempts   *loginAttemptLimiter
 	battleHub       *battleHub
+	tftHub          *tftHub
 	metrics         *runtimeMetrics
 	socialHub       *socialHub
 	dbPath          string
@@ -77,6 +78,7 @@ func New(s *store.Store, webDir, engineURL, publicOrigin string) (*Handler, erro
 		tileCache:       newTileCache(512),
 		loginAttempts:   newLoginAttemptLimiter(),
 		battleHub:       newBattleHub(s, engineClient, bank),
+		tftHub:          newTftHub(s, bank),
 		metrics:         newRuntimeMetrics(),
 		socialHub:       newSocialHub(),
 		dbPath:          os.Getenv("FZ_DB"),
@@ -135,6 +137,11 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/battle/augment/reroll", h.withCSRF(h.withAuth(h.battleAugmentReroll)))
 	mux.HandleFunc("POST /api/v1/battle/skill", h.withCSRF(h.withAuth(h.battleSkill)))
 	mux.HandleFunc("GET /api/v1/battle/leaderboard", h.withAuth(h.battleLeaderboard))
+	// 8人「闽都之战」：免费娱乐场与50尘赏金场。
+	mux.HandleFunc("GET /api/v1/battle/tft/events", h.withAuth(h.battleTftEvents))
+	mux.HandleFunc("POST /api/v1/battle/tft/queue", h.withCSRF(h.withAuth(h.battleTftQueue)))
+	mux.HandleFunc("DELETE /api/v1/battle/tft/queue", h.withCSRF(h.withAuth(h.battleTftQueueDelete)))
+	mux.HandleFunc("POST /api/v1/battle/tft/action", h.withCSRF(h.withAuth(h.battleTftAction)))
 	// 故事模式 + 新手模式：剧本公开读取，进度/完成/跳过走鉴权写接口。
 	mux.HandleFunc("GET /api/v1/story", h.storyIndex)
 	mux.HandleFunc("PUT /api/v1/story/progress", h.withCSRF(h.withAuth(h.storyPutProgress)))

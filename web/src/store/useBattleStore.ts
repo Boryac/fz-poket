@@ -61,7 +61,7 @@ interface BattleState {
   clearLoadout: () => void;
   selectAugment: (augmentId: string) => Promise<void>;
   rerollAugment: () => Promise<void>;
-  useSkill: (skill: 'break' | 'swap') => Promise<void>;
+  useSkill: (skill: 'break' | 'swap' | 'wager' | 'sabotage') => Promise<void>;
   joinQueue: () => Promise<void>;
   cancelQueue: () => Promise<void>;
   answer: (option: number) => Promise<void>;
@@ -278,7 +278,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     const cur = get().loadoutCardIds;
     const next = cur.includes(cardDefId)
       ? cur.filter((id) => id !== cardDefId)
-      : cur.length < 5
+      : cur.length < 7
         ? [...cur, cardDefId]
         : cur;
     set({ loadoutCardIds: next });
@@ -306,7 +306,7 @@ export const useBattleStore = create<BattleState>((set, get) => ({
     }
   },
 
-  useSkill: async (skill: 'break' | 'swap') => {
+  useSkill: async (skill: 'break' | 'swap' | 'wager' | 'sabotage') => {
     try {
       await useBattleSkill(skill);
     } catch (error) {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CARDS, cardThumbUrl, getCard } from '@/data/cards';
-import { computeSynergies, SYNERGIES, SYNERGY_MAP } from '@/data/synergies';
+import { classForCard, computeSynergies, SYNERGIES, SYNERGY_MAP } from '@/data/synergies';
 import { RarityBadge } from '@/components/ui/RarityBadge';
 import { SPRING_UI, battleHaptic, usePrefersReducedMotion } from './battleMotion';
 
@@ -31,14 +31,20 @@ export function BattleLoadoutBuilder({
   );
 
   const activeSynergies = useMemo(
-    () => computeSynergies(slotCards.map((c) => c.tags ?? [])),
+    () =>
+      computeSynergies(
+        slotCards.map((c) => [...(c.tags ?? []), classForCard(c.id, c.tags ?? [])]),
+      ),
     [slotCards],
   );
 
   const ownedCards = useMemo(() => {
-    return CARDS.filter(
-      (c) => (ownedCounts.get(c.id) ?? 0) > 0 && (tagFilter === 'all' || (c.tags ?? []).includes(tagFilter)),
-    );
+    return CARDS.filter((c) => {
+      if ((ownedCounts.get(c.id) ?? 0) <= 0) return false;
+      if (tagFilter === 'all') return true;
+      const allTags = [...(c.tags ?? []), classForCard(c.id, c.tags ?? [])];
+      return allTags.includes(tagFilter);
+    });
   }, [ownedCounts, tagFilter]);
 
   const handleToggle = (cardDefId: string) => {
@@ -51,7 +57,7 @@ export function BattleLoadoutBuilder({
       <div className="battle-panel-head">
         <div className="battle-panel-title">
           <span className="battle-step-num">2</span>
-          <h2>助战阵型（5格羁绊）</h2>
+          <h2>助战阵型（7格双轴羁绊）</h2>
         </div>
         <button type="button" className="battle-clear-btn" onClick={onClear} disabled={loadoutCardIds.length === 0}>
           清空
@@ -60,7 +66,7 @@ export function BattleLoadoutBuilder({
       <p className="battle-panel-sub">阵型卡牌仅提供羁绊效果，战败不会被清除</p>
 
       <div className="battle-slots-row">
-        {[0, 1, 2, 3, 4].map((idx) => {
+        {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
           const card = slotCards[idx];
           return (
             <motion.button
@@ -99,18 +105,20 @@ export function BattleLoadoutBuilder({
 
       {activeSynergies.length > 0 && (
         <div className="battle-synergy-bar">
-          {activeSynergies.map(({ meta, count, level }) => (
+          {activeSynergies.map(({ meta, count, level, tier }) => (
             <motion.div
               key={`${meta.id}-${level}`}
               initial={reduced ? false : { scale: level > 0 ? 1.06 : 1 }}
               animate={{ scale: 1 }}
               transition={SPRING_UI}
-              className={`battle-synergy-pill ${level === 4 ? 'lvl4' : level === 2 ? 'lvl2' : ''}`}
-              title={level === 4 ? meta.desc4 : meta.desc2}
+              className={`battle-synergy-pill tier-${tier} ${level >= 4 ? 'lvl4' : level === 2 ? 'lvl2' : ''}`}
+              title={level === 6 && meta.desc6 ? meta.desc6 : level === 4 ? meta.desc4 : meta.desc2}
             >
               <strong>{meta.name}</strong>
-              <span>{count}/{level >= 4 ? 4 : 2}</span>
-              {level > 0 && <small>{level === 4 ? meta.desc4 : meta.desc2}</small>}
+              <span>{meta.isCombo ? '合鸣' : `${count}/${level >= 6 ? 6 : level >= 4 ? 4 : 2}`}</span>
+              {level > 0 && (
+                <small>{level === 6 && meta.desc6 ? meta.desc6 : level === 4 ? meta.desc4 : meta.desc2}</small>
+              )}
             </motion.div>
           ))}
         </div>

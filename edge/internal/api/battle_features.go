@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"fzd/internal/battle"
 	"fzd/internal/store"
 )
 
@@ -28,8 +29,8 @@ func (h *battleHub) roomForPlayerLocked(playerID string) (*activeRoom, int) {
 
 func (h *Handler) resolveLoadoutTags(ctx context.Context, playerID string, cardIDs []string) ([]string, [][]string, error) {
 	loadContent()
-	if len(cardIDs) > 5 {
-		return nil, nil, newBattleError(http.StatusBadRequest, "battle_invalid_loadout", "助战阵型最多只能放置 5 张卡牌")
+	if len(cardIDs) > 7 {
+		return nil, nil, newBattleError(http.StatusBadRequest, "battle_invalid_loadout", "助战阵型最多只能放置 7 张卡牌")
 	}
 	if len(cardIDs) == 0 {
 		return nil, nil, nil
@@ -54,7 +55,9 @@ func (h *Handler) resolveLoadoutTags(ctx context.Context, playerID string, cardI
 		}
 		seen[id] = true
 		cleanIDs = append(cleanIDs, id)
-		tags = append(tags, append([]string(nil), def.Tags...))
+		cardTags := append([]string(nil), def.Tags...)
+		cardTags = append(cardTags, battle.ClassForCard(id, def.Tags))
+		tags = append(tags, cardTags)
 	}
 	return cleanIDs, tags, nil
 }

@@ -51,21 +51,24 @@ export interface BattleStake {
 export interface ActiveSynergy {
   id: string;
   name: string;
+  axis?: 'origin' | 'class' | 'combo';
   count: number;
   level: number;
+  tier?: 'bronze' | 'gold' | 'prismatic' | 'combo';
+  isCombo?: boolean;
   desc: string;
 }
 
 export interface AugmentDef {
   id: string;
   name: string;
-  tier: 'silver' | 'gold';
+  tier: 'silver' | 'gold' | 'prismatic';
   desc: string;
 }
 
 export interface AugmentView {
   stage: 'open' | 'mid';
-  tier: 'silver' | 'gold';
+  tier: 'silver' | 'gold' | 'prismatic';
   choices: AugmentDef[];
   rerolled: boolean;
   selectedId?: string;
@@ -97,6 +100,9 @@ export interface BattlePlayerView {
   streak?: number;
   breakCharges?: number;
   swapCharges?: number;
+  wagerCharges?: number;
+  sabotageCharges?: number;
+  pendingSabotage?: boolean;
   negativeShields?: number;
 }
 
@@ -113,6 +119,8 @@ export interface BattleQuestionView {
   correctIndex?: number;
   event?: QuestionEvent;
   eliminated?: number[];
+  usedWager?: boolean;
+  sabotaged?: boolean;
   scoreBreakdown?: string[];
   pointsDelta?: number;
   durationSec?: number;
@@ -136,6 +144,7 @@ export interface BattleRoomSnapshot {
   winnerId?: string;
   endReason?: string;
   firstPlayerId?: string;
+  portal?: { id: string; name: string; desc: string };
   totalAnswered: [number, number];
 }
 
@@ -242,8 +251,93 @@ export async function rerollBattleAugment(): Promise<AugmentDef[]> {
   return res.choices ?? [];
 }
 
-export async function useBattleSkill(skill: 'break' | 'swap'): Promise<void> {
+export async function useBattleSkill(skill: 'break' | 'swap' | 'wager' | 'sabotage'): Promise<void> {
   await request('/battle/skill', { method: 'POST', body: { skill } });
+}
+
+// --- 8-player 「闽都之战」 API ---
+
+export interface TftUnit {
+  instanceId: string;
+  cardDefId: string;
+  name: string;
+  rarity: string;
+  cost: number;
+  star: number;
+  tags: string[];
+}
+
+export interface TftShopOffer {
+  cardDefId: string;
+  name: string;
+  rarity: string;
+  cost: number;
+  tags: string[];
+  bought: boolean;
+}
+
+export interface TftSeat {
+  index: number;
+  playerId: string;
+  name: string;
+  isBot: boolean;
+  hp: number;
+  gold: number;
+  level: number;
+  xp: number;
+  xpNext: number;
+  streak: number;
+  board: TftUnit[];
+  bench: TftUnit[];
+  shop: TftShopOffer[];
+  activeSynergies: ActiveSynergy[];
+  augments: AugmentDef[];
+  ready: boolean;
+  eliminated: boolean;
+  rank: number;
+  rewardDust: number;
+  rewardScore: number;
+}
+
+export interface TftLobbyView {
+  matchId: string;
+  mode: 'free' | 'bounty';
+  portal?: { id: string; name: string; desc: string };
+  stage: number;
+  phase: 'augment' | 'prep' | 'combat' | 'finished';
+  deadline: number;
+  serverNow: number;
+  youSeat: number;
+  seats: TftSeat[];
+  me?: TftSeat;
+  finished: boolean;
+  augment?: { choices: AugmentDef[]; rerolled: boolean; tier: 'silver' | 'gold' | 'prismatic' };
+  combat?: { pairId: string; ghostOf: number; room: BattleRoomSnapshot };
+}
+
+export function openTftEventSource(): EventSource {
+  return new EventSource('/api/v1/battle/tft/events', { withCredentials: true });
+}
+
+export async function joinTftQueue(mode: 'free' | 'bounty', quickStart = false): Promise<void> {
+  await request('/battle/tft/queue', { method: 'POST', body: { mode, quickStart } });
+}
+
+export async function cancelTftQueue(): Promise<void> {
+  await request('/battle/tft/queue', { method: 'DELETE' });
+}
+
+export async function sendTftAction(body: {
+  matchId?: string;
+  action: 'buy' | 'sell' | 'reroll' | 'level' | 'toggle' | 'ready' | 'augment' | 'rerollAugment' | 'answer' | 'skill' | 'leave';
+  offerIndex?: number;
+  instanceId?: string;
+  augmentId?: string;
+  questionId?: string;
+  option?: number;
+  skill?: 'break' | 'swap' | 'wager' | 'sabotage';
+}): Promise<void> {
+  await request('/battle/tft/action', { method: 'POST', body });
 }
 
 export async function fetchBattleLeaderboard(month?: string): Promise<BattleLeaderboardView> {

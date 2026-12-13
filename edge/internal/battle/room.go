@@ -44,32 +44,55 @@ type Stake struct {
 	Draws  int         `json:"draws"`
 }
 
+// MatchPortal represents a per-match TFT-style arena modifier ("城邦词条").
+type MatchPortal struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Desc string `json:"desc"`
+}
+
+var allPortals = []MatchPortal{
+	{ID: "mindu_festival", Name: "闽都盛会", Desc: "全场连击加分额外 +2"},
+	{ID: "sanfang_rain", Name: "三坊夜雨", Desc: "随机事件触发率大幅提升至 35%"},
+	{ID: "haisi_sprint", Name: "海丝竞速", Desc: "每题限时 -2s，答对基础分提升至 12"},
+	{ID: "prismatic_night", Name: "棱彩之夜", Desc: "开局直接选用「黄金海克斯」，中盘必出「棱彩海克斯」"},
+	{ID: "fengya_tea", Name: "风雅品茗", Desc: "双方开局额外获赠 1 次「加注」与 1 次「破局」"},
+}
+
 // Player is the immutable identity plus mutable per-round score.
 type Player struct {
-	ID                 string
-	Name               string
-	CharacterID        string
-	CharacterName      string
-	Category           string
-	CategoryLabel      string
-	Stake              Stake
-	LoadoutCardIDs     []string
-	LoadoutTags        [][]string
-	Synergy            SynergyProfile
-	Augments           []AugmentDef
-	Score              int
-	Answered           int
-	TotalAnswered      int
-	Streak             int
-	BreakCharges       int
-	SwapCharges        int
-	NegativeShields    int
-	WrongForgives      int
-	DingxinwanUsed     bool
-	TianmingCharges    int
-	TideUsed           bool
-	LastEventTriggered bool
-	DoubleStakeAugment bool
+	ID                  string
+	Name                string
+	CharacterID         string
+	CharacterName       string
+	Category            string
+	CategoryLabel       string
+	Stake               Stake
+	LoadoutCardIDs      []string
+	LoadoutTags         [][]string
+	BonusTags           map[string]int
+	Synergy             SynergyProfile
+	Augments            []AugmentDef
+	Score               int
+	Answered            int
+	TotalAnswered       int
+	Streak              int
+	BreakCharges        int
+	SwapCharges         int
+	WagerCharges        int
+	SabotageCharges     int
+	PendingSabotage     bool
+	NegativeShields     int
+	WrongForgives       int
+	OracleElims         int
+	SceneryTimeoutUsed  bool
+	SanfangSabotageUsed bool
+	LastStandUsed       bool
+	DingxinwanUsed      bool
+	TianmingCharges     int
+	TideUsed            bool
+	LastEventTriggered  bool
+	DoubleStakeAugment  bool
 }
 
 // HasAugment reports whether the player has selected the given augment ID.
@@ -92,6 +115,8 @@ type QuestionState struct {
 	Event          *QuestionEvent
 	Eliminated     []int
 	UsedBreak      bool
+	UsedWager      bool
+	Sabotaged      bool
 	ScoreBreakdown []string
 	PointsDelta    int
 	AskedAt        time.Time
@@ -137,6 +162,7 @@ type Room struct {
 	Winner         *int
 	EndReason      string
 	Finished       bool
+	Portal         *MatchPortal
 	Augment        *AugmentPhaseState
 	MidAugmentDone bool
 	RoundEvents    int
@@ -159,16 +185,26 @@ func NewRoom(id string, rules RuleSet, bank *QuestionBank, players [2]*Player, f
 	}
 	for _, p := range players {
 		if p != nil {
-			p.Synergy = EvaluateSynergies(p.LoadoutTags, nil)
+			p.BonusTags = map[string]int{}
+			p.Synergy = EvaluateSynergies(p.LoadoutTags, p.BonusTags)
 			p.NegativeShields = p.Synergy.NegativeShields
 		}
 	}
-	r := &Room{ID: id, Rules: rules, Bank: bank, Players: players, Rng: rng, First: first, used: used}
+	var portal *MatchPortal
+	if rules.AugmentSeconds > 0 && len(allPortals) > 0 {
+		chosen := allPortals[rng.IntN(len(allPortals))]
+		portal = &chosen
+	}
+	r := &Room{ID: id, Rules: rules, Bank: bank, Players: players, Rng: rng, First: first, Portal: portal, used: used}
 	if err := r.startRound(now, rules.MatchStart); err != nil {
 		return nil, err
 	}
 	if rules.AugmentSeconds > 0 {
-		r.startAugmentPhase("open", "silver", now)
+		tier := "silver"
+		if portal != nil && portal.ID == "prismatic_night" {
+			tier = "gold"
+		}
+		r.startAugmentPhase("open", tier, now)
 	}
 	return r, nil
 }
@@ -215,14 +251,50 @@ func (r *Room) startRound(now time.Time, delay time.Duration) error {
 	r.RoundEvents = 0
 	r.LastEventType = ""
 	for _, p := range r.Players {
-		p.Score = 0
+		carryBonus := 0
+		if r.Round > 1 && p.HasAugment("daixie_zengsu") {
+			op := r.Players[0]
+			if op == p {
+				op = r.Players[1]
+			}
+			if p.Score > op.Score {
+				carryBonus = 6
+			}
+		}
+		p.Score = carryBonus
 		p.Answered = 0
 		p.Streak = 0
 		p.BreakCharges = p.Synergy.BreakCharges
+		p.SwapCharges = p.Synergy.SwapCharges
+		p.WagerCharges = 1 + p.Synergy.WagerCharges
+		p.SabotageCharges = 1 + p.Synergy.SabotageCharges
+		if r.Portal != nil && r.Portal.ID == "fengya_tea" {
+			p.BreakCharges++
+			p.WagerCharges++
+		}
 		if p.HasAugment("wengu") {
 			p.BreakCharges++
 		}
+		if p.HasAugment("yihua") {
+			p.SwapCharges++
+			p.SabotageCharges++
+		}
+		if p.HasAugment("wenzhang_crown") {
+			p.SwapCharges++
+		}
+		if p.HasAugment("pandora_bench") {
+			p.BreakCharges++
+			p.SwapCharges++
+			p.WagerCharges++
+			p.SabotageCharges++
+		}
+		if carryBonus > 0 {
+			p.SabotageCharges++
+		}
 		p.WrongForgives = p.Synergy.WrongForgives
+		p.OracleElims = p.Synergy.OracleAutoElims
+		p.SceneryTimeoutUsed = false
+		p.SanfangSabotageUsed = false
 		p.TideUsed = false
 		p.LastEventTriggered = false
 	}
@@ -280,16 +352,36 @@ func (r *Room) ask(index int, now time.Time) {
 	state.Selected = nil
 	state.Correct = nil
 	state.UsedBreak = false
+	state.UsedWager = false
+	state.Sabotaged = false
 	state.ScoreBreakdown = nil
 	state.PointsDelta = 0
 	p := r.Players[state.Turn]
 
 	durSec := r.Rules.QuestionSeconds + p.Synergy.ExtraSeconds
+	if r.Portal != nil && r.Portal.ID == "haisi_sprint" {
+		durSec -= 2
+	}
 	if p.HasAugment("chaguan") {
 		durSec += 3
 	}
 	if p.HasAugment("beishui") {
 		durSec -= 4
+	}
+	if p.PendingSabotage {
+		p.PendingSabotage = false
+		if p.NegativeShields > 0 {
+			p.NegativeShields--
+			if p.Synergy.TempleReflectBonus > 0 {
+				p.Score += p.Synergy.TempleReflectBonus
+			}
+			if p.HasAugment("fengxionghuaji") {
+				p.Score += 3
+			}
+		} else {
+			state.Sabotaged = true
+			durSec -= 2
+		}
 	}
 	if r.Rules.AugmentSeconds > 0 {
 		ev := RollQuestionEvent(state.Question, index, len(r.Questions), r.RoundEvents, r.LastEventType, p, r.Rng)
@@ -298,6 +390,9 @@ func (r *Room) ask(index int, now time.Time) {
 			r.RoundEvents++
 			r.LastEventType = ev.Type
 			p.LastEventTriggered = true
+			if ev.Polarity == "negative" && ev.NegatedBySynergy && p.Synergy.TempleReflectBonus > 0 {
+				p.Score += p.Synergy.TempleReflectBonus
+			}
 			if ev.Type == EventRushClock && !ev.NegatedBySynergy {
 				durSec = 8 + p.Synergy.ExtraSeconds
 			}
@@ -305,6 +400,12 @@ func (r *Room) ask(index int, now time.Time) {
 	}
 	if durSec < 5 {
 		durSec = 5
+	}
+	if p.OracleElims > 0 {
+		p.OracleElims--
+		if opt := pickWrongOption(state.Question, state.Eliminated, r.Rng); opt >= 0 {
+			state.Eliminated = append(state.Eliminated, opt)
+		}
 	}
 	if p.TianmingCharges > 0 {
 		p.TianmingCharges--
@@ -347,8 +448,15 @@ func (r *Room) recordTimeout(now time.Time) {
 	q.Selected = nil
 	correct := false
 	q.Correct = &correct
-	r.Players[q.Turn].Answered++
-	r.Players[q.Turn].TotalAnswered++
+	p := r.Players[q.Turn]
+	if p.Synergy.SceneryTimeoutSave && !p.SceneryTimeoutUsed {
+		p.SceneryTimeoutUsed = true
+		p.Score += 5
+		q.PointsDelta = 5
+		q.ScoreBreakdown = []string{"山水入画保底+5"}
+	}
+	p.Answered++
+	p.TotalAnswered++
 	r.Phase = PhaseReveal
 	r.NextAt = now.Add(r.Rules.Reveal)
 }
@@ -361,8 +469,15 @@ func (r *Room) advance(now time.Time) {
 	if r.Round == 1 && !r.MidAugmentDone && r.Rules.AugmentSeconds > 0 && r.Index+1 == len(r.Questions)/2 {
 		r.MidAugmentDone = true
 		tier := "silver"
-		if r.Rng.IntN(100) < 70 {
-			tier = "gold"
+		if r.Portal != nil && r.Portal.ID == "prismatic_night" {
+			tier = "prismatic"
+		} else {
+			roll := r.Rng.IntN(100)
+			if roll < 35 {
+				tier = "prismatic"
+			} else if roll < 80 {
+				tier = "gold"
+			}
 		}
 		r.startAugmentPhase("mid", tier, now)
 		return
@@ -419,30 +534,80 @@ func (r *Room) applyCorrectScore(playerIndex int, q *QuestionState, now time.Tim
 	}
 
 	base := 10
+	if r.Portal != nil && r.Portal.ID == "haisi_sprint" {
+		base = 12
+	}
 	bonus := 0
 	var breakdown []string
-	breakdown = append(breakdown, "基础+10")
+	breakdown = append(breakdown, fmt.Sprintf("基础+%d", base))
 
 	if p.Synergy.ComboBonus > 0 && p.Streak >= 2 {
-		bonus += p.Synergy.ComboBonus
-		breakdown = append(breakdown, fmt.Sprintf("风雅连击+%d", p.Synergy.ComboBonus))
+		cb := p.Synergy.ComboBonus
+		if r.Portal != nil && r.Portal.ID == "mindu_festival" {
+			cb += 2
+		}
+		if p.Synergy.Combos["combo_temple_elegance"] && p.NegativeShields > 0 {
+			cb += 2
+		}
+		bonus += cb
+		breakdown = append(breakdown, fmt.Sprintf("风雅连击+%d", cb))
+	} else if r.Portal != nil && r.Portal.ID == "mindu_festival" && p.Streak >= 2 {
+		bonus += 2
+		breakdown = append(breakdown, "盛会连击+2")
 	}
-	if p.Synergy.Levels["elegance"] == 4 && p.Streak == 5 {
+	if p.Synergy.EleganceScaling && p.Streak >= 2 {
+		eb := p.Streak * 2
+		if eb > 8 {
+			eb = 8
+		}
+		bonus += eb
+		breakdown = append(breakdown, fmt.Sprintf("文脉+%d", eb))
+	}
+	if p.Synergy.EleganceFogOn3 && p.Streak >= 3 {
+		op.PendingSabotage = true
+		breakdown = append(breakdown, "文脉迷雾")
+	}
+	if p.Synergy.Levels["elegance"] >= 4 && p.Streak == 4 {
 		p.BreakCharges++
-		breakdown = append(breakdown, "5连对赠破局")
+		breakdown = append(breakdown, "4连对赠破局")
+	}
+	if p.Synergy.FoodFlatBonus > 0 {
+		bonus += p.Synergy.FoodFlatBonus
+		breakdown = append(breakdown, fmt.Sprintf("食肆+%d", p.Synergy.FoodFlatBonus))
+	}
+	if p.Synergy.FlatAllCorrect > 0 {
+		bonus += p.Synergy.FlatAllCorrect
+		breakdown = append(breakdown, fmt.Sprintf("合鸣+%d", p.Synergy.FlatAllCorrect))
+	}
+	if p.Synergy.MerchantBountyPts > 0 {
+		bonus += p.Synergy.MerchantBountyPts
+		breakdown = append(breakdown, fmt.Sprintf("商贾赏金+%d", p.Synergy.MerchantBountyPts))
 	}
 	if q.UsedBreak && p.Synergy.BreakBonusPoints > 0 {
 		bonus += p.Synergy.BreakBonusPoints
 		breakdown = append(breakdown, fmt.Sprintf("英杰破局+%d", p.Synergy.BreakBonusPoints))
 	}
+	if (q.UsedBreak || q.UsedWager) && wasBehind && p.Synergy.Combos["combo_heroes_minriver"] {
+		bonus += 5
+		breakdown = append(breakdown, "海丝潮声+5")
+	}
 	if p.Synergy.FastBonus > 0 && q.deadline.Sub(now) >= time.Duration(p.Synergy.FastThresholdSec)*time.Second {
 		bonus += p.Synergy.FastBonus
 		breakdown = append(breakdown, fmt.Sprintf("山水疾速+%d", p.Synergy.FastBonus))
+		if q.Event != nil && p.Synergy.Combos["combo_scenery_folk"] {
+			bonus += 4
+			breakdown = append(breakdown, "山水民俗+4")
+		}
 	}
 	if q.Question.Category == p.Category {
 		if p.Synergy.PreferredBonus > 0 {
 			bonus += p.Synergy.PreferredBonus
 			breakdown = append(breakdown, fmt.Sprintf("三坊主场+%d", p.Synergy.PreferredBonus))
+		}
+		if p.Synergy.SanfangSabotageRef && !p.SanfangSabotageUsed {
+			p.SanfangSabotageUsed = true
+			p.SabotageCharges++
+			breakdown = append(breakdown, "三坊赠干扰")
 		}
 		if p.HasAugment("fangxiang_guide") {
 			bonus += 2
@@ -480,25 +645,51 @@ func (r *Room) applyCorrectScore(playerIndex int, q *QuestionState, now time.Tim
 	}
 	if p.HasAugment("jiban_gongming") && len(p.Synergy.Active) > 0 {
 		b := len(p.Synergy.Active) * 2
-		if b > 6 {
-			b = 6
+		if b > 8 {
+			b = 8
 		}
 		bonus += b
 		breakdown = append(breakdown, fmt.Sprintf("羁绊共鸣+%d", b))
 	}
-	if bonus > 10 {
-		bonus = 10
+	if p.HasAugment("shengji_lo") {
+		b := 3 + len(p.Synergy.Active)*2
+		if b > 12 {
+			b = 12
+		}
+		bonus += b
+		breakdown = append(breakdown, fmt.Sprintf("升级咯+%d", b))
+	}
+	if bonus > 14 {
+		bonus = 14
 	}
 
 	total := base + bonus
+	if q.UsedBreak && p.Synergy.SkillScoreMult > 1.0 {
+		total = int(float64(total) * p.Synergy.SkillScoreMult)
+		breakdown = append(breakdown, "破浪斩鲸×1.35")
+	}
+	if p.Synergy.CritChance > 0 && r.Rng.Float64() < p.Synergy.CritChance {
+		total = int(float64(total) * p.Synergy.CritMult)
+		breakdown = append(breakdown, "文心暴击")
+	} else if p.HasAugment("zhuguang_lianhua") && r.Rng.Float64() < 0.35 {
+		total = (total * 3) / 2
+		breakdown = append(breakdown, "珠光暴击×1.5")
+	}
+	if q.UsedWager {
+		total = (total * 8) / 5
+		if total > 28 {
+			total = 28
+		}
+		breakdown = append(breakdown, "加注×1.6")
+	}
 	if q.Event != nil && q.Event.Type == EventRushClock {
 		total += 5
 		breakdown = append(breakdown, "电光+5")
 	}
 	if q.Event != nil && q.Event.Type == EventDoubleScore {
 		total *= 2
-		if total > 30 {
-			total = 30
+		if total > 34 {
+			total = 34
 		}
 		breakdown = append(breakdown, "鸿运翻倍")
 	}
@@ -512,6 +703,9 @@ func (r *Room) applyCorrectScore(playerIndex int, q *QuestionState, now time.Tim
 		p.TideUsed = true
 		p.Score += p.Synergy.SurpassBonus
 		total += p.Synergy.SurpassBonus
+		if p.Synergy.SurpassShield {
+			p.NegativeShields++
+		}
 		breakdown = append(breakdown, fmt.Sprintf("潮涌反超+%d", p.Synergy.SurpassBonus))
 	}
 	if q.Event != nil && q.Event.Type == EventStealPoint {
@@ -561,6 +755,21 @@ func (r *Room) applyWrongPenalty(playerIndex int, q *QuestionState) {
 	}
 	if op.HasAugment("jiehua") {
 		op.Score += 2
+	}
+	if q.UsedWager {
+		deduct := 5
+		if p.Score < deduct {
+			deduct = p.Score
+		}
+		p.Score -= deduct
+		q.PointsDelta -= deduct
+		q.ScoreBreakdown = append(q.ScoreBreakdown, fmt.Sprintf("加注失败-%d", deduct))
+	}
+	if !p.LastStandUsed && p.HasAugment("zuihou_yibo") && op.Score-p.Score >= 15 {
+		p.LastStandUsed = true
+		p.Score += 12
+		p.WagerCharges++
+		q.ScoreBreakdown = append(q.ScoreBreakdown, "最后一搏+12")
 	}
 }
 
@@ -670,15 +879,26 @@ func (r *Room) RerollAugment(playerIndex int) ([]AugmentDef, error) {
 	return choices, nil
 }
 
-// UseSkill activates an in-battle active skill ("break" or "swap") during the player's turn.
+// UseSkill activates an in-battle active skill ("break", "swap", "wager", or "sabotage").
 func (r *Room) UseSkill(playerIndex int, skill string, now time.Time) error {
 	if r.Finished || r.Phase != PhaseQuestion || r.Current == nil {
 		return fmt.Errorf("not in question phase")
 	}
+	if playerIndex < 0 || playerIndex > 1 {
+		return fmt.Errorf("invalid player")
+	}
+	p := r.Players[playerIndex]
+	if skill == "sabotage" {
+		if p.SabotageCharges <= 0 {
+			return fmt.Errorf("no sabotage charges")
+		}
+		p.SabotageCharges--
+		r.Players[1-playerIndex].PendingSabotage = true
+		return nil
+	}
 	if r.Current.Turn != playerIndex || r.Current.Selected != nil {
 		return fmt.Errorf("not your turn")
 	}
-	p := r.Players[playerIndex]
 	switch skill {
 	case "break":
 		if p.BreakCharges <= 0 {
@@ -708,6 +928,16 @@ func (r *Room) UseSkill(playerIndex int, skill string, now time.Time) error {
 		r.Current.AskedAt = now
 		r.Current.deadline = now.Add(time.Duration(r.Current.DurationSec) * time.Second)
 		r.Deadline = r.Current.deadline
+		return nil
+	case "wager":
+		if p.WagerCharges <= 0 {
+			return fmt.Errorf("no wager charges")
+		}
+		if r.Current.UsedWager {
+			return fmt.Errorf("already wagered on this question")
+		}
+		p.WagerCharges--
+		r.Current.UsedWager = true
 		return nil
 	default:
 		return fmt.Errorf("unknown skill")
@@ -754,12 +984,36 @@ func (r *Room) finishAugmentPhase(now time.Time) {
 	}
 }
 
+func highestPlayerTag(p *Player) string {
+	counts := map[string]int{}
+	for _, tags := range p.LoadoutTags {
+		for _, t := range tags {
+			counts[t]++
+		}
+	}
+	for k, v := range p.BonusTags {
+		counts[k] += v
+	}
+	bestTag := "sanfang"
+	bestCnt := -1
+	for k, v := range counts {
+		if v > bestCnt {
+			bestTag = k
+			bestCnt = v
+		}
+	}
+	return bestTag
+}
+
 func (r *Room) applyAugmentToPlayer(playerIndex int, augmentID string) {
 	def, ok := FindAugment(augmentID)
 	if !ok {
 		return
 	}
 	p := r.Players[playerIndex]
+	if p.BonusTags == nil {
+		p.BonusTags = map[string]int{}
+	}
 	p.Augments = append(p.Augments, def)
 	switch augmentID {
 	case "wengu":
@@ -770,21 +1024,34 @@ func (r *Room) applyAugmentToPlayer(playerIndex int, augmentID string) {
 		p.TianmingCharges += 2
 	case "yihua":
 		p.SwapCharges++
+		p.SabotageCharges++
 	case "shuangbei_chouma":
 		p.DoubleStakeAugment = true
+	case "pandora_bench":
+		p.BreakCharges++
+		p.SwapCharges++
+		p.WagerCharges++
+		p.SabotageCharges++
 	case "linshi_yuanjun":
-		if len(allSynergies) > 0 {
-			tag := allSynergies[r.Rng.IntN(len(allSynergies))].ID
-			p.Synergy = EvaluateSynergies(p.LoadoutTags, map[string]int{tag: 1})
-		}
+		tag := highestPlayerTag(p)
+		p.BonusTags[tag]++
+		p.Synergy = EvaluateSynergies(p.LoadoutTags, p.BonusTags)
 	case "quanneng_jiban":
-		bonus := map[string]int{}
+		seen := map[string]bool{}
 		for _, tags := range p.LoadoutTags {
 			for _, t := range tags {
-				bonus[t] = 1
+				if !seen[t] {
+					p.BonusTags[t]++
+					seen[t] = true
+				}
 			}
 		}
-		p.Synergy = EvaluateSynergies(p.LoadoutTags, bonus)
+		p.Synergy = EvaluateSynergies(p.LoadoutTags, p.BonusTags)
+	case "wenzhang_crown":
+		tag := highestPlayerTag(p)
+		p.BonusTags[tag] += 2
+		p.SwapCharges++
+		p.Synergy = EvaluateSynergies(p.LoadoutTags, p.BonusTags)
 	}
 }
 
@@ -824,6 +1091,7 @@ type SnapshotView struct {
 	WinnerID      string        `json:"winnerId,omitempty"`
 	EndReason     string        `json:"endReason,omitempty"`
 	FirstPlayerID string        `json:"firstPlayerId,omitempty"`
+	Portal        *MatchPortal  `json:"portal,omitempty"`
 	TotalAnswered [2]int        `json:"totalAnswered"`
 }
 
@@ -843,6 +1111,9 @@ type PlayerView struct {
 	Streak          int             `json:"streak"`
 	BreakCharges    int             `json:"breakCharges"`
 	SwapCharges     int             `json:"swapCharges"`
+	WagerCharges    int             `json:"wagerCharges"`
+	SabotageCharges int             `json:"sabotageCharges"`
+	PendingSabotage bool            `json:"pendingSabotage,omitempty"`
 	NegativeShields int             `json:"negativeShields"`
 }
 
@@ -860,6 +1131,8 @@ type QuestionView struct {
 	CorrectIndex   *int           `json:"correctIndex,omitempty"`
 	Event          *QuestionEvent `json:"event,omitempty"`
 	Eliminated     []int          `json:"eliminated,omitempty"`
+	UsedWager      bool           `json:"usedWager,omitempty"`
+	Sabotaged      bool           `json:"sabotaged,omitempty"`
 	ScoreBreakdown []string       `json:"scoreBreakdown,omitempty"`
 	PointsDelta    int            `json:"pointsDelta,omitempty"`
 	DurationSec    int            `json:"durationSec,omitempty"`
@@ -889,6 +1162,7 @@ func (r *Room) Snapshot(you int, now time.Time) SnapshotView {
 		WinnerID:      r.WinnerID(),
 		EndReason:     r.EndReason,
 		FirstPlayerID: r.Players[r.First].ID,
+		Portal:        r.Portal,
 		TotalAnswered: [2]int{r.Players[0].TotalAnswered, r.Players[1].TotalAnswered},
 	}
 	for i, p := range r.Players {
@@ -907,6 +1181,9 @@ func (r *Room) Snapshot(you int, now time.Time) SnapshotView {
 			Streak:          p.Streak,
 			BreakCharges:    p.BreakCharges,
 			SwapCharges:     p.SwapCharges,
+			WagerCharges:    p.WagerCharges,
+			SabotageCharges: p.SabotageCharges,
+			PendingSabotage: p.PendingSabotage,
 			NegativeShields: p.NegativeShields,
 		}
 	}
@@ -936,6 +1213,8 @@ func (r *Room) Snapshot(you int, now time.Time) SnapshotView {
 			CorrectIndex:   correctIndex(q),
 			Event:          q.Event,
 			Eliminated:     append([]int(nil), q.Eliminated...),
+			UsedWager:      q.UsedWager,
+			Sabotaged:      q.Sabotaged,
 			ScoreBreakdown: append([]string(nil), q.ScoreBreakdown...),
 			PointsDelta:    q.PointsDelta,
 			DurationSec:    q.DurationSec,

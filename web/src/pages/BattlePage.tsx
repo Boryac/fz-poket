@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CARDS, cardThumbUrl, getCard } from '@/data/cards';
-import { computeSynergies } from '@/data/synergies';
+import { classForCard, computeSynergies } from '@/data/synergies';
+import { TftArena } from '@/components/battle/TftArena';
 import { useGameStore } from '@/store/useGameStore';
 import { useBattleStore } from '@/store/useBattleStore';
 import { RarityBadge } from '@/components/ui/RarityBadge';
@@ -116,6 +117,7 @@ export default function BattlePage() {
   const reduced = usePrefersReducedMotion();
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [battleMode, setBattleMode] = useState<'1v1' | 'tft'>('1v1');
 
   const config = useBattleStore((s) => s.config);
   const configError = useBattleStore((s) => s.configError);
@@ -236,6 +238,32 @@ export default function BattlePage() {
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
         />
 
+        {phase === 'prep' && (
+          <div className="battle-mode-switcher" role="tablist" aria-label="对战模式">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={battleMode === '1v1'}
+              className={battleMode === '1v1' ? 'active' : ''}
+              onClick={() => setBattleMode('1v1')}
+            >
+              1v1 经典押卡
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={battleMode === 'tft'}
+              className={battleMode === 'tft' ? 'active' : ''}
+              onClick={() => setBattleMode('tft')}
+            >
+              8人 闽都之战
+            </button>
+          </div>
+        )}
+
+        {battleMode === 'tft' && phase === 'prep' ? (
+          <TftArena onExit={() => setBattleMode('1v1')} />
+        ) : (
         <AnimatePresence mode="wait">
           {stageKey === 'prep' && (
             <motion.div key="prep" className="battle-phase-wrap" variants={phaseAnim} initial="initial" animate="animate" exit="exit">
@@ -276,6 +304,7 @@ export default function BattlePage() {
             </motion.div>
           )}
         </AnimatePresence>
+        )}
 
         {matchNotice && <div className="battle-toast">{matchNotice}</div>}
         {error && <div className="battle-toast">{error}</div>}
@@ -569,7 +598,7 @@ function PrepScreen({
               onClick={() => setLandscapeTab('pool')}
             >
               助战卡池
-              <span className="battle-seg-badge">{loadoutCardIds.length}/5</span>
+              <span className="battle-seg-badge">{loadoutCardIds.length}/7</span>
             </button>
             <button
               type="button"
@@ -599,7 +628,7 @@ function PrepScreen({
         </section>
 
         <footer className="battle-glass-card battle-prep-cta-bar">
-          <p>{selectedChar?.name ?? '全题库'} · 助战 {loadoutCardIds.length}/5 · {ctaHint}</p>
+          <p>{selectedChar?.name ?? '全题库'} · 助战 {loadoutCardIds.length}/7 · {ctaHint}</p>
           <button
             type="button"
             className="battle-primary-btn"
@@ -631,7 +660,7 @@ function PrepScreen({
           </div>
         </div>
         <div className="battle-prep-summary-metrics">
-          <span>阵型 <b>{loadoutCardIds.length}</b><em>/5</em></span>
+          <span>阵型 <b>{loadoutCardIds.length}</b><em>/7</em></span>
           <span>赌注 <b>{total}</b><em>/{required}</em></span>
         </div>
       </div>
@@ -723,7 +752,9 @@ function QueueScreen({ config, serverNow, onCancel }: { config: BattleConfig | n
 
   const activeSynergies = useMemo(() => {
     const cards = loadoutCardIds.map((id) => getCard(id)).filter((c): c is NonNullable<typeof c> => !!c);
-    return computeSynergies(cards.map((c) => c.tags ?? [])).filter((s) => s.level > 0);
+    return computeSynergies(cards.map((c) => [...(c.tags ?? []), classForCard(c.id, c.tags ?? [])])).filter(
+      (s) => s.level > 0,
+    );
   }, [loadoutCardIds]);
 
   return (
@@ -821,7 +852,10 @@ function BattleScreen({
   const isDouble = event?.type === 'double_score' && !event.negatedBySynergy;
   const isRush = event?.type === 'rush_clock' && !event.negatedBySynergy;
   const blurThreshold = durationSec - 3.5;
-  const isBlurActive = !revealed && event?.type === 'blur_options' && !event.negatedBySynergy && remaining > blurThreshold;
+  const isBlurActive =
+    !revealed &&
+    ((event?.type === 'blur_options' && !event.negatedBySynergy) || Boolean(current?.sabotaged)) &&
+    remaining > blurThreshold;
   const blurProgressPct = isBlurActive ? Math.max(0, Math.min(100, ((remaining - blurThreshold) / 3.5) * 100)) : 0;
 
   const breakdownText = current?.scoreBreakdown?.join(' ') ?? '';
@@ -944,10 +978,16 @@ function BattleScreen({
       </div>
     ) : null;
 
-  const renderSkills = () =>
-    isMyTurn && !revealed && ((me.breakCharges ?? 0) > 0 || (me.swapCharges ?? 0) > 0) ? (
+  const renderSkills = () => {
+    const canAct = isMyTurn && !revealed;
+    const hasBreak = canAct && (me.breakCharges ?? 0) > 0;
+    const hasSwap = canAct && (me.swapCharges ?? 0) > 0;
+    const hasWager = canAct && (me.wagerCharges ?? 0) > 0 && !current?.usedWager;
+    const hasSabotage = !revealed && (me.sabotageCharges ?? 0) > 0;
+    if (!hasBreak && !hasSwap && !hasWager && !hasSabotage) return null;
+    return (
       <div className="battle-skill-bar">
-        {(me.breakCharges ?? 0) > 0 && (
+        {hasBreak && (
           <button
             type="button"
             className="battle-skill-btn"
@@ -959,7 +999,7 @@ function BattleScreen({
             破局排错 ×{me.breakCharges}
           </button>
         )}
-        {(me.swapCharges ?? 0) > 0 && (
+        {hasSwap && (
           <button
             type="button"
             className="battle-skill-btn swap"
@@ -971,13 +1011,39 @@ function BattleScreen({
             移花换题 ×{me.swapCharges}
           </button>
         )}
+        {hasWager && (
+          <button
+            type="button"
+            className="battle-skill-btn wager"
+            onClick={() => {
+              battleHaptic.accent();
+              void useBattleStore.getState().useSkill('wager');
+            }}
+          >
+            加注×1.6 ({me.wagerCharges})
+          </button>
+        )}
+        {hasSabotage && (
+          <button
+            type="button"
+            className="battle-skill-btn sabotage"
+            onClick={() => {
+              battleHaptic.accent();
+              void useBattleStore.getState().useSkill('sabotage');
+            }}
+          >
+            墨雾干扰 ×{me.sabotageCharges}
+          </button>
+        )}
       </div>
-    ) : null;
+    );
+  };
 
   return (
     <main className="battle-main">
       <div className="battle-round-line">
         <span>第 {room.round} / {room.maxRounds} 轮</span>
+        {room.portal && <span className="battle-portal-badge" title={room.portal.desc}>城邦：{room.portal.name}</span>}
         <span>{current ? `第 ${current.index + 1} / ${totalQuestions * 2} 题` : '准备中'}</span>
       </div>
 
