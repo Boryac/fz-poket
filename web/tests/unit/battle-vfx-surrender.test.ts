@@ -4,6 +4,8 @@ import { battleSfx } from '@/components/battle/battleSfx';
 import { useGameStore } from '@/store/useGameStore';
 import * as battleApi from '@/api/battle';
 import { normalizeTftLobby, useTftStore } from '@/store/useTftStore';
+import { SYNERGIES } from '@/data/synergies';
+import { SYNERGY_VISUAL } from '@/components/battle/BattleVisuals';
 
 vi.mock('@/api/battle', async () => {
   const actual = await vi.importActual<typeof import('@/api/battle')>('@/api/battle');
@@ -141,5 +143,37 @@ describe('Battle VFX & Surrender', () => {
     expect(norm.me?.activeSynergies).toEqual([]);
     expect(norm.me?.augments).toEqual([]);
     expect(norm.seats[0].bench).toEqual([]);
+  });
+
+  it('leaveFinished clears lobby synchronously and sends leave action', () => {
+    useTftStore.setState({
+      lobby: {
+        matchId: 'tft-finish-1',
+        mode: 'free',
+        stage: 3,
+        phase: 'finished',
+        deadline: 1000,
+        serverNow: 900,
+        youSeat: 0,
+        seats: [],
+        finished: true,
+      },
+    });
+    useTftStore.getState().leaveFinished();
+    expect(useTftStore.getState().lobby).toBeNull();
+    expect(battleApi.sendTftAction).toHaveBeenCalledWith({
+      matchId: 'tft-finish-1',
+      action: 'leave',
+    });
+  });
+
+  it('provides custom SVG visual metadata for all 19 synergies', () => {
+    expect(SYNERGIES.length).toBeGreaterThanOrEqual(13);
+    expect(Object.keys(SYNERGY_VISUAL).length).toBeGreaterThanOrEqual(19);
+    for (const s of SYNERGIES) {
+      expect(SYNERGY_VISUAL[s.id]).toBeDefined();
+      expect(SYNERGY_VISUAL[s.id].label.length).toBeGreaterThan(0);
+      expect(SYNERGY_VISUAL[s.id].path.length).toBeGreaterThan(5);
+    }
   });
 });

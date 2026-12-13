@@ -3,7 +3,10 @@ import { motion } from 'framer-motion';
 import { CARDS, cardThumbUrl, getCard } from '@/data/cards';
 import { classForCard, computeSynergies, SYNERGIES, SYNERGY_MAP } from '@/data/synergies';
 import { RarityBadge } from '@/components/ui/RarityBadge';
+import { CardHoloLayers } from '@/components/ui/CardHoloLayers';
+import { RARITY_FX, foilFinish, hasFoil } from '@/components/ui/rarityFx';
 import { SPRING_UI, battleHaptic, usePrefersReducedMotion } from './battleMotion';
+import { SYNERGY_VISUAL, SynergyEmblem, SynergyIcon } from './BattleVisuals';
 
 export function BattleLoadoutBuilder({
   ownedCounts,
@@ -91,7 +94,9 @@ export function BattleLoadoutBuilder({
                   <span className="battle-slot-name">{card.name}</span>
                   <div className="battle-slot-tags">
                     {(card.tags ?? []).slice(0, 2).map((t) => (
-                      <em key={t}>{SYNERGY_MAP.get(t)?.name.slice(0, 2) ?? t}</em>
+                      <em key={t} style={{ color: SYNERGY_VISUAL[t]?.color }}>
+                        <SynergyIcon id={t} size={10} />
+                      </em>
                     ))}
                   </div>
                 </motion.div>
@@ -106,20 +111,15 @@ export function BattleLoadoutBuilder({
       {activeSynergies.length > 0 && (
         <div className="battle-synergy-bar">
           {activeSynergies.map(({ meta, count, level, tier }) => (
-            <motion.div
+            <SynergyEmblem
               key={`${meta.id}-${level}`}
-              initial={reduced ? false : { scale: level > 0 ? 1.06 : 1 }}
-              animate={{ scale: 1 }}
-              transition={SPRING_UI}
-              className={`battle-synergy-pill tier-${tier} ${level >= 4 ? 'lvl4' : level === 2 ? 'lvl2' : ''}`}
-              title={level === 6 && meta.desc6 ? meta.desc6 : level === 4 ? meta.desc4 : meta.desc2}
-            >
-              <strong>{meta.name}</strong>
-              <span>{meta.isCombo ? '合鸣' : `${count}/${level >= 6 ? 6 : level >= 4 ? 4 : 2}`}</span>
-              {level > 0 && (
-                <small>{level === 6 && meta.desc6 ? meta.desc6 : level === 4 ? meta.desc4 : meta.desc2}</small>
-              )}
-            </motion.div>
+              id={meta.id}
+              name={meta.name}
+              count={count}
+              tier={tier}
+              isCombo={meta.isCombo}
+              desc={level === 6 && meta.desc6 ? meta.desc6 : level === 4 ? meta.desc4 : meta.desc2}
+            />
           ))}
         </div>
       )}
@@ -142,21 +142,33 @@ export function BattleLoadoutBuilder({
       <div className="battle-card-grid">
         {ownedCards.map((card) => {
           const equipped = loadoutCardIds.includes(card.id);
+          const fx = RARITY_FX[card.rarity];
           return (
             <button
               key={card.id}
               type="button"
               className={`battle-card-tile ${equipped ? 'selected' : ''}`}
+              style={{ borderColor: equipped ? 'var(--teal)' : fx.accent }}
               onClick={() => handleToggle(card.id)}
             >
-              <div style={{ position: 'relative' }}>
+              <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8 }}>
                 <img src={cardThumbUrl(card)} alt={card.name} loading="lazy" decoding="async" draggable={false} />
+                {hasFoil(card.rarity) && (
+                  <CardHoloLayers rarity={card.rarity} finish={foilFinish(card.rarity)} intensity={0.7} />
+                )}
                 <span className="battle-card-rarity"><RarityBadge rarity={card.rarity} /></span>
                 {equipped && <span className="battle-card-picked">已上阵</span>}
               </div>
               <div className="battle-card-meta-bar">
                 <b>{card.name}</b>
-                <small>{(card.tags ?? []).map((t) => SYNERGY_MAP.get(t)?.name.slice(0, 2) ?? t).join('·')}</small>
+                <small style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {(card.tags ?? []).slice(0, 2).map((t) => (
+                    <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 1, color: SYNERGY_VISUAL[t]?.color }}>
+                      <SynergyIcon id={t} size={10} />
+                      {SYNERGY_MAP.get(t)?.name.slice(0, 2) ?? ''}
+                    </span>
+                  ))}
+                </small>
               </div>
             </button>
           );

@@ -219,8 +219,13 @@ func (h *tftHub) SnapshotFor(playerID string) map[string]any {
 	if lid, ok := h.playerLobby[playerID]; ok {
 		if l := h.lobbies[lid]; l != nil {
 			idx := l.SeatIndex(playerID)
+			if l.Finished || (idx >= 0 && idx < len(l.Seats) && l.Seats[idx] != nil && l.Seats[idx].Eliminated) {
+				delete(h.playerLobby, playerID)
+				return map[string]any{"kind": "idle"}
+			}
 			return map[string]any{"kind": "lobby", "lobby": l.Snapshot(idx, time.Now())}
 		}
+		delete(h.playerLobby, playerID)
 	}
 	for mode, q := range h.queues {
 		for _, e := range q {

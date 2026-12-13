@@ -74,6 +74,7 @@ interface TftState {
     extra?: Record<string, unknown>,
   ) => Promise<void>;
   surrender: () => Promise<void>;
+  leaveFinished: () => void;
 }
 
 export const useTftStore = create<TftState>((set, get) => ({
@@ -183,6 +184,14 @@ export const useTftStore = create<TftState>((set, get) => ({
       await sendTftAction({ matchId, action: 'surrender' });
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '弃权失败' });
+    }
+  },
+
+  leaveFinished: () => {
+    const matchId = get().lobby?.matchId;
+    set({ lobby: null, queue: null, error: null });
+    if (matchId) {
+      void sendTftAction({ matchId, action: 'leave' }).catch(() => {});
     }
   },
 }));

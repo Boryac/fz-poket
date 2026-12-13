@@ -7,6 +7,14 @@ import { SPRING_UI, battleHaptic, usePrefersReducedMotion } from './battleMotion
 import { emitBattleVfx } from './BattleVfxCanvas';
 import { emitBanner, emitScreenImpact, VictoryConfetti } from './BattleFxLayer';
 import { battleSfx } from './battleSfx';
+import {
+  CardInspectModal,
+  InterestCoins,
+  SkillGlyph,
+  SynergyEmblem,
+  TacticalCardTile,
+  VisualSeatStrip,
+} from './BattleVisuals';
 
 const PHASE_LABEL: Record<TftLobbyView['phase'], string> = {
   augment: '海克斯',
@@ -37,20 +45,26 @@ export function TftArena({ onExit }: { onExit: () => void }) {
     cancelQueue,
     act,
     surrender,
+    leaveFinished,
   } = useTftStore();
 
   const [now, setNow] = useState(() => Date.now());
   const [selectedMode, setSelectedMode] = useState<'free' | 'bounty'>('free');
-  const [showStandings, setShowStandings] = useState(false);
   const [showSynergyDetail, setShowSynergyDetail] = useState(false);
   const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false);
+  const [inspectCardId, setInspectCardId] = useState<string | null>(null);
 
   const prevLobbyRef = useRef<TftLobbyView | null>(null);
-  const prevQuestionIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     connect();
-    return () => disconnect();
+    return () => {
+      const cur = useTftStore.getState().lobby;
+      if (cur?.finished || cur?.me?.eliminated) {
+        useTftStore.getState().leaveFinished();
+      }
+      disconnect();
+    };
   }, [connect, disconnect]);
 
   useEffect(() => {
@@ -62,16 +76,13 @@ export function TftArena({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     const prev = prevLobbyRef.current;
     prevLobbyRef.current = lobby;
-    if (!lobby || !lobby.me) {
-      prevQuestionIdRef.current = null;
-      return;
-    }
+    if (!lobby || !lobby.me) return;
 
     const me = lobby.me;
     const prevMe = prev?.matchId === lobby.matchId ? prev.me : undefined;
 
     if (!prev || prev.matchId !== lobby.matchId) {
-      if (lobby.portal) {
+      if (lobby.portal && !lobby.finished && !me.eliminated) {
         emitBanner({
           title: `传送门 · ${lobby.portal.name}`,
           sub: lobby.portal.desc,
@@ -81,7 +92,6 @@ export function TftArena({ onExit }: { onExit: () => void }) {
       return;
     }
 
-    // 1) 2★ / 3★ 合成星爆检测
     if (prevMe) {
       const prevMaxStarByDef = new Map<string, number>();
       [...prevMe.board, ...prevMe.bench].forEach((u) => {
@@ -114,7 +124,6 @@ export function TftArena({ onExit }: { onExit: () => void }) {
         battleHaptic.accent();
       }
 
-      // 2) 新跨轴组合技或棱彩羁绊激活
       const prevSyns = new Set(prevMe.activeSynergies.map((s) => `${s.id}:${s.tier}`));
       const newHighlight = me.activeSynergies.find(
         (s) => !prevSyns.has(`${s.id}:${s.tier}`) && (s.isCombo || s.tier === 'prismatic'),
@@ -130,7 +139,6 @@ export function TftArena({ onExit }: { onExit: () => void }) {
         battleSfx.prismatic();
       }
 
-      // 3) 扣血受击 / 淘汰
       if (!prevMe.eliminated && me.eliminated) {
         emitBattleVfx({ type: 'damageSlash', heavy: true, eliminated: true });
         emitScreenImpact('flash-red');
@@ -153,7 +161,6 @@ export function TftArena({ onExit }: { onExit: () => void }) {
       }
     }
 
-    // 4) 终局吃鸡盛典
     if (!prev.finished && lobby.finished && me.rank === 1) {
       emitBattleVfx({ type: 'victoryFireworks', crown: true });
       emitScreenImpact('flash-gold');
@@ -166,7 +173,6 @@ export function TftArena({ onExit }: { onExit: () => void }) {
       battleHaptic.victory();
     }
 
-    // 5) 战斗答题连击与答对检测
     const room = lobby.combat?.room;
     const prevRoom = prev.combat?.room;
     if (room && prevRoom) {
@@ -185,7 +191,6 @@ export function TftArena({ onExit }: { onExit: () => void }) {
         battleSfx.wrong();
       }
     }
-    prevQuestionIdRef.current = room?.current?.id ?? null;
   }, [lobby]);
 
   const remainSec = lobby?.deadline ? Math.max(0, Math.ceil((lobby.deadline - (now + serverOffset)) / 1000)) : 0;
@@ -195,27 +200,30 @@ export function TftArena({ onExit }: { onExit: () => void }) {
   const ownedCardCounts = useMemo(() => {
     const map = new Map<string, number>();
     if (!lobby?.me) return map;
-    [...lobby.me.board, ...lobby.me.bench].forEach((u) => {
+    [...(lobby.me.board ?? []), ...(lobby.me.bench ?? [])].forEach((u) => {
       map.set(u.cardDefId, (map.get(u.cardDefId) ?? 0) + (u.star === 1 ? 1 : u.star === 2 ? 3 : 9));
     });
     return map;
   }, [lobby]);
 
-  // 1. 极简竞技大厅
+  // 1. 浅色磨砂 Bento 竞技大厅
   if (!lobby && !queue) {
     return (
       <div className="tft-lobby-wrap">
         <motion.div
-          className="tft-hero-card"
+          className="battle-glass-card tft-hero-card"
           initial={reduced ? false : { opacity: 0, y: 12, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={SPRING_UI}
         >
-          <div className="tft-hero-badge">8 人云顶捉对淘汰 · 双轴羁绊 · 三星觉醒</div>
+          <div className="tft-hero-badge">8人捉对淘汰 · 真实卡面升星 · 双轴羁绊</div>
           <h2>闽都之战</h2>
-          <p className="tft-hero-sub">
-            100 HP 起步 · 商店 D 牌升星 · 淘汰至最后 1 人登顶
-          </p>
+
+          <div className="tft-hero-cards-fan" aria-hidden>
+            <img src="/assets/cards/card-ur-02-chuanzheng.webp" alt="" />
+            <img src="/assets/cards/card-ssr-02-tuotaiqiqi.webp" alt="" />
+            <img src="/assets/cards/card-sr-01-shuixiexintai.webp" alt="" />
+          </div>
 
           <div className="tft-mode-cards">
             <button
@@ -226,9 +234,9 @@ export function TftArena({ onExit }: { onExit: () => void }) {
                 setSelectedMode('free');
               }}
             >
+              <span className="tft-mode-icon">🎋</span>
               <strong>免费娱乐场</strong>
-              <span className="tft-mode-entry">0 尘入场</span>
-              <small>冠军 60 尘 · 前四保底 25 尘</small>
+              <span className="tft-mode-entry">0 尘 · 冠军 60 尘</span>
             </button>
             <button
               type="button"
@@ -238,23 +246,23 @@ export function TftArena({ onExit }: { onExit: () => void }) {
                 setSelectedMode('bounty');
               }}
             >
+              <span className="tft-mode-icon">🏆</span>
               <strong>50 尘赏金场</strong>
-              <span className="tft-mode-entry">50 尘 · 当前 {dust} 尘</span>
-              <small>400 尘奖池 · 冠军独享 180 尘</small>
+              <span className="tft-mode-entry">现有 {dust} 尘 · 冠军 180 尘</span>
             </button>
           </div>
 
           <div className="tft-lobby-actions">
             <button
               type="button"
-              className="tft-primary-btn"
+              className="battle-primary-btn tft-cta-main"
               disabled={selectedMode === 'bounty' && dust < 50}
               onClick={() => {
                 battleHaptic.accent();
                 void joinQueue(selectedMode, false);
               }}
             >
-              {selectedMode === 'bounty' && dust < 50 ? '尘埃不足 50' : '开始 8 人匹配'}
+              {selectedMode === 'bounty' && dust < 50 ? '尘埃不足 50' : '8人匹配'}
             </button>
             <button
               type="button"
@@ -268,7 +276,7 @@ export function TftArena({ onExit }: { onExit: () => void }) {
               单人极速开局
             </button>
             <button type="button" className="tft-ghost-btn" onClick={onExit}>
-              返回
+              切回 1v1
             </button>
           </div>
           {error && <div className="tft-error">{error}</div>}
@@ -283,18 +291,21 @@ export function TftArena({ onExit }: { onExit: () => void }) {
     return (
       <div className="tft-lobby-wrap">
         <motion.div
-          className="tft-hero-card"
+          className="battle-glass-card tft-hero-card"
           initial={reduced ? false : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={SPRING_UI}
         >
           <div className="tft-hero-badge">{queue.mode === 'bounty' ? '50 尘赏金场' : '免费娱乐场'}</div>
-          <h2>正在集结 8 位棋手</h2>
-          <p className="tft-queue-stat">
-            当前 <b>{queue.count}</b> / 8 人 · {queueLeft}s 后自动补齐 AI 弈士
-          </p>
+          <h2>集结弈士 {queue.count} / 8</h2>
+          <div className="tft-queue-pips" aria-hidden>
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+              <span key={i} className={i < queue.count ? 'lit' : ''} />
+            ))}
+          </div>
+          <p className="tft-queue-stat">{queueLeft}s 后自动补齐 AI 弈士</p>
           <div className="tft-lobby-actions">
-            <button type="button" className="tft-primary-btn" onClick={() => void joinQueue(queue.mode, true)}>
+            <button type="button" className="battle-primary-btn" onClick={() => void joinQueue(queue.mode, true)}>
               立即开局
             </button>
             <button type="button" className="tft-ghost-btn" onClick={() => void cancelQueue()}>
@@ -321,7 +332,7 @@ export function TftArena({ onExit }: { onExit: () => void }) {
     return (
       <div className="tft-finish-wrap">
         <motion.div
-          className={`tft-finish-card ${isChamp ? 'champion' : ''}`}
+          className={`battle-glass-card tft-finish-card ${isChamp ? 'champion' : ''}`}
           initial={reduced ? false : { opacity: 0, scale: 0.92, y: 14 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={SPRING_UI}
@@ -345,24 +356,32 @@ export function TftArena({ onExit }: { onExit: () => void }) {
               </div>
             ))}
           </div>
-          <button
-            type="button"
-            className="tft-primary-btn"
-            onClick={() => {
-              void act('leave');
-              onExit();
-            }}
-          >
-            返回大厅
-          </button>
+          <div className="tft-lobby-actions">
+            <button type="button" className="battle-primary-btn" onClick={() => leaveFinished()}>
+              再来一局
+            </button>
+            <button
+              type="button"
+              className="tft-ghost-btn"
+              onClick={() => {
+                leaveFinished();
+                onExit();
+              }}
+            >
+              返回准备页
+            </button>
+          </div>
         </motion.div>
       </div>
     );
   }
 
+  const xpPct = me.xpNext > 0 ? Math.min(100, Math.round((me.xp / me.xpNext) * 100)) : 100;
+  const emptyBoardSlots = Math.max(0, me.level - me.board.length);
+
   return (
     <div className="tft-arena">
-      {/* 紧凑单行 HUD 顶栏 */}
+      {/* 紧凑浅色磨砂 HUD 顶栏 */}
       <header className="tft-hud">
         <div className="tft-hud-left">
           <span className="tft-stage-pill">
@@ -376,23 +395,19 @@ export function TftArena({ onExit }: { onExit: () => void }) {
         </div>
 
         <div className="tft-hud-right">
-          <span className={`tft-hp-pill ${me.hp <= 25 ? 'danger' : ''}`}>HP {me.hp}</span>
-          <span className="tft-gold-pill">{me.gold} 金</span>
+          <span className={`tft-hp-pill ${me.hp <= 25 ? 'danger' : ''}`}>♥ {me.hp}</span>
+          <span className="tft-gold-pill">
+            🪙 {me.gold}
+            <InterestCoins gold={me.gold} />
+          </span>
           <span className="tft-pop-pill">
-            {me.board.length}/{me.level} 人口
+            👥 {me.board.length}/{me.level}
           </span>
           {me.streak !== 0 && (
             <span className={`tft-streak-pill ${me.streak > 0 ? 'win' : 'lose'}`}>
-              {me.streak > 0 ? `连胜 ${me.streak}` : `连败 ${Math.abs(me.streak)}`}
+              {me.streak > 0 ? `🔥 ${me.streak}` : `❄ ${Math.abs(me.streak)}`}
             </span>
           )}
-          <button
-            type="button"
-            className={`tft-hud-toggle ${showStandings ? 'active' : ''}`}
-            onClick={() => setShowStandings((v) => !v)}
-          >
-            战况 ({aliveCount}/8)
-          </button>
           <button
             type="button"
             className="tft-surrender-btn"
@@ -406,52 +421,34 @@ export function TftArena({ onExit }: { onExit: () => void }) {
         </div>
       </header>
 
+      {/* 常驻 8 人头像环 + 分段血条战况带 */}
+      <VisualSeatStrip seats={lobby.seats} myIndex={me.index} showReady={lobby.phase === 'prep'} />
+
       {!connected && <div className="tft-banner-warn">实时连接重连中…</div>}
       {error && <div className="tft-error">{error}</div>}
 
-      {/* 折叠式 8 人战况抽屉 */}
-      <AnimatePresence>
-        {showStandings && (
-          <motion.section
-            className="tft-standings-drawer"
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            transition={SPRING_UI}
-          >
-            {sortedSeats.map((s) => (
-              <div key={s.index} className={`tft-seat-chip ${s.index === me.index ? 'me' : ''} ${s.eliminated ? 'dead' : ''}`}>
-                <span className="seat-name">
-                  {s.name}
-                  {s.ready && lobby.phase === 'prep' ? ' ✓' : ''}
-                </span>
-                <span className="seat-hp">{s.eliminated ? `#${s.rank}` : `${s.hp}`}</span>
-              </div>
-            ))}
-          </motion.section>
-        )}
-      </AnimatePresence>
-
-      {/* 紧凑双轴羁绊胶囊带（点击展开详情） */}
+      {/* 精绘 SVG 双轴羁绊纹章带 */}
       {me.activeSynergies.length > 0 && (
         <section className="tft-synergy-strip">
           <div className="tft-synergy-pills">
             {me.activeSynergies.map((syn) => (
-              <button
+              <SynergyEmblem
                 key={syn.id}
-                type="button"
-                className={`tft-syn-pill tier-${syn.tier} ${syn.isCombo ? 'combo' : ''}`}
+                id={syn.id}
+                name={syn.name}
+                count={syn.count}
+                tier={syn.tier}
+                isCombo={syn.isCombo}
+                desc={syn.desc}
+                active={showSynergyDetail}
                 onClick={() => setShowSynergyDetail((v) => !v)}
-              >
-                <span>{syn.name}</span>
-                <b>{syn.count}</b>
-              </button>
+              />
             ))}
           </div>
           {showSynergyDetail && (
             <div className="tft-synergy-detail-grid">
               {me.activeSynergies.map((syn) => (
-                <div key={syn.id} className={`tft-syn-detail-item tier-${syn.tier}`}>
+                <div key={syn.id} className="tft-syn-detail-item">
                   <strong>
                     {syn.name} ({syn.count})
                   </strong>
@@ -465,7 +462,7 @@ export function TftArena({ onExit }: { onExit: () => void }) {
 
       {/* 主舞台：海克斯三选一 */}
       {lobby.phase === 'augment' && lobby.augment && (
-        <section className="tft-stage-card tft-augment-box">
+        <section className="battle-glass-card tft-stage-card tft-augment-box">
           <div className="tft-stage-head">
             <span className={`tft-aug-tier tier-${lobby.augment.tier}`}>
               {lobby.augment.tier === 'prismatic' ? '棱彩海克斯' : lobby.augment.tier === 'gold' ? '金阶海克斯' : '银阶海克斯'}
@@ -514,54 +511,59 @@ export function TftArena({ onExit }: { onExit: () => void }) {
         </section>
       )}
 
-      {/* 主舞台：备战棋盘 + 极简底部商店 Dock */}
+      {/* 主舞台：备战棋盘（真实 3:4 抽卡卡面 + 实体底座）+ 浅色磨砂商店 Dock */}
       {lobby.phase === 'prep' && (
         <div className="tft-prep-stage">
-          <section className="tft-stage-card">
+          <section className="battle-glass-card tft-stage-card">
             <div className="tft-board-head">
               <span>上阵阵容 ({me.board.length}/{me.level})</span>
-              <div className="tft-board-actions">
-                <button
-                  type="button"
-                  className={`tft-ready-btn ${me.ready ? 'done' : ''}`}
-                  disabled={me.ready}
-                  onClick={() => {
-                    battleHaptic.tap();
-                    void act('ready');
-                  }}
-                >
-                  {me.ready ? '已就绪 · 等待对决' : '准备开战'}
-                </button>
-              </div>
+              <button
+                type="button"
+                className={`tft-ready-btn ${me.ready ? 'done' : ''}`}
+                disabled={me.ready}
+                onClick={() => {
+                  battleHaptic.tap();
+                  void act('ready');
+                }}
+              >
+                {me.ready ? '已就绪 · 等待对决' : '准备开战'}
+              </button>
             </div>
 
-            <div className="tft-unit-row">
+            <div className="tft-card-row">
               <AnimatePresence mode="popLayout">
                 {me.board.map((u) => (
-                  <TftUnitChip
+                  <TftUnitCard
                     key={u.instanceId}
                     unit={u}
                     reduced={reduced}
                     onToggle={() => void act('toggle', { instanceId: u.instanceId })}
                     onSell={() => void act('sell', { instanceId: u.instanceId })}
+                    onInspect={() => setInspectCardId(u.cardDefId)}
                   />
                 ))}
               </AnimatePresence>
-              {me.board.length === 0 && <div className="tft-empty">点击下方商店购入弈子并上阵</div>}
+              {Array.from({ length: emptyBoardSlots }).map((_, idx) => (
+                <div key={`empty-${idx}`} className="tft-pedestal-empty" aria-hidden>
+                  <span>+</span>
+                </div>
+              ))}
             </div>
 
             {me.bench.length > 0 && (
               <>
                 <div className="tft-bench-label">备战席 ({me.bench.length}/8)</div>
-                <div className="tft-unit-row bench">
+                <div className="tft-card-row bench">
                   <AnimatePresence mode="popLayout">
                     {me.bench.map((u) => (
-                      <TftUnitChip
+                      <TftUnitCard
                         key={u.instanceId}
                         unit={u}
                         reduced={reduced}
+                        compact
                         onToggle={() => void act('toggle', { instanceId: u.instanceId })}
                         onSell={() => void act('sell', { instanceId: u.instanceId })}
+                        onInspect={() => setInspectCardId(u.cardDefId)}
                       />
                     ))}
                   </AnimatePresence>
@@ -570,8 +572,8 @@ export function TftArena({ onExit }: { onExit: () => void }) {
             )}
           </section>
 
-          {/* 底部极简商店 Dock */}
-          <section className="tft-shop-dock">
+          {/* 浅色磨砂商店 Dock：真实抽卡卡面 */}
+          <section className="battle-glass-card tft-shop-dock">
             <div className="tft-dock-controls">
               <button
                 type="button"
@@ -583,7 +585,7 @@ export function TftArena({ onExit }: { onExit: () => void }) {
                   void act('reroll');
                 }}
               >
-                <span>D 刷新</span>
+                <span>↻ 刷新商店</span>
                 <b>2 金</b>
               </button>
               <button
@@ -596,36 +598,35 @@ export function TftArena({ onExit }: { onExit: () => void }) {
                   void act('level');
                 }}
               >
-                <span>{me.level >= 7 ? '已满级' : `升级 Lv.${me.level}`}</span>
-                <b>{me.level >= 7 ? `${me.xp}/${me.xpNext}` : '4 金'}</b>
+                <span className="tft-xp-label">
+                  <span>{me.level >= 7 ? 'Lv.7 满级' : `▲ 升级 Lv.${me.level}`}</span>
+                  <i className="tft-xp-bar"><b style={{ width: `${xpPct}%` }} /></i>
+                </span>
+                <b>{me.level >= 7 ? 'MAX' : '4 金'}</b>
               </button>
             </div>
 
             <div className="tft-shop-grid">
               {me.shop.map((offer, idx) => {
                 const owned = ownedCardCounts.get(offer.cardDefId) ?? 0;
-                const canMerge = !offer.bought && owned >= 2;
-                const pairHint = !offer.bought && owned === 1;
+                const mergeHint = !offer.bought ? (owned >= 2 ? 'merge' : owned === 1 ? 'pair' : undefined) : undefined;
                 return (
-                  <button
+                  <TacticalCardTile
                     key={`${offer.cardDefId}-${idx}`}
-                    type="button"
-                    className={`tft-shop-card rarity-${offer.rarity} ${offer.bought ? 'bought' : ''} ${canMerge ? 'merge-ready' : pairHint ? 'pair-hint' : ''}`}
-                    disabled={offer.bought || me.gold < offer.cost}
-                    onClick={() => {
+                    cardDefId={offer.cardDefId}
+                    name={offer.name}
+                    rarity={offer.rarity}
+                    tags={offer.tags}
+                    cost={offer.cost}
+                    bought={offer.bought || me.gold < offer.cost}
+                    mergeHint={mergeHint}
+                    onPrimary={() => {
                       battleHaptic.tap();
                       battleSfx.buy();
                       void act('buy', { offerIndex: idx });
                     }}
-                  >
-                    {canMerge && <span className="tft-merge-tag">可升星!</span>}
-                    {pairHint && <span className="tft-pair-tag">已有1</span>}
-                    <div className="tft-shop-head">
-                      <strong>{offer.name}</strong>
-                      <span>{offer.cost}金</span>
-                    </div>
-                    <small>{offer.tags.join(' · ')}</small>
-                  </button>
+                    onInspect={() => setInspectCardId(offer.cardDefId)}
+                  />
                 );
               })}
             </div>
@@ -633,7 +634,7 @@ export function TftArena({ onExit }: { onExit: () => void }) {
         </div>
       )}
 
-      {/* 主舞台：捉对战斗期 */}
+      {/* 主舞台：捉对战斗期（含双方上阵卡列阵 + 符文技能） */}
       {lobby.phase === 'combat' && lobby.combat && (
         <TftCombatView
           combat={lobby.combat}
@@ -654,6 +655,8 @@ export function TftArena({ onExit }: { onExit: () => void }) {
           }}
         />
       )}
+
+      <CardInspectModal cardDefId={inspectCardId} onClose={() => setInspectCardId(null)} />
 
       {/* 主动弃权二次确认弹窗 */}
       <AnimatePresence>
@@ -708,34 +711,40 @@ export function TftArena({ onExit }: { onExit: () => void }) {
   );
 }
 
-function TftUnitChip({
+function TftUnitCard({
   unit,
   reduced,
+  compact,
   onToggle,
   onSell,
+  onInspect,
 }: {
   unit: TftUnit;
   reduced: boolean;
+  compact?: boolean;
   onToggle: () => void;
   onSell: () => void;
+  onInspect: () => void;
 }) {
   return (
     <motion.div
       layout={!reduced}
-      initial={reduced ? false : { opacity: 0, scale: 0.84 }}
+      initial={reduced ? false : { opacity: 0, scale: 0.86 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
+      exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.82 }}
       transition={SPRING_UI}
-      className={`tft-unit-chip star-${unit.star} rarity-${unit.rarity}`}
     >
-      <button type="button" className="tft-unit-main" onClick={onToggle}>
-        <span className="stars">{'★'.repeat(unit.star)}</span>
-        <strong>{unit.name}</strong>
-        <small>{unit.tags.slice(0, 2).join('·')}</small>
-      </button>
-      <button type="button" className="tft-unit-sell" onClick={onSell} title={`出售 +${unit.cost} 金`}>
-        卖
-      </button>
+      <TacticalCardTile
+        cardDefId={unit.cardDefId}
+        name={unit.name}
+        rarity={unit.rarity}
+        tags={unit.tags}
+        star={unit.star}
+        compact={compact}
+        onPrimary={onToggle}
+        onSell={onSell}
+        onInspect={onInspect}
+      />
     </motion.div>
   );
 }
@@ -764,7 +773,7 @@ function TftCombatView({
 
   return (
     <motion.section
-      className="tft-stage-card tft-combat-stage"
+      className="battle-glass-card tft-stage-card tft-combat-stage"
       initial={reduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={SPRING_UI}
@@ -818,6 +827,7 @@ function TftCombatView({
                 onClick={() => onSkill(sk.id)}
                 title={sk.desc}
               >
+                <SkillGlyph skill={sk.id} />
                 <span>{sk.name}</span>
                 <b>{sk.cost}金</b>
               </button>

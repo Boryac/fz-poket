@@ -6,6 +6,7 @@ import { classForCard, computeSynergies } from '@/data/synergies';
 import { TftArena } from '@/components/battle/TftArena';
 import { useGameStore } from '@/store/useGameStore';
 import { useBattleStore } from '@/store/useBattleStore';
+import { useTftStore } from '@/store/useTftStore';
 import { RarityBadge } from '@/components/ui/RarityBadge';
 import { IconArrowLeft, IconShield } from '@/components/ui/Icons';
 import { BattleLeaderboardDrawer } from '@/components/battle/BattleLeaderboardDrawer';
@@ -143,13 +144,28 @@ export default function BattlePage() {
   const forfeitAndReturn = useBattleStore((s) => s.forfeitAndReturn);
   const sendRematch = useBattleStore((s) => s.sendRematch);
   const resetToPrep = useBattleStore((s) => s.resetToPrep);
+  const tftLobby = useTftStore((s) => s.lobby);
+  const tftQueue = useTftStore((s) => s.queue);
+
+  const inActive1v1 = phase === 'matched' || phase === 'playing' || phase === 'roundEnd' || phase === 'augment';
+  const inActiveTft = battleMode === 'tft' && Boolean(tftLobby && !tftLobby.finished && !tftLobby.me?.eliminated);
+  const isLockedInBattle = inActive1v1 || inActiveTft;
 
   useEffect(() => {
     if (!account?.authenticated) return;
     void loadConfig();
     void loadLoadout();
     connect();
-    return () => disconnect();
+    return () => {
+      if (useBattleStore.getState().phase === 'result') {
+        useBattleStore.getState().resetToPrep();
+      }
+      const tl = useTftStore.getState().lobby;
+      if (tl && (tl.finished || tl.me?.eliminated)) {
+        useTftStore.getState().leaveFinished();
+      }
+      disconnect();
+    };
   }, [account?.authenticated, connect, disconnect, loadConfig, loadLoadout]);
 
   useEffect(() => {
@@ -166,14 +182,14 @@ export default function BattlePage() {
   }, [matchNotice]);
 
   useEffect(() => {
-    if (phase !== 'matched' && phase !== 'playing' && phase !== 'roundEnd') return;
+    if (!isLockedInBattle) return;
     const guard = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', guard);
     return () => window.removeEventListener('beforeunload', guard);
-  }, [phase]);
+  }, [isLockedInBattle]);
 
   const counts = useMemo(() => ownedCountMap(cards), [cards]);
   const serverNow = clock + serverOffset;
@@ -181,6 +197,22 @@ export default function BattlePage() {
   const phaseAnim = phaseVariants(reduced);
 
   const handleBack = () => {
+    if (isLockedInBattle) {
+      battleHaptic.wrong();
+      useBattleStore.setState({ matchNotice: '对局进行中，请先完赛或点击「弃权」' });
+      return;
+    }
+    if (battleMode === 'tft') {
+      if (tftQueue) {
+        void useTftStore.getState().cancelQueue();
+        return;
+      }
+      if (tftLobby && (tftLobby.finished || tftLobby.me?.eliminated)) {
+        useTftStore.getState().leaveFinished();
+      }
+      navigate('/play/map');
+      return;
+    }
     switch (resolveBattleBack(phase)) {
       case 'cancel-queue':
         void cancelQueue();
@@ -243,12 +275,13 @@ export default function BattlePage() {
         <BattleTopbar
           phase={phase}
           connected={connected}
+          locked={isLockedInBattle}
           onBack={handleBack}
           onForfeit={() => setLeaveConfirm(true)}
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
         />
 
-        {phase === 'prep' && (
+        {phase === 'prep' && !tftLobby && !tftQueue && (
           <div className="battle-mode-switcher" role="tablist" aria-label="对战模式">
             <button
               type="button"
@@ -336,12 +369,14 @@ export default function BattlePage() {
 function BattleTopbar({
   phase,
   connected,
+  locked,
   onBack,
   onForfeit,
   onOpenLeaderboard,
 }: {
   phase: string;
   connected: boolean;
+  locked: boolean;
   onBack: () => void;
   onForfeit: () => void;
   onOpenLeaderboard: () => void;
@@ -359,9 +394,22 @@ function BattleTopbar({
             : '答题对战';
   return (
     <header className="battle-topbar">
-      <button type="button" className="battle-back-pill" aria-label="返回" onClick={onBack}>
-        <IconArrowLeft size={15} />
-        <span>返回</span>
+      <button
+        type="button"
+        className={`battle-back-pill ${locked ? 'locked' : ''}`}
+        aria-label={locked ? '对局进行中禁止返回主页' : '返回'}
+        title={locked ? '对局进行中，请先完赛或弃权' : '返回地图'}
+        onClick={onBack}
+      >
+        {locked ? (
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <rect x="5" y="11" width="14" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        ) : (
+          <IconArrowLeft size={15} />
+        )}
+        <span>{locked ? '对局中' : '返回'}</span>
       </button>
       <div className="battle-title">{title}</div>
       <div className="battle-topbar-right">
