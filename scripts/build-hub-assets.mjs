@@ -3,10 +3,10 @@
 //
 // 运行：node scripts/build-hub-assets.mjs
 // 输出：
-//   web/public/assets/hub/poster/act1-{landscape,portrait}.webp
-//   web/public/assets/hub/depth/act1-{landscape,portrait}-depth.webp
+//   web/public/assets/hub/poster/act[1-5]-{landscape,portrait}.webp
+//   web/public/assets/hub/depth/act[1-5]-{landscape,portrait}-depth.webp
 //   web/public/assets/hub/manifest.json
-//   .integration-logs/hub/depth-act1-{landscape,portrait}.png  （审稿预览）
+//   .integration-logs/hub/depth-act[1-5]-{landscape,portrait}.png  （审稿预览）
 //
 // Depth Map 约定：白 = 近（靠近相机，+Z），黑 = 远；供顶点着色器沿 Z 做 2.5D 位移。
 // 深度不是纯算法估计：以“竖向先验 + 细节量 + 每个画心的手工区域权重”合成后平滑，
@@ -126,10 +126,40 @@ const RECIPES = {
   ],
 };
 
-async function buildDepth(orientation) {
-  const recipe = RECIPES[orientation];
+// 按画中消失点与遮挡关系划分区域，坐标是各画幅内的归一化位置。
+function chapterLayers(act, portrait) {
+  const rect = (z, x0, x1, y0, y1) => (d, u, v) =>
+    mix(d, z, rectMask(u, v, x0, x1, y0, y1, 0.04) * 0.94);
+  const oval = (z, x, y, w, h) => (d, u, v) =>
+    mix(d, z, ellipseMask(u, v, x, y, w, h, 0.16) * 0.95);
+  switch (act) {
+    case 2: // 骑楼从左向右退远，水面向观察者延伸
+      return [rect(0.3, 0.48, 1, 0.24, 0.58),
+        rect(0.68, 0, portrait ? 0.47 : 0.51, 0.15, 0.65),
+        (d, u, v) => mix(d, 0.94, smoothstep(0.65, 1, v))];
+    case 3: // 石阶、洋楼和榕树
+      return [rect(0.43, 0, 0.35, 0.19, 0.76),
+        oval(0.79, 0.8, 0.1, 0.45, 0.27),
+        rect(0.82, 0.74, 1, 0.45, 1),
+        (d, u, v) => mix(d, 0.9, smoothstep(0.65, 1, v))];
+    case 4: // 远塔、近窗和砚台
+      return [rect(0.18, portrait ? 0.29 : 0.48, 0.8, 0, 0.66),
+        ...(portrait ? [oval(0.67, 0.99, 0.36, 0.18, 0.46)] : [rect(0.77, 0, 0.41, 0, 0.78)]),
+        rect(0.88, 0, portrait ? 1 : 0.59, 0.77, 1),
+        oval(0.91, portrait ? 0.73 : 0.42, portrait ? 0.77 : 0.64, 0.063, 0.11)];
+    case 5: // 江心岛、榕树及沿岸小店
+      return [rect(0.5, 0.02, 0.81, 0.43, 0.72),
+        oval(0.72, portrait ? 0.25 : 0.56, 0.37, 0.29, 0.34),
+        rect(0.76, 0, 0.84, 0.64, 0.76),
+        (d, u, v) => mix(d, 0.95, smoothstep(0.74, 1, v))];
+    default: return RECIPES[portrait ? 'portrait' : 'landscape'];
+  }
+}
+
+async function buildDepth(orientation, act) {
+  const recipe = chapterLayers(act, orientation === 'portrait');
   if (!recipe) return null;
-  const src = join(BG_DIR, `act1-bg-${orientation}.webp`);
+  const src = join(BG_DIR, `act${act}-bg-${orientation}.webp`);
   const landscape = orientation === 'landscape';
   const width = landscape ? 640 : 360;
   const height = landscape ? 360 : 640;
@@ -185,28 +215,31 @@ async function buildDepth(orientation) {
 
   mkdirSync(DEPTH_DIR, { recursive: true });
   mkdirSync(PREVIEW_DIR, { recursive: true });
-  const outWebp = join(DEPTH_DIR, `act1-${orientation}-depth.webp`);
+  const outWebp = join(DEPTH_DIR, `act${act}-${orientation}-depth.webp`);
   await sharp(gray, { raw: { width, height, channels: 1 } })
     .webp({ quality: 86, effort: 5 })
     .toFile(outWebp);
-  const outPng = join(PREVIEW_DIR, `depth-act1-${orientation}.png`);
+  const outPng = join(PREVIEW_DIR, `depth-act${act}-${orientation}.png`);
   await sharp(gray, { raw: { width, height, channels: 1 } })
     .png({ compressionLevel: 9 })
     .toFile(outPng);
-  return { url: `/assets/hub/depth/act1-${orientation}-depth.webp`, width, height, file: outWebp, preview: outPng };
+  return { url: `/assets/hub/depth/act${act}-${orientation}-depth.webp`, width, height, file: outWebp, preview: outPng };
 }
 
-async function buildPoster(orientation) {
-  const src = join(BG_DIR, `act1-bg-${orientation}.webp`);
+async function buildPoster(orientation, act) {
+  const src = join(BG_DIR, `act${act}-bg-${orientation}.webp`);
   const landscape = orientation === 'landscape';
   mkdirSync(POSTER_DIR, { recursive: true });
-  const out = join(POSTER_DIR, `act1-${orientation}.webp`);
-  await sharp(src)
-    .resize({ width: landscape ? 1280 : 720, withoutEnlargement: true })
-    .webp({ quality: 74, effort: 5 })
-    .toFile(out);
+  const out = join(POSTER_DIR, `act${act}-${orientation}.webp`);
+  for (const quality of [74, 65, 56, 45]) {
+    const info = await sharp(src)
+      .resize({ width: landscape ? 1280 : 720, withoutEnlargement: true })
+      .webp({ quality, effort: 5 })
+      .toFile(out);
+    if (info.size <= 150 * KB) break;
+  }
   const meta = await sharp(out).metadata();
-  return { url: `/assets/hub/poster/act1-${orientation}.webp`, width: meta.width ?? 0, height: meta.height ?? 0, file: out };
+  return { url: `/assets/hub/poster/act${act}-${orientation}.webp`, width: meta.width ?? 0, height: meta.height ?? 0, file: out };
 }
 
 function sha256(file) {
@@ -216,11 +249,11 @@ function sha256(file) {
 async function main() {
   mkdirSync(HUB_DIR, { recursive: true });
   const entries = [];
-  for (const orientation of ['landscape', 'portrait']) {
-    const poster = await buildPoster(orientation);
-    const depth = await buildDepth(orientation);
+  for (const act of [1, 2, 3, 4, 5]) for (const orientation of ['landscape', 'portrait']) {
+    const poster = await buildPoster(orientation, act);
+    const depth = await buildDepth(orientation, act);
     entries.push({
-      id: `act1-${orientation}`,
+      id: `act${act}-${orientation}`,
       kind: 'poster',
       url: poster.url,
       width: poster.width,
@@ -230,7 +263,7 @@ async function main() {
     });
     if (depth) {
       entries.push({
-        id: `act1-${orientation}`,
+        id: `act${act}-${orientation}`,
         kind: 'depth',
         url: depth.url,
         width: depth.width,
@@ -240,7 +273,7 @@ async function main() {
       });
     }
   }
-  const manifest = { version: 1, generatedAt: new Date().toISOString(), entries };
+  const manifest = { version: 2, entries };
   writeFileSync(join(HUB_DIR, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 
   let total = 0;
@@ -251,7 +284,7 @@ async function main() {
     console.log(`[${flag}] ${e.kind.padEnd(6)} ${e.url}  ${e.width}x${e.height}  ${kb}KB`);
   }
   console.log(`总量 ${(total / KB).toFixed(1)}KB，manifest 已写入 web/public/assets/hub/manifest.json`);
-  console.log('审稿预览：.integration-logs/hub/depth-act1-{landscape,portrait}.png');
+  console.log('审稿预览：.integration-logs/hub/depth-act[1-5]-{landscape,portrait}.png');
 }
 
 main().catch((error) => {

@@ -54,9 +54,10 @@ function human(kb) {
 
 function auditGlb() {
   const { dir, maxSingleKB, maxTotalMB } = BUDGETS.glb;
-  const files = walk(dir, 'glb');
+  const files = [join(root, dir), join(root, 'web/public')]
+    .filter(existsSync).flatMap(path => walk(path, 'glb'));
   const maxTotalBytes = maxTotalMB * 1024 * KB;
-  summary.push(`\nGLB（web/public/assets3d，单文件 ≤ ${maxSingleKB}KB，总量 ≤ ${maxTotalMB}MB）`);
+  summary.push(`\nGLB（assets3d + web/public，单文件 ≤ ${maxSingleKB}KB，总量 ≤ ${maxTotalMB}MB）`);
   if (files.length === 0) {
     summary.push('  （无 GLB 资产，跳过）');
     return;
@@ -135,7 +136,14 @@ function auditHub() {
   try {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
-    if (entries.length === 0) failures.push('灯箱 manifest.json 没有条目');
+    for (let n = 1; n <= 5; n++) {
+      for (const orientation of ['landscape', 'portrait']) {
+        for (const kind of ['depth', 'poster']) {
+          const id = `act${n}-${orientation}`;
+          if (!entries.some(e => e.id === id && e.kind === kind)) failures.push(`缺少 ${id} ${kind}`);
+        }
+      }
+    }
     for (const entry of entries) {
       const relPath = String(entry.url ?? '').replace(/^\//, '');
       const file = join(root, 'web/public', relPath);

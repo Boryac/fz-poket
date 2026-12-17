@@ -1,6 +1,5 @@
 {
-  "version": 1,
-  "generatedAt": "2026-12-17T10:27:11.714Z",
+  "version": 2,
   "entries": [
     {
       "id": "act1-landscape",
@@ -37,6 +36,150 @@
       "height": 640,
       "bytes": 2582,
       "sha256": "4bf0b74ac13d7fcb801667c2d1dca34d264bbd4a38f7cd5de4c40e02c81fe827"
+    },
+    {
+      "id": "act2-landscape",
+      "kind": "poster",
+      "url": "/assets/hub/poster/act2-landscape.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 89144,
+      "sha256": "84285012fb45ab6357daabe3bd3c4ff032c390738d52a25d1502c2e094a03725"
+    },
+    {
+      "id": "act2-landscape",
+      "kind": "depth",
+      "url": "/assets/hub/depth/act2-landscape-depth.webp",
+      "width": 640,
+      "height": 360,
+      "bytes": 1844,
+      "sha256": "4dd023addd54635d5d11b11eca8c844ba39a2f204b43bdf28e5c25e3b7203c0b"
+    },
+    {
+      "id": "act2-portrait",
+      "kind": "poster",
+      "url": "/assets/hub/poster/act2-portrait.webp",
+      "width": 720,
+      "height": 1280,
+      "bytes": 115524,
+      "sha256": "ec5f1ac1cc1262cc42047a79f89904d2d8b4d91a1fb8f5ef952fa0116f8a1dae"
+    },
+    {
+      "id": "act2-portrait",
+      "kind": "depth",
+      "url": "/assets/hub/depth/act2-portrait-depth.webp",
+      "width": 360,
+      "height": 640,
+      "bytes": 2118,
+      "sha256": "21c399626f473d12b424fd5484c1a5f2e3431a109ad31f9dc1af6beeb51d5c8f"
+    },
+    {
+      "id": "act3-landscape",
+      "kind": "poster",
+      "url": "/assets/hub/poster/act3-landscape.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 141166,
+      "sha256": "03dccc6158cbd6cec7b0cba7c88fe01dabaa8d6c803cf4b47a0c63f9bebf693e"
+    },
+    {
+      "id": "act3-landscape",
+      "kind": "depth",
+      "url": "/assets/hub/depth/act3-landscape-depth.webp",
+      "width": 640,
+      "height": 360,
+      "bytes": 2470,
+      "sha256": "0f7e22ea010054b9dcff917dc962f1ee85fd48f64df90e8145a2a2ab02436a3a"
+    },
+    {
+      "id": "act3-portrait",
+      "kind": "poster",
+      "url": "/assets/hub/poster/act3-portrait.webp",
+      "width": 720,
+      "height": 1280,
+      "bytes": 149188,
+      "sha256": "f92cfee12e3082ed4c9dc72f821cf3a6583ad2508bcaa5a213c8ed5bba96bc53"
+    },
+    {
+      "id": "act3-portrait",
+      "kind": "depth",
+      "url": "/assets/hub/depth/act3-portrait-depth.webp",
+      "width": 360,
+      "height": 640,
+      "bytes": 2382,
+      "sha256": "8b0bd06ea7110e58e5c8b276c0fdead7188b304108dca86e150c4be06712f73c"
+    },
+    {
+      "id": "act4-landscape",
+      "kind": "poster",
+      "url": "/assets/hub/poster/act4-landscape.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 87334,
+      "sha256": "fa103b3913866cedf4514cd9e361534754b99fce618c5a20c1afed6aea02b883"
+    },
+    {
+      "id": "act4-landscape",
+      "kind": "depth",
+      "url": "/assets/hub/depth/act4-landscape-depth.webp",
+      "width": 640,
+      "height": 360,
+      "bytes": 2176,
+      "sha256": "53ace3af53927f25ae3309c5c53475f43ccade09de535603f3daf40bf35a2c16"
+    },
+    {
+      "id": "act4-portrait",
+      "kind": "poster",
+      "url": "/assets/hub/poster/act4-portrait.webp",
+      "width": 720,
+      "height": 1280,
+      "bytes": 103254,
+      "sha256": "6458a669175cd433341eb365ca1b887cea371cf445c06c5441562e6a1774e7f1"
+    },
+    {
+      "id": "act4-portrait",
+      "kind": "depth",
+      "url": "/assets/hub/depth/act4-portrait-depth.webp",
+      "width": 360,
+      "height": 640,
+      "bytes": 2236,
+      "sha256": "c966be9628122354b3fa4a81a308011d16da5fe5b29cef715bc5e67acbd3ba15"
+    },
+    {
+      "id": "act5-landscape",
+      "kind": "poster",
+      "url": "/assets/hub/poster/act5-landscape.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 125506,
+      "sha256": "909404b595b7a3389e826445a41b030498ee712a4b070e77c2eccad94c295d14"
+    },
+    {
+      "id": "act5-landscape",
+      "kind": "depth",
+      "url": "/assets/hub/depth/act5-landscape-depth.webp",
+      "width": 640,
+      "height": 360,
+      "bytes": 2540,
+      "sha256": "37d3bfc243c0b6fba595b6aad1fcb389083e2d720e2204d1d03521b13bbb9856"
+    },
+    {
+      "id": "act5-portrait",
+      "kind": "poster",
+      "url": "/assets/hub/poster/act5-portrait.webp",
+      "width": 720,
+      "height": 1280,
+      "bytes": 124186,
+      "sha256": "9f4cb25dce88ac0f77d28e6f67d7e1fadf23cf4fe25ba0993286742312c08218"
+    },
+    {
+      "id": "act5-portrait",
+      "kind": "depth",
+      "url": "/assets/hub/depth/act5-portrait-depth.webp",
+      "width": 360,
+      "height": 640,
+      "bytes": 2530,
+      "sha256": "d15b1736b9524bfd2e3734b38431edb0f7dcc60930db066fa99580a1428a5de8"
     }
   ]
 }
