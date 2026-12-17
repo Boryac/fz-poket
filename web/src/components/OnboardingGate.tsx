@@ -20,7 +20,7 @@ import {
 const ENTRY_URL =
   typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search;
 
-export function useOnboardingGate(): void {
+export function useOnboardingGate(): boolean {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const ready = useGameStore((s) => s.ready);
@@ -93,4 +93,8 @@ export function useOnboardingGate(): void {
     }
     prevStep.current = step;
   }, [mode, ready, error, state.step, pathname, search, file, progress, navigate]);
+
+  // 启动时地图只是跳板。等门禁分流后才挂载地图并处理到达任务。
+  return mode !== 'demo' && !error && pathname === '/play/map' &&
+    isEntryUrl(ENTRY_URL) && !entered.current && (!ready || state.step !== 'free');
 }

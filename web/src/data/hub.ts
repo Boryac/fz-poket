@@ -1,6 +1,6 @@
 // 「榕城灯箱 · 立体长卷」数据与纯逻辑（不依赖 React / three，便于单测）。
-// Phase 1 纵切片只完整实现 act1；其余四幕提供卷签元数据用于锁定态展示。
-import type { StoryFile, StoryProgress, StoryUnlockKey, UserCard } from '@/types';
+
+import type { StoryUnlockKey, UserCard } from '@/types';
 
 export type HubActNumber = 1 | 2 | 3 | 4 | 5;
 export type HubOrientation = 'landscape' | 'portrait';
@@ -71,21 +71,20 @@ export interface HubScrollEntry {
   title: string;
   landmark: string;
   subtitle: string;
-  implemented: boolean;
 }
 
-/** 五幕卷签（卷轴索引）元数据；act1 已实现，其余为锁定占位。 */
+/** 五幕卷签（卷轴索引）元数据；开放范围由剧情进度控制。 */
 export const HUB_SCROLL: HubScrollEntry[] = [
-  { act: 1, id: 'act1', title: '第一幕 · 巷口接卷', landmark: '三坊七巷', subtitle: '牌坊灯笼 · 启卷卡包', implemented: true },
-  { act: 2, id: 'act2', title: '第二幕 · 残页生隙', landmark: '上下杭', subtitle: '古桥骑楼 · 坊市商行', implemented: false },
-  { act: 3, id: 'act3', title: '第三幕 · 守候时刻', landmark: '烟台山', subtitle: '红砖洋楼 · 闽都舆图', implemented: false },
-  { act: 4, id: 'act4', title: '第四幕 · 砚上论剑', landmark: '乌塔', subtitle: '石塔砚台 · 灵犀对弈', implemented: false },
-  { act: 5, id: 'act5', title: '第五幕 · 小店有客', landmark: '中洲岛小店', subtitle: '江心暖窗 · 修行养成', implemented: false },
+  { act: 1, id: 'act1', title: '第一幕 · 巷口接卷', landmark: '三坊七巷', subtitle: '牌坊灯笼 · 启卷卡包' },
+  { act: 2, id: 'act2', title: '第二幕 · 残页生隙', landmark: '上下杭', subtitle: '古桥骑楼 · 坊市商行' },
+  { act: 3, id: 'act3', title: '第三幕 · 守候时刻', landmark: '烟台山', subtitle: '红砖洋楼 · 闽都舆图' },
+  { act: 4, id: 'act4', title: '第四幕 · 砚上论剑', landmark: '乌塔', subtitle: '石塔砚台 · 灵犀对弈' },
+  { act: 5, id: 'act5', title: '第五幕 · 小店有客', landmark: '中洲岛小店', subtitle: '江心暖窗 · 修行养成' },
 ];
 
 /**
  * 第一幕完整配置。热点/灯笼锚点分别给出横屏与竖屏两套画心局部坐标，
- * 由舞台每帧把画心锚点投影到屏幕，DOM 热点层不随宽高比或视差漂移。
+ * 用于平面降级。立体街巷按 StageCamera 中实际道具位置逐帧投影。
  */
 export const HUB_STAGE_ACT1: HubStageConfig = {
   act: 1,
@@ -177,9 +176,6 @@ export const STAGE_CAM_DIST = 18;
 export const STAGE_PLATE_OVERSCAN = 1.04;
 /** Depth Map 驱动的最大 Z 位移：±0.25 世界单位。 */
 export const PLATE_DEPTH_AMP = 0.5;
-/** 可交互灯笼固定最前层（画心最前 0.25，灯笼本体半径 ~0.29 → 仍有 ~0.31 安全间距）。 */
-export const PLATE_LANTERN_Z = 0.85;
-
 export function computeStageLayout(
   aspect: number,
   orientation: HubOrientation,
@@ -204,31 +200,6 @@ export function anchorToWorld(anchor: HubAnchor, plateW: number, plateH: number)
 
 export function isHotspotUnlocked(hotspot: Pick<HubHotspot, 'requires'>, unlocks: StoryUnlockKey[]): boolean {
   return !hotspot.requires || unlocks.includes(hotspot.requires);
-}
-
-/**
- * 已解锁幕：由服务端权威的剧情进度推导（跳过全开；从未进入只有第一幕）。
- * 本地不再单独维护 unlockedActs 内存数组，刷新/换设备都一致。
- */
-export function deriveUnlockedActs(
-  file: StoryFile | null,
-  progress: StoryProgress | null | undefined,
-): HubActNumber[] {
-  if (!file || file.acts.length === 0) return [1];
-  const all = file.acts
-    .map((act) => act.no)
-    .filter((no): no is HubActNumber => no >= 1 && no <= 5)
-    .sort((a, b) => a - b);
-  if (all.length === 0) return [1];
-  if (!progress) return [1];
-  if (progress.skipped) return all;
-  const index = file.acts.findIndex((act) => act.id === progress.actId);
-  if (index < 0) return [1];
-  const unlocked = file.acts
-    .slice(0, index + 1)
-    .map((act) => act.no)
-    .filter((no): no is HubActNumber => no >= 1 && no <= 5);
-  return unlocked.length > 0 ? unlocked : [1];
 }
 
 export interface HubQualityEnv {

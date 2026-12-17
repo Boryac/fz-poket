@@ -9,6 +9,7 @@
   width: 100%;
   overflow: hidden;
   background: transparent;
+  pointer-events: auto;
   color: var(--ink-900);
   font-family: var(--font);
   user-select: none;
@@ -24,18 +25,19 @@
   container-type: size;
 }
 
-/* 背景铺满整页（含顶栏、对白区与安全区）：cover 裁切填满，绝不拉伸变形 */
-.story-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  z-index: 0;
+.story-replay {
+  color: #fff6da;
+  font-size: 13px;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px #241506;
 }
-
-/* 压暗顶底边缘，中上部 65% 保持通透以露出实时 3D 箱庭 */
+.story-page .story-btn {
+  min-height: 44px;
+}
+@media (max-width: 410px) {
+  .story-page .story-btn.small { padding: 0 8px; }
+  .story-page .story-topbar { gap: 4px; padding-inline: 8px; }
+}
 .story-veil {
   position: absolute;
   inset: 0;

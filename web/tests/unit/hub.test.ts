@@ -9,7 +9,6 @@ import {
   anchorFor,
   anchorToWorld,
   computeStageLayout,
-  deriveUnlockedActs,
   isHotspotUnlocked,
   loadDailyLanterns,
   localDateKey,
@@ -21,35 +20,16 @@ import {
   type HubAnchor,
   type StorageLike,
 } from '@/data/hub';
-import type { StoryFile } from '@/types';
-
-function makeFile(): StoryFile {
-  return {
-    version: 'test',
-    acts: [1, 2, 3, 4, 5].map((no) => ({
-      id: `act${no}`,
-      no,
-      title: `第${no}幕`,
-      summary: '',
-      scene: { bg: `act${no}-bg-landscape.webp`, tone: '' },
-      unlocks: no === 1 ? ['open', 'collection'] : no === 2 ? ['shop', 'exchange'] : no === 4 ? ['battle'] : no === 5 ? ['growth'] : [],
-      entryRewards: [],
-      beats: [],
-      steps: [],
-    })) as StoryFile['acts'],
-  };
-}
 
 function inUnit(anchor: HubAnchor): boolean {
   return anchor.u >= 0 && anchor.u <= 1 && anchor.v >= 0 && anchor.v <= 1;
 }
 
-describe('灯箱配置（act1 纵切片）', () => {
-  it('五幕卷签齐全，只有第一幕已实现', () => {
+describe('五面走马灯', () => {
+  it('五幕卷签齐全，按剧情顺序排列', () => {
     expect(HUB_SCROLL).toHaveLength(5);
     expect(HUB_SCROLL.map((e) => e.act)).toEqual([1, 2, 3, 4, 5]);
-    expect(HUB_SCROLL.filter((e) => e.implemented)).toHaveLength(1);
-    expect(HUB_SCROLL[0].implemented).toBe(true);
+    expect(HUB_SCROLL.map(e=>e.id)).toEqual(['act1','act2','act3','act4','act5']);
   });
 
   it('act1 热点横竖屏两套锚点都在画心内，且路由/解锁键合法', () => {
@@ -124,19 +104,6 @@ describe('舞台布局与 overscan', () => {
 });
 
 describe('解锁推导（由剧情进度权威推导，不存内存）', () => {
-  const file = makeFile();
-  it('无进度 / 未进入 → 只有第一幕', () => {
-    expect(deriveUnlockedActs(file, null)).toEqual([1]);
-    expect(deriveUnlockedActs(null, null)).toEqual([1]);
-  });
-  it('进入第 N 幕 → 解锁到第 N 幕', () => {
-    expect(deriveUnlockedActs(file, { actId: 'act1', beat: 0, skipped: false, steps: [], unlocks: [] })).toEqual([1]);
-    expect(deriveUnlockedActs(file, { actId: 'act2', beat: 0, skipped: false, steps: [], unlocks: [] })).toEqual([1, 2]);
-    expect(deriveUnlockedActs(file, { actId: 'act4', beat: 0, skipped: false, steps: [], unlocks: [] })).toEqual([1, 2, 3, 4]);
-  });
-  it('跳过剧情 → 五幕全开', () => {
-    expect(deriveUnlockedActs(file, { actId: 'act1', beat: 0, skipped: true, steps: [], unlocks: [] })).toEqual([1, 2, 3, 4, 5]);
-  });
   it('热点解锁键判定', () => {
     expect(isHotspotUnlocked({ requires: 'open' }, ['open', 'collection'])).toBe(true);
     expect(isHotspotUnlocked({ requires: 'open' }, ['collection'])).toBe(false);

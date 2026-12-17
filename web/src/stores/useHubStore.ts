@@ -5,13 +5,11 @@ import {
   HUB_STAGE_ACT1,
   loadDailyLanterns,
   saveDailyLanterns,
-  type HubActNumber,
   type HubQuality,
   type HubQualityOverride,
 } from '@/data/hub';
 
 const QUALITY_KEY = 'fz_hub_quality';
-const SEEN_KEY = 'fz_hub_seen';
 
 function safeStorage(): Storage | null {
   try {
@@ -42,47 +40,20 @@ function writeQualityOverride(value: HubQualityOverride): void {
   }
 }
 
-function readSeen(): boolean {
-  try {
-    return safeStorage()?.getItem(SEEN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeSeen(): void {
-  try {
-    safeStorage()?.setItem(SEEN_KEY, '1');
-  } catch {
-    /* ignore */
-  }
-}
-
 export interface HubState {
-  activeAct: HubActNumber;
   /** 当前聚焦的热点/灯笼节点 id */
   focusNodeId: string | null;
-  hoveredNodeId: string | null;
   qualityOverride: HubQualityOverride;
   resolvedQuality: HubQuality;
-  /** 每次重播展卷 +1，StageScene 监听它重跑 uReveal */
-  revealSeq: number;
-  /** 本轮 uReveal 是否已结束（仅影响舞台表现，持久化的是 introSeen） */
-  revealDone: boolean;
-  introSeen: boolean;
   /** 灯箱内浮层：藏卡卷册 */
   sheet: 'collection' | null;
   divinationOpen: boolean;
   lanternsLit: string[];
   toast: string | null;
 
-  setActiveAct: (act: HubActNumber) => void;
   setFocusNodeId: (id: string | null) => void;
-  setHoveredNodeId: (id: string | null) => void;
   setQualityOverride: (quality: HubQualityOverride) => void;
   setResolvedQuality: (quality: HubQuality) => void;
-  replayReveal: () => void;
-  finishReveal: () => void;
   setSheet: (sheet: 'collection' | null) => void;
   setDivinationOpen: (open: boolean) => void;
   toggleLantern: (id: string) => void;
@@ -91,20 +62,14 @@ export interface HubState {
 }
 
 export const useHubStore = create<HubState>((set) => ({
-  activeAct: 1,
   focusNodeId: null,
-  hoveredNodeId: null,
   qualityOverride: readQualityOverride(),
   resolvedQuality: 'high',
-  revealSeq: 0,
-  revealDone: readSeen(),
-  introSeen: readSeen(),
   sheet: null,
   divinationOpen: false,
   lanternsLit: loadDailyLanterns(),
   toast: null,
 
-  setActiveAct: (activeAct) => set({ activeAct, focusNodeId: null }),
   // 聚焦新节点时收起浮层；清空聚焦（null）时保留刚打开的内嵌浮层（藏卡/圣杯）。
   setFocusNodeId: (focusNodeId) =>
     set((state) => ({
@@ -112,17 +77,11 @@ export const useHubStore = create<HubState>((set) => ({
       sheet: focusNodeId ? null : state.sheet,
       divinationOpen: focusNodeId ? false : state.divinationOpen,
     })),
-  setHoveredNodeId: (hoveredNodeId) => set({ hoveredNodeId }),
   setQualityOverride: (qualityOverride) => {
     writeQualityOverride(qualityOverride);
     set({ qualityOverride });
   },
   setResolvedQuality: (resolvedQuality) => set({ resolvedQuality }),
-  replayReveal: () => set((state) => ({ revealSeq: state.revealSeq + 1, revealDone: false })),
-  finishReveal: () => {
-    writeSeen();
-    set({ revealDone: true, introSeen: true });
-  },
   setSheet: (sheet) => set({ sheet }),
   setDivinationOpen: (divinationOpen) => set({ divinationOpen }),
   toggleLantern: (id) =>

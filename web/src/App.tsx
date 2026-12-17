@@ -7,6 +7,7 @@ import { AudioBridge } from './components/ui/AudioBridge';
 import { CaizongFrame } from './components/growth/CaizongFrame';
 import { StoryCoach } from './components/story/StoryCoach';
 import { StoryGate } from './components/story/StoryGate';
+import { usePrivacyAccepted } from './game/privacy';
 import { useOnboardingGate } from './components/OnboardingGate';
 import { FULLSCREEN_PREFIXES } from './components/ui/nav';
 import { useGameStore } from './store/useGameStore';
@@ -34,7 +35,7 @@ const OddsPage = lazy(() => import('./pages/OddsPage'));
 const ShopPage = lazy(() => import('./pages/ShopPage'));
 const ResultPage = lazy(() => import('./pages/ResultPage'));
 const SharePage = lazy(() => import('./pages/SharePage'));
-// 灯箱宿主只在首次访问 /play/hub 时按需加载；进入后常驻保活（子页往返冻结而不是销毁重建）。
+// 灯箱宿主只在首次访问剧情或 /play/hub 时按需加载；进入后常驻保活（子页往返冻结而不是销毁重建）。
 const HubStageHost = lazy(() => import('./components/hub/HubStageHost'));
 
 function Loading() {
@@ -54,7 +55,7 @@ function Loading() {
  * 到达任务所在页面即尝试完成当前步骤：attested 类步骤（陪菜总出门、进养成页等）
  * 靠这一步收尾；带服务端核验的步骤会被服务端温和拒绝，等真实动作后再完成。
  */
-function useStoryArrivalProgress() {
+function useStoryArrivalProgress(redirecting: boolean) {
   const { pathname } = useLocation();
   const file = useStoryStore((s) => s.file);
   const progress = useStoryStore((s) => s.progress);
@@ -62,12 +63,12 @@ function useStoryArrivalProgress() {
   const mode = useGameStore((s) => s.mode);
 
   useEffect(() => {
-    if (mode === 'demo' || !file || !progress || progress.skipped) return;
+    if (redirecting || pathname === '/play/story' || mode === 'demo' || !file || !progress || progress.skipped) return;
     const task = currentTask(file, progress);
     if (!task) return;
     if (pathname !== storyRoute(task.step.route)) return;
     void completeCurrentStep();
-  }, [pathname, file, progress, mode, completeCurrentStep]);
+  }, [pathname, file, progress, mode, completeCurrentStep, redirecting]);
 }
 
 export default function App() {
@@ -77,7 +78,10 @@ export default function App() {
   const mode = useGameStore((s) => s.mode);
   const loadStory = useStoryStore((s) => s.load);
   const fullscreen = FULLSCREEN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-  const isHubRoute = pathname.startsWith('/play/hub');
+  const isHubRoute = pathname === '/play/hub';
+  const authenticated = useGameStore((s) => s.account?.authenticated);
+  const privacy = usePrivacyAccepted();
+  const stageActive = (isHubRoute || pathname === '/play/story') && (mode === 'demo' || (privacy && !!authenticated));
   const [hubMounted, setHubMounted] = useState(false);
 
   useEffect(() => {
@@ -90,26 +94,26 @@ export default function App() {
 
   // 首次进入长卷才挂载宿主；之后常驻（离开时由宿主冻结，不销毁 WebGL Context）。
   useEffect(() => {
-    if (isHubRoute) setHubMounted(true);
-  }, [isHubRoute]);
+    if (stageActive) setHubMounted(true);
+  }, [stageActive]);
 
-  useOnboardingGate();
-  useStoryArrivalProgress();
+  const redirecting = useOnboardingGate();
+  useStoryArrivalProgress(redirecting);
 
   // Hub 的舞台与覆盖层由 HubStageHost 渲染；路由页本身留空，main 不拦截指针。
   const passThroughPointer = isHubRoute;
 
   return (
     <div className="relative mx-auto flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--surface-50)]">
-      {hubMounted && (
+      {(hubMounted || stageActive) && (
         <Suspense fallback={null}>
-          <HubStageHost active={isHubRoute} />
+          <HubStageHost active={stageActive} />
         </Suspense>
       )}
       <AudioBridge />
       {!fullscreen && <DesktopNav />}
       <main className={`relative z-10 min-h-0 flex-1 ${passThroughPointer ? 'pointer-events-none' : ''}`}>
-        <Suspense fallback={<Loading />}>
+        <Suspense fallback={stageActive ? null : <Loading />}>
           <motion.div
             key={pathname}
             className={`h-full w-full ${passThroughPointer ? 'pointer-events-none' : ''}`}
@@ -118,7 +122,7 @@ export default function App() {
             transition={{ duration: reduced ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
           >
             <Routes>
-              <Route path="/play/map" element={<MapPage />} />
+              <Route path="/play/map" element={redirecting ? null : <MapPage />} />
               <Route path="/play/hub" element={<HubPage />} />
               <Route path="/play/poi/:id" element={<PoiPage />} />
               <Route path="/play/scan/:poiId" element={<ScanPage />} />
@@ -146,7 +150,7 @@ export default function App() {
         {/* 菜总 iframe 首次进入养成才加载，之后常驻：再进来只是显示，不重新加载。 */}
         <CaizongFrame active={pathname.startsWith('/play/growth')} />
         {/* 新手教练只在非沉浸式页面出现（开包/对战/剧情页自行引导）。 */}
-        {!fullscreen && <StoryCoach />}
+        {!fullscreen && !redirecting && <StoryCoach />}
       </main>
       {!fullscreen && <BottomNav hidden={false} />}
     </div>

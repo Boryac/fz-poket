@@ -1,21 +1,9 @@
+import { useLocation } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  readHubEnv,
-  loadDailyLanterns,
-  resolveHubQuality,
-  type HubOrientation,
-  type HubQuality,
-} from '@/data/hub';
+import { readHubEnv, loadDailyLanterns, resolveHubQuality, type HubOrientation, type HubQuality } from '@/data/hub';
 import { useHubStore } from '@/stores/useHubStore';
 import { useGameStore } from '@/store/useGameStore';
-import {
-  pauseAmbient,
-  preloadSfx,
-  resumeAmbient,
-  setMuted,
-  startAmbient,
-  unlockAudio,
-} from '@/lib/dioramaAudio';
+import { pauseAmbient, preloadSfx, resumeAmbient, setMuted, startAmbient, unlockAudio } from '@/lib/dioramaAudio';
 import { HubExperience } from './HubExperience';
 import '@/styles/hub.css';
 
@@ -35,17 +23,18 @@ function useOrientation(): HubOrientation {
 }
 
 export interface HubStageHostProps {
-  /** 当前是否处于 /play/hub；false 时冻结保活（暂停 rAF/音频，保留 WebGL Context） */
+  /** 当前是否处于长卷或剧情；false 时冻结保活（暂停 rAF/音频，保留 WebGL Context） */
   active: boolean;
 }
 
 /**
- * 灯箱宿主：首次进入 Hub 才由 App lazy 挂载；之后常驻。
+ * 灯箱宿主：首次进入长卷或剧情才由 App lazy 挂载；之后常驻。
  * - 切到开包/图鉴/商店等子页：Canvas 冻结（frameloop='never'）+ 隐藏 + 暂停氛围音，Context 不销毁。
  * - 返回 Hub：直接恢复，无重建卡顿。
  */
 export default function HubStageHost({ active }: HubStageHostProps) {
   const orientation = useOrientation();
+  const ambient = useLocation().pathname === '/play/hub';
   const [env] = useState(readHubEnv);
   const [documentVisible, setDocumentVisible] = useState(() =>
     typeof document === 'undefined' ? true : !document.hidden,
@@ -53,14 +42,10 @@ export default function HubStageHost({ active }: HubStageHostProps) {
 
   const qualityOverride = useHubStore((s) => s.qualityOverride);
   const setResolvedQuality = useHubStore((s) => s.setResolvedQuality);
-  const resolvedQuality: HubQuality = useMemo(
-    () => resolveHubQuality(qualityOverride, env),
-    [qualityOverride, env],
-  );
+  const resolvedQuality: HubQuality = useMemo(() => resolveHubQuality(qualityOverride, env), [qualityOverride, env]);
 
   const soundEnabled = useGameStore((s) => s.soundEnabled);
   const unlockedRef = useRef(false);
-
 
   useEffect(() => {
     setResolvedQuality(resolvedQuality);
@@ -86,7 +71,7 @@ export default function HubStageHost({ active }: HubStageHostProps) {
       if (unlockedRef.current) return;
       unlockedRef.current = true;
       unlockAudio();
-      if (active && !document.hidden && soundEnabled) startAmbient();
+      if (ambient && !document.hidden && soundEnabled) startAmbient();
     };
     window.addEventListener('pointerdown', onGesture, { once: true });
     window.addEventListener('keydown', onGesture, { once: true });
@@ -94,16 +79,16 @@ export default function HubStageHost({ active }: HubStageHostProps) {
       window.removeEventListener('pointerdown', onGesture);
       window.removeEventListener('keydown', onGesture);
     };
-  }, [active, soundEnabled]);
+  }, [ambient, soundEnabled]);
 
   // 保活冻结：离开 Hub 或切后台时暂停氛围音；回来时接着播
   useEffect(() => {
-    if (!active || !documentVisible || !soundEnabled) {
+    if (!ambient || !documentVisible || !soundEnabled) {
       pauseAmbient();
       return;
     }
     if (unlockedRef.current) resumeAmbient();
-  }, [active, documentVisible, soundEnabled]);
+  }, [ambient, documentVisible, soundEnabled]);
 
   useEffect(() => {
     if (!active || !documentVisible) return;
@@ -120,13 +105,13 @@ export default function HubStageHost({ active }: HubStageHostProps) {
 
   // 离开 Hub 时清掉聚焦/浮层，回来是干净的 hero 机位
   useEffect(() => {
-    if (!active) useHubStore.getState().resetTransient();
-  }, [active]);
+    if (!ambient) useHubStore.getState().resetTransient();
+  }, [ambient]);
 
   const running = active && documentVisible && resolvedQuality !== 'low';
 
   return (
-    <div className={`hub-root ${active ? 'is-active' : 'is-paused'}`} aria-hidden={!active}>
+    <div className={`hub-root ${active ? 'is-active' : 'is-paused'}`} aria-hidden={!active} inert={!active}>
       <HubExperience
         orientation={orientation}
         quality={resolvedQuality}

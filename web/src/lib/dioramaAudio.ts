@@ -241,6 +241,7 @@ export function startAmbient(): void {
 
 /** 暂停（保留播放进度）：Hub 切走/切后台时冻结。 */
 export function pauseAmbient(): void {
+  ambientActive = false;
   try {
     if (ambientAudio) ambientAudio.pause();
     if (ambientSynthStop) ambientSynthStop();

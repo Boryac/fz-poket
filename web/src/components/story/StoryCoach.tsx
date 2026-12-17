@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useStoryStore } from '@/store/useStoryStore';
 import { useGameStore } from '@/store/useGameStore';
-import { actById, actRequiredDone, completedSet, currentTask, glowAnchorFor, nextAct, optionalSteps, storyRoute } from '@/data/story';
+import { storyLanding } from '@/data/onboarding';
+import { chapterSession } from '@/data/chapterAccess';
+import { actById, actRequiredDone, completedSet, currentTask, glowAnchorFor, optionalSteps, storyRoute } from '@/data/story';
 import { FULLSCREEN_PREFIXES } from '@/components/ui/nav';
 import { IconArrowRight, IconClose } from '@/components/ui/Icons';
 import { useCoachDisabled } from '@/game/coach';
@@ -75,20 +77,22 @@ export function StoryCoach() {
   // 本幕必做已完成：引导继续剧情（进下一幕）。
   if (!task) {
     if (!actRequiredDone(act, done)) return null;
-    const target = nextAct(file, act.id) ?? act;
+    const session = chapterSession(file, progress, null);
+    if (!session) return null;
+    const target = session.act;
     return (
       <div className="story-coach">
         <div className="story-coach-inner">
           <div className="story-coach-main">
             <div className="story-coach-eyebrow">{act.title}</div>
-            <div className="story-coach-title">本幕已完成</div>
-            <div className="story-coach-hint">{target.id === act.id ? '这一幕讲完了，可以再看看' : `下一幕：${target.title}`}</div>
+            <div className="story-coach-title">本幕任务已完成</div>
+            <div className="story-coach-hint">{session.replay ? '这一幕讲完了，可以再看看' : target.id === act.id ? '继续阅读剩下的故事' : `下一幕：${target.title}`}</div>
           </div>
           <div className="story-coach-actions">
             <button
               type="button"
               className="story-btn primary"
-              onClick={() => navigate(`/play/story?act=${target.id}`)}
+              onClick={() => navigate(storyLanding(file, progress))}
             >
               继续剧情
             </button>

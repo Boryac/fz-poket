@@ -1,28 +1,28 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { Canvas, useFrame, useThree, useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
-import {
-  HUB_STAGE_ACT1,
-  PLATE_LANTERN_Z,
-  PLATE_DEPTH_AMP,
-  STAGE_CAM_DIST,
-  STAGE_CAM_FOV,
-  anchorFor,
-  anchorToWorld,
-  computeStageLayout,
-  type HubOrientation,
-} from '@/data/hub';
+import { HUB_STAGE_ACT1, computeStageLayout, type HubOrientation } from '@/data/hub';
 import { useHubStore } from '@/stores/useHubStore';
-import { StageCamera, type ProjectedPin, type StagePinDef } from './StageCamera';
+import { StageCamera, layout, step, type ProjectedPin } from './StageCamera';
 import { StagePlate } from './StagePlate';
-import { StageProps } from './StageProps';
+import { ParticleField } from './StageProps';
+import { Desk, Lantern, Prop, RoundLamp } from './art';
+import type { Phase } from './HubExperience';
 
+const Flight = lazy(() => import('./flight').then((m) => ({ default: m.Flight })));
 export interface StageCanvasProps {
   orientation: HubOrientation;
   quality: 'high' | 'medium';
   running: boolean;
+  phase: Phase;
+  table: boolean;
+  act: number;
+  drag: { current: number };
+  pointer: { current: { x: number; y: number } };
+  unlocked: number[];
+  onFinish: () => void;
   coarsePointer: boolean;
-  onSceneReady: () => void;
+  onSceneReady: (ready: boolean) => void;
   onContextLost: () => void;
   onProject: (pins: ProjectedPin[]) => void;
 }
@@ -37,30 +37,35 @@ function makeFallbackDepth(): THREE.DataTexture {
   return tex;
 }
 
-function useStageTextures(artUrl: string, depthUrl: string) {
-  const [textures, setTextures] = useState<{ plate: THREE.Texture; depth: THREE.Texture } | null>(null);
+function useStageTextures(artUrl: string, depthUrl: string, fail: () => void) {
+  const [textures, setTextures] = useState<{ source: string; plate: THREE.Texture; depth: THREE.Texture } | null>(null);
   useEffect(() => {
+    if (!artUrl) {
+      setTextures(null);
+      return;
+    }
     let cancelled = false;
     let localPlate: THREE.Texture | null = null;
     let localDepth: THREE.Texture | null = null;
     let settled = 0;
     const loader = new THREE.TextureLoader();
     setTextures(null);
+    const timer = window.setTimeout(() => {
+      if (!cancelled) fail();
+    }, 12000);
 
     const finish = () => {
       settled += 1;
       if (settled < 2) return;
+      window.clearTimeout(timer);
       if (cancelled) {
         localPlate?.dispose();
         localDepth?.dispose();
         return;
       }
       if (!localPlate) {
-        const data = new Uint8Array([239, 227, 207, 255]);
-        const fallback = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
-        fallback.colorSpace = THREE.SRGBColorSpace;
-        fallback.needsUpdate = true;
-        localPlate = fallback;
+        fail();
+        return;
       }
       if (!localDepth) localDepth = makeFallbackDepth();
       localPlate.colorSpace = THREE.SRGBColorSpace;
@@ -71,161 +76,36 @@ function useStageTextures(artUrl: string, depthUrl: string) {
       localDepth.minFilter = THREE.LinearFilter;
       localDepth.magFilter = THREE.LinearFilter;
       localDepth.generateMipmaps = false;
-      setTextures({ plate: localPlate, depth: localDepth });
+      setTextures({ source: artUrl, plate: localPlate, depth: localDepth });
     };
 
-    loader.load(artUrl, (tex) => { localPlate = tex; finish(); }, undefined, () => finish());
-    loader.load(depthUrl, (tex) => { localDepth = tex; finish(); }, undefined, () => finish());
+    loader.load(
+      artUrl,
+      (tex) => {
+        localPlate = tex;
+        finish();
+      },
+      undefined,
+      () => finish(),
+    );
+    loader.load(
+      depthUrl,
+      (tex) => {
+        localDepth = tex;
+        finish();
+      },
+      undefined,
+      () => finish(),
+    );
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
       localPlate?.dispose();
       localDepth?.dispose();
     };
-  }, [artUrl, depthUrl]);
-  return textures;
-}
-
-interface StageSceneProps {
-  orientation: HubOrientation;
-  quality: 'high' | 'medium';
-  coarsePointer: boolean;
-  onSceneReady: () => void;
-  onProject: (pins: ProjectedPin[]) => void;
-}
-
-function StageScene({ orientation, quality, coarsePointer, onSceneReady, onProject }: StageSceneProps) {
-  const size = useThree((s) => s.size);
-  const pixelRatio = useThree((s) => s.viewport.dpr);
-  const stage = HUB_STAGE_ACT1;
-  const textures = useStageTextures(stage.art[orientation], stage.depth[orientation]);
-  const { plateW, plateH } = useMemo(
-    () => computeStageLayout(size.width / Math.max(1, size.height), orientation),
-    [size.width, size.height, orientation],
-  );
-
-  const focusNodeId = useHubStore((s) => s.focusNodeId);
-  const revealSeq = useHubStore((s) => s.revealSeq);
-  const introSeen = useHubStore((s) => s.revealDone);
-  const finishReveal = useHubStore((s) => s.finishReveal);
-
-  // High 档后处理按需加载：Medium（移动默认）不下载 postprocessing chunk。
-  const [Post, setPost] = useState<ComponentType | null>(null);
-  useEffect(() => {
-    if (quality !== 'high' || !textures) return;
-    let alive = true;
-    import('./StagePost')
-      .then((mod) => {
-        if (alive) setPost(() => mod.StagePost);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [quality, textures]);
-
-  const revealRef = useRef(introSeen ? 1 : 0);
-  const revealStartRef = useRef<number | null>(null);
-  const revealActiveRef = useRef(!introSeen);
-  const lastRevealSeqRef = useRef(revealSeq);
-
-  useEffect(() => {
-    if (introSeen) {
-      revealRef.current = 1;
-      revealActiveRef.current = false;
-    } else if (revealSeq !== lastRevealSeqRef.current) {
-      lastRevealSeqRef.current = revealSeq;
-      revealRef.current = 0;
-      revealStartRef.current = null;
-      revealActiveRef.current = true;
-    }
-  }, [revealSeq, introSeen]);
-
-  useEffect(() => {
-    if (textures) onSceneReady();
-  }, [textures, onSceneReady]);
-
-  useFrame(({ clock }) => {
-    if (!textures || !revealActiveRef.current) return;
-    if (revealStartRef.current == null) revealStartRef.current = clock.elapsedTime;
-    const elapsed = clock.elapsedTime - revealStartRef.current;
-    const progress = Math.min(1, Math.max(0, elapsed / 1.35));
-    const eased = 1 - Math.pow(1 - progress, 3);
-    revealRef.current = progress >= 1 ? 1 : eased;
-    if (progress >= 1) {
-      revealActiveRef.current = false;
-      revealRef.current = 1;
-      finishReveal();
-    }
-  }, -1);
-
-  const focusAnchor = useMemo(() => {
-    if (!focusNodeId) return null;
-    const hotspot = stage.hotspots.find((h) => h.id === focusNodeId);
-    return hotspot ? anchorFor(hotspot.anchor, orientation) : null;
-  }, [focusNodeId, orientation]);
-
-  const heights = useMemo(() => {
-    const depth = textures?.depth;
-    if (!depth || depth instanceof THREE.DataTexture) return [];
-    const image = depth.image as HTMLImageElement;
-    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    if (!ctx) return [];
-    return stage.hotspots.map(({ anchor }) => {
-      const { u, v } = anchorFor(anchor, orientation);
-      ctx.drawImage(image, u * image.width - 0.5, v * image.height - 0.5, 1, 1, 0, 0, 1, 1);
-      return (ctx.getImageData(0, 0, 1, 1).data[0] / 255 - 0.5) * PLATE_DEPTH_AMP;
-    });
-  }, [textures, orientation, stage]);
-
-  const pins: StagePinDef[] = useMemo(() => {
-    const list: StagePinDef[] = [];
-    for (const [index, hotspot] of stage.hotspots.entries()) {
-      const [x, y] = anchorToWorld(anchorFor(hotspot.anchor, orientation), plateW, plateH);
-      list.push({ id: hotspot.id, position: [x, y, heights[index] ?? 0] });
-    }
-    for (const lantern of stage.lanterns) {
-      const [x, y] = anchorToWorld(anchorFor(lantern.anchor, orientation), plateW, plateH);
-      list.push({ id: lantern.id, position: [x, y, PLATE_LANTERN_Z] });
-    }
-    return list;
-  }, [orientation, plateW, plateH, heights, stage]);
-
-  return (
-    <>
-      <ambientLight intensity={0.95} color="#ffe8cf" />
-      <directionalLight position={[5, 7, 9]} intensity={1.15} color="#ffd6a4" />
-      {textures && (
-        <StagePlate
-          plateTexture={textures.plate}
-          depthTexture={textures.depth}
-          plateW={plateW}
-          plateH={plateH}
-          orientation={orientation}
-          palette={stage.palette}
-          revealRef={revealRef}
-          quality={quality}
-        />
-      )}
-      <StageProps
-        orientation={orientation}
-        plateW={plateW}
-        plateH={plateH}
-        quality={quality}
-        pixelRatio={pixelRatio}
-      />
-      <StageCamera
-        revealRef={revealRef}
-        plateW={plateW}
-        plateH={plateH}
-        focusAnchor={focusAnchor}
-        pins={pins}
-        onProject={onProject}
-        coarsePointer={coarsePointer}
-      />
-      {quality === 'high' && Post && <Post />}
-    </>
-  );
+  }, [artUrl, depthUrl, fail]);
+  return textures?.source === artUrl ? textures : null;
 }
 
 export function StageCanvas({
@@ -236,6 +116,7 @@ export function StageCanvas({
   onSceneReady,
   onContextLost,
   onProject,
+  ...rest
 }: StageCanvasProps) {
   const onLostRef = useRef(onContextLost);
   useEffect(() => {
@@ -262,6 +143,7 @@ export function StageCanvas({
 
   return (
     <Canvas
+      shadows={quality === 'high' ? 'soft' : false}
       frameloop={running ? 'always' : 'never'}
       dpr={dpr}
       gl={{
@@ -271,18 +153,239 @@ export function StageCanvas({
         toneMapping: THREE.NoToneMapping,
         outputColorSpace: THREE.SRGBColorSpace,
       }}
-      camera={{ fov: STAGE_CAM_FOV, near: 0.1, far: 60, position: [0, 0.15, STAGE_CAM_DIST] }}
+      camera={{ fov: 38, near: 0.1, far: 60, position: [0, 0.15, 6] }}
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
       onCreated={handleCreated}
       fallback={null}
     >
-      <StageScene
-        orientation={orientation}
-        quality={quality}
-        coarsePointer={coarsePointer}
-        onSceneReady={onSceneReady}
-        onProject={onProject}
-      />
+      <Suspense fallback={null}>
+        <StageScene
+          {...rest}
+          running={running}
+          onContextLost={onContextLost}
+          orientation={orientation}
+          quality={quality}
+          coarsePointer={coarsePointer}
+          onSceneReady={onSceneReady}
+          onProject={onProject}
+        />
+      </Suspense>
     </Canvas>
+  );
+}
+
+function StageScene(props: StageCanvasProps) {
+  const { phase, quality, onSceneReady, onFinish } = props;
+  const [Post, setPost] = useState<ComponentType | null>(null);
+  useEffect(() => {
+    if (quality !== 'high' || Post) return;
+    let active = true;
+    import('./StagePost')
+      .then((m) => {
+        if (active) setPost(() => m.StagePost);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [quality, Post]);
+  useEffect(() => {
+    if (phase === 'flight') {
+      useLoader.preload(THREE.TextureLoader, '/assets/hub/alley.webp');
+      ['silk', 'timber', 'covers'].forEach((name) => {
+        const img = new Image();
+        img.src = '/assets/hub/art/' + name + '.webp';
+      });
+    }
+  }, [phase]);
+  const { orientation, act } = props;
+  const image = '/assets/story/bg/act' + act + '-bg-' + orientation + '.webp';
+  const depth = '/assets/hub/depth/act' + act + '-' + orientation + '-depth.webp';
+  const textures = useStageTextures(phase === 'hub' ? '' : image, phase === 'hub' ? '' : depth, props.onContextLost);
+  useEffect(() => {
+    onSceneReady(phase !== 'read' || !!textures);
+  }, [onSceneReady, phase, textures]);
+  return (
+    <>
+      {phase === 'flight' ? <Flight onFinish={onFinish} /> : <SetScene {...props} textures={textures} />}
+      {quality === 'high' && Post && <Post />}
+    </>
+  );
+}
+
+// Keep the alley behind the moving camera, with only a small shift for the distant walls.
+function AlleyBackdrop({ waiting }: { waiting: boolean }) {
+  const image = useLoader(THREE.TextureLoader, '/assets/hub/alley.webp');
+  image.colorSpace = THREE.SRGBColorSpace;
+  const mesh = useRef<THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>>(null);
+  useFrame(({ camera }, dt) => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const m = mesh.current!;
+    const height = 2 * 19 * Math.tan((cam.fov * Math.PI) / 360) * 1.08;
+    const width = height * Math.max(cam.aspect, 16 / 9);
+    m.quaternion.copy(cam.quaternion);
+    m.position.copy(cam.position);
+    m.translateZ(-19);
+    m.translateX(-cam.position.x * 0.18 - (cam.aspect < 1 ? width * 0.16 : 0));
+    m.translateY((cam.position.y - 1) * -0.1);
+    m.scale.set(width, (width * 9) / 16, 1);
+    m.material.color.setScalar(THREE.MathUtils.damp(m.material.color.r, waiting ? 0.14 : 0.72, 4, dt));
+  });
+  return (
+    <mesh ref={mesh}>
+      <planeGeometry />
+      <meshBasicMaterial map={image} color={waiting ? '#696969' : '#dddddd'} />
+    </mesh>
+  );
+}
+
+const palettes = ['#eed6b8', '#f3deb8', '#b1c7ae', '#263650', '#c99678'].map((haze, i) => ({
+  ...HUB_STAGE_ACT1.palette,
+  haze,
+  tint: i === 3 ? '#c3d5ff' : '#ffe9d4',
+}));
+const propKinds = ['packs', 'collection', 'divination'] as const;
+const sceneKinds = ['packs', 'packs', 'can', 'ink', 'tea'] as const;
+function SetScene(props: StageCanvasProps & { textures: ReturnType<typeof useStageTextures> }) {
+  const { textures } = props;
+  const { act, phase, quality, orientation, unlocked } = props;
+  const size = useThree((s) => s.size);
+  const aspect = size.width / Math.max(1, size.height);
+  const placement = useMemo(() => layout(aspect), [aspect]);
+  const { phone, y, scale, lamps } = placement;
+  const angle = useRef(-(act - 1) * step);
+  const reveal = useRef(phase === 'read' ? 1 : 0);
+  const lit = useHubStore((s) => s.lanternsLit);
+  const read = phase === 'read';
+  const waiting = phase === 'light';
+  const { plateW, plateH } = computeStageLayout(aspect, orientation);
+  const overlay = useRef<THREE.Group>(null);
+  const prop = useRef<THREE.Group>(null);
+  const warmth = useRef<THREE.PointLight>(null);
+  const titleTime = useRef(0);
+  const arrival = useRef(waiting ? 1 : 0);
+  useFrame(({ camera, clock }, delta) => {
+    if (warmth.current)
+      warmth.current.intensity = THREE.MathUtils.damp(warmth.current.intensity, waiting ? 0.05 : 4.6, 4, delta);
+    if (overlay.current) {
+      const cam = camera as THREE.PerspectiveCamera;
+      const g = overlay.current;
+      g.position.copy(cam.position);
+      g.quaternion.copy(cam.quaternion);
+      g.translateZ(-18);
+      g.scale.setScalar(Math.tan((cam.fov * Math.PI) / 360) / Math.tan((28 * Math.PI) / 360));
+      if (waiting) {
+        arrival.current = Math.max(0, arrival.current - delta * 1.1);
+        reveal.current = arrival.current;
+      }
+    }
+    if (!read) titleTime.current = 0;
+    if (prop.current) {
+      titleTime.current += Math.min(delta, 0.1);
+      const t = titleTime.current;
+      const k = THREE.MathUtils.smootherstep(t, 0, 1.4);
+      const x = -0.366 * aspect * 7.88;
+      if (act === 1) {
+        prop.current.position.set(x, 1.67 + (1 - k) * 2.8, 2.2);
+        prop.current.rotation.set(0.05, -0.24 + 0.4 * (1 - k), 0.033 * Math.sin(clock.elapsedTime));
+      } else {
+        prop.current.position.set(x - (1 - k) * 2.5, phone ? -2.12 : -1.64, 2.2);
+        prop.current.rotation.set(0.4, 0.23, 0);
+      }
+    }
+  }, -1);
+  return (
+    <>
+      <StageCamera {...props} angle={angle} placement={placement} prepared={!!textures} reveal={reveal} />
+      <hemisphereLight args={['#ffeee1', '#7c6380', waiting ? 0.54 : 1.08]} />
+      <directionalLight
+        position={[-4, 5, -1.7]}
+        intensity={waiting ? 0.32 : 1.85}
+        color="#ffcf8c"
+        castShadow={!read && quality === 'high'}
+        shadow-mapSize={[1024, 1024]}
+        shadow-normalBias={0.012}
+        shadow-camera-left={-4}
+        shadow-camera-right={4}
+        shadow-camera-top={4}
+        shadow-camera-bottom={-4}
+      />
+      <directionalLight position={[-2, 3, -4]} intensity={0.94} color="#bad9ff" />
+      {!read && (
+        <>
+          <AlleyBackdrop waiting={waiting} />
+          <pointLight
+            ref={warmth}
+            position={[0, -0.86, 0.52]}
+            color="#ffc06a"
+            intensity={waiting ? 0.05 : 4.6}
+            distance={6}
+          />
+          <mesh position={[0, 2.33, 0]}>
+            <cylinderGeometry args={[0.015, 0.015, 2.3, 8]} />
+            <meshStandardMaterial color="#b67e3a" />
+          </mesh>
+          <Lantern angle={angle} lit={!waiting} unlocked={unlocked} />
+          <group position={[0, y, 0.64]}>
+            <Desk width={phone ? 4.4 : Math.max(6, aspect * 3.6)} depth={2.65} />
+          </group>
+          {placement.props.map((p, i) => (
+            <group key={i} position={p} scale={scale} rotation-y={[0.16, -0.14, 0.14][i]}>
+              <Prop kind={propKinds[i]} />
+            </group>
+          ))}
+          {lamps.map((p, i) => (
+            <group key={i} position={p} scale={phone ? 1.25 : 1.02}>
+              <mesh position-y={1.94}>
+                <cylinderGeometry args={[0.008, 0.008, 3.6, 6]} />
+                <meshBasicMaterial color="#532c20" />
+              </mesh>
+              <RoundLamp lit={lit.includes('lantern-' + (i + 1))} />
+            </group>
+          ))}
+        </>
+      )}
+      {textures && phase !== 'hub' && (
+        <group key={read ? 'story' : 'transition'} ref={read ? undefined : overlay}>
+          <StagePlate
+            plateTexture={textures.plate}
+            depthTexture={textures.depth}
+            plateW={plateW}
+            plateH={plateH}
+            orientation={orientation}
+            palette={palettes[act - 1]}
+            revealRef={reveal}
+            quality={quality}
+            foreground={!read}
+          />
+        </group>
+      )}
+      {read && (
+        <group key={act} ref={prop} scale={phone ? 0.84 : 1.63}>
+          {act === 1 ? (
+            <group scale={0.39}>
+              <mesh position-y={5.1}>
+                <cylinderGeometry args={[0.018, 0.018, 8, 8]} />
+                <meshStandardMaterial color="#874523" />
+              </mesh>
+              <Lantern angle={angle} unlocked={unlocked} lit />
+            </group>
+          ) : (
+            <>
+              <group position-x={-0.48}>
+                <Desk width={2.46} depth={1.54} />
+              </group>
+              <Prop kind={sceneKinds[act - 1]} />
+            </>
+          )}
+        </group>
+      )}
+      <ParticleField
+        plateW={read ? plateW : 7}
+        plateH={read ? plateH : 4}
+        count={quality === 'high' ? 92 : 36}
+        pixelRatio={1}
+      />
+    </>
   );
 }

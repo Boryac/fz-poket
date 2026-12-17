@@ -2,7 +2,8 @@
 // 全部输入都来自服务端权威状态（登录态、剧情进度、解锁推导）+ 本机隐私同意标记，
 // 这样首次启动与再次打开走同一套判断，已完成的步骤不会重复执行。
 import type { StoryAct, StoryFile, StoryProgress, StoryUnlockKey } from '@/types';
-import { actById, actRequiredDone, completedSet, deriveUnlocks } from '@/data/story';
+import { chapterSession } from './chapterAccess';
+import { actRequiredDone, completedSet, deriveUnlocks } from '@/data/story';
 
 export const ALL_UNLOCKS: StoryUnlockKey[] = ['open', 'collection', 'shop', 'exchange', 'battle', 'growth'];
 
@@ -63,15 +64,11 @@ export function firstIncompleteAct(file: StoryFile, progress: StoryProgress | nu
   return file.acts.find((act) => !actRequiredDone(act, done));
 }
 
-/**
- * 剧情继续点：第一个必做未完成的幕；附 resume=1 让剧情页从上次阅读句继续，
- * 避免每次打开都从本幕第一句重播。
- */
 export function storyLanding(file: StoryFile, progress: StoryProgress | null): string {
-  const act = firstIncompleteAct(file, progress) ?? actById(file, progress?.actId ?? '') ?? file.acts[0];
-  if (!act) return '/play/story';
-  const resume = !!progress && progress.actId === act.id && progress.beat > 0;
-  return `/play/story?act=${act.id}${resume ? '&resume=1' : ''}`;
+  const session = chapterSession(file, progress, null);
+  if (!session) return '/play/story';
+  const mode = session.replay ? '&replay=1' : session.start > 0 ? '&resume=1' : '';
+  return '/play/story?act=' + session.act.id + mode;
 }
 
 /** 逐步开启：去能解锁第一个缺失功能的幕（正常情况下剧情完成即已全解锁）。 */
