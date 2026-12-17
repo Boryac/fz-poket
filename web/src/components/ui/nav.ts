@@ -16,6 +16,7 @@ export const FULLSCREEN_PREFIXES = [
   '/play/growth',
   '/play/battle',
   '/play/story',
+  '/play/hub',
 ];
 
 export const NAV_ITEMS = [

@@ -9,9 +9,12 @@ import { StoryCoach } from './components/story/StoryCoach';
 import { StoryGate } from './components/story/StoryGate';
 import { useOnboardingGate } from './components/OnboardingGate';
 import { FULLSCREEN_PREFIXES } from './components/ui/nav';
+import { DioramaStage } from './components/diorama/DioramaStage';
+import { useDioramaStore } from './stores/useDioramaStore';
 import { useGameStore } from './store/useGameStore';
 import { useStoryStore } from './store/useStoryStore';
-import { currentTask, storyRoute } from './data/story';
+import { actRequiredDone, completedSet, currentTask, storyRoute } from './data/story';
+import './styles/diorama.css';
 
 const MapPage = lazy(() => import('./pages/MapPage'));
 const OpenPage = lazy(() => import('./pages/OpenPage'));
@@ -21,6 +24,7 @@ const PacksPage = lazy(() => import('./pages/PacksPage'));
 const CollectionPage = lazy(() => import('./pages/CollectionPage'));
 const BattlePage = lazy(() => import('./pages/BattlePage'));
 const StoryPage = lazy(() => import('./pages/StoryPage'));
+const HubPage = lazy(() => import('./pages/HubPage'));
 const CardDetailPage = lazy(() => import('./pages/CardDetailPage'));
 const ExchangePage = lazy(() => import('./pages/ExchangePage'));
 const RecordsPage = lazy(() => import('./pages/RecordsPage'));
@@ -73,6 +77,11 @@ export default function App() {
   const init = useGameStore((s) => s.init);
   const mode = useGameStore((s) => s.mode);
   const loadStory = useStoryStore((s) => s.load);
+  const storyFile = useStoryStore((s) => s.file);
+  const storyProgress = useStoryStore((s) => s.progress);
+  const dioramaMode = useDioramaStore((s) => s.mode);
+  const introSeen = useDioramaStore((s) => s.introSeen);
+  const setDioramaMode = useDioramaStore((s) => s.setMode);
   const fullscreen = FULLSCREEN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   useEffect(() => {
@@ -83,24 +92,48 @@ export default function App() {
     void loadStory();
   }, [loadStory]);
 
+  useEffect(() => {
+    if (pathname.startsWith('/play/hub')) {
+      setDioramaMode('hub');
+      return;
+    }
+    if (pathname.startsWith('/play/story')) {
+      const act1 = storyFile?.acts[0];
+      const done = completedSet(storyProgress);
+      const act1Done = Boolean(storyProgress?.skipped || (act1 && actRequiredDone(act1, done)));
+      setDioramaMode(!act1Done && !introSeen ? 'intro' : 'story');
+      return;
+    }
+    setDioramaMode('background');
+  }, [pathname, storyFile, storyProgress, introSeen, setDioramaMode]);
+
   useOnboardingGate();
   useStoryArrivalProgress();
 
+  const transparentRoot = dioramaMode !== 'background';
+  const passThroughPointer = dioramaMode === 'hub' || dioramaMode === 'intro';
+
   return (
-    <div className="mx-auto flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--surface-50)]">
+    <div
+      className={`relative mx-auto flex h-[100dvh] w-full flex-col overflow-hidden ${
+        transparentRoot ? 'bg-transparent' : 'bg-[var(--surface-50)]'
+      }`}
+    >
+      <DioramaStage />
       <AudioBridge />
       {!fullscreen && <DesktopNav />}
-      <main className="relative min-h-0 flex-1">
+      <main className={`relative z-10 min-h-0 flex-1 ${passThroughPointer ? 'pointer-events-none' : ''}`}>
         <Suspense fallback={<Loading />}>
           <motion.div
             key={pathname}
-            className="h-full w-full"
+            className={`h-full w-full ${passThroughPointer ? 'pointer-events-none' : ''}`}
             initial={reduced ? false : { opacity: 0.85, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduced ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
           >
             <Routes>
               <Route path="/play/map" element={<MapPage />} />
+              <Route path="/play/hub" element={<HubPage />} />
               <Route path="/play/poi/:id" element={<PoiPage />} />
               <Route path="/play/scan/:poiId" element={<ScanPage />} />
               <Route path="/play/packs" element={<PacksPage />} />

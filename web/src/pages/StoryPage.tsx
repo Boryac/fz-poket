@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as sfx from '@/vendor/openpack/sfx';
 import { useStoryStore } from '@/store/useStoryStore';
+import { LANDMARK_META, useDioramaStore, type ActNumber } from '@/stores/useDioramaStore';
 import { actBackground, actById, actRequiredDone, describeGranted, firstOpenStep, nextAct, nextBeatIndex, completedSet, storyRoute, stepById } from '@/data/story';
 import type { StoryAct, StoryMood, StoryWho } from '@/types';
 import { IconArrowLeft } from '@/components/ui/Icons';
@@ -61,7 +62,12 @@ export default function StoryPage() {
   const [handoff, setHandoff] = useState(false);
   const [chapterShown, setChapterShown] = useState(false);
   const [skipOpen, setSkipOpen] = useState(false);
+  const [scrollExpanded, setScrollExpanded] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const setActiveAct = useDioramaStore((s) => s.setActiveAct);
+  const unlockAct = useDioramaStore((s) => s.unlockAct);
+  const triggerTransitionPulse = useDioramaStore((s) => s.triggerTransitionPulse);
+  const setFocusTarget = useDioramaStore((s) => s.setFocusTarget);
 
   // 门禁回访带 resume=1：从上次读到的句子继续，不把整幕对白重播一遍。
   const resume = searchParams.get('resume') === '1';
@@ -72,6 +78,7 @@ export default function StoryPage() {
 
   const enteredActRef = useRef<string>('');
   const saveTimer = useRef<number | null>(null);
+  const navPulseTimerRef = useRef<number | null>(null);
   const reducedRef = useRef(prefersReduced());
 
   const currentBeat = act?.beats[beat] ?? null;
@@ -98,9 +105,22 @@ export default function StoryPage() {
     return () => window.clearTimeout(timer);
   }, [act, resume, putPointer]);
 
-  // 离场停 BGM。
+  // 同步当前幕到 3D 箱庭：切换光影机位并解锁对应地标。
   useEffect(() => {
-    return () => sfx.silenceMusic(0.2);
+    if (!act) return;
+    const actNo = Math.min(5, Math.max(1, act.no)) as ActNumber;
+    setActiveAct(actNo);
+    unlockAct(actNo);
+  }, [act?.no, setActiveAct, unlockAct]);
+
+  // 离场停 BGM，并清理跳转计时器。
+  useEffect(() => {
+    return () => {
+      sfx.silenceMusic(0.2);
+      if (navPulseTimerRef.current != null) {
+        window.clearTimeout(navPulseTimerRef.current);
+      }
+    };
   }, []);
 
   // 打字机。
@@ -236,12 +256,40 @@ export default function StoryPage() {
     return stepById(file ?? { version: '', acts: [] }, currentBeat.step) ?? null;
   }, [act, currentBeat?.step, file]);
 
+  const navigateStep = useCallback(
+    (step: { title?: string; route?: string }) => {
+      const targetRoute = storyRoute(step.route);
+      const isPulseStep =
+        step.title === '开第一包' ||
+        step.title === '砚上对弈' ||
+        step.route === '/pack/open' ||
+        step.route === '/battle';
+      if (!isPulseStep) {
+        navigate(targetRoute);
+        return;
+      }
+      if (navPulseTimerRef.current != null) return;
+      triggerTransitionPulse();
+      const lm =
+        LANDMARK_META.find((item) => item.route === targetRoute) ??
+        (act ? LANDMARK_META.find((item) => item.act === act.no) : undefined);
+      if (lm) {
+        setFocusTarget({ position: lm.focusPos, target: lm.focusTarget });
+      }
+      navPulseTimerRef.current = window.setTimeout(() => {
+        navPulseTimerRef.current = null;
+        navigate(targetRoute);
+      }, 450);
+    },
+    [act, navigate, setFocusTarget, triggerTransitionPulse],
+  );
+
   const doSkip = useCallback(async () => {
     setSkipOpen(false);
     if (!act) return;
     const open = firstOpenStep(act, completedSet(progress));
     if (open) {
-      navigate(storyRoute(open.route));
+      navigateStep(open);
       return;
     }
     // 本幕必做已完成：进下一幕，没有下一幕就回地图。
@@ -252,7 +300,7 @@ export default function StoryPage() {
     } else {
       navigate('/play/map');
     }
-  }, [act, file, progress, navigate, setSearchParams]);
+  }, [act, file, progress, navigate, navigateStep, setSearchParams]);
 
   if (!file) {
     return (
@@ -289,8 +337,6 @@ export default function StoryPage() {
 
   return (
     <div className="story-page" onClick={handoff ? undefined : advance}>
-      {/* 背景铺满整页（含顶栏与对白区），cover 裁剪不拉伸；压暗层同域，保证任何比例都不露底色 */}
-      <img className="story-bg" src={actBackground(act, portrait)} alt="" draggable={false} />
       <div className="story-veil" />
 
       <div className="story-topbar" onClick={(event) => event.stopPropagation()}>
@@ -323,8 +369,25 @@ export default function StoryPage() {
         </button>
       </div>
 
-      {/* 场景区：章节卷轴 / 立绘；立绘锚定区底不会被对白区遮挡 */}
+      {/* 场景区：可折叠画卷插画 / 章节卷轴 / 立绘；中上部 65% 留给 3D 箱庭 */}
       <div className="story-stage">
+        <div className="story-scroll-card" onClick={(event) => event.stopPropagation()}>
+          <button
+            type="button"
+            className="story-scroll-toggle"
+            onClick={() => setScrollExpanded((v) => !v)}
+            aria-expanded={scrollExpanded}
+          >
+            {scrollExpanded ? '收起画卷插画' : '画卷插画'}
+          </button>
+          {scrollExpanded && (
+            <div className="story-scroll-frame">
+              <img src={actBackground(act, portrait)} alt={act.title} draggable={false} />
+              <div className="story-scroll-caption">{act.title}</div>
+            </div>
+          )}
+        </div>
+
         {chapterShown && (
           <div className="story-chapter show">
             <img src={CHAPTER_BANNER} alt="" draggable={false} />
@@ -351,7 +414,7 @@ export default function StoryPage() {
             <button
               type="button"
               className="story-btn primary"
-              onClick={() => navigate(storyRoute(handoffStep.route))}
+              onClick={() => navigateStep(handoffStep)}
             >
               去完成
             </button>

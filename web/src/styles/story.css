@@ -8,7 +8,7 @@
   height: 100%;
   width: 100%;
   overflow: hidden;
-  background: #1b2430;
+  background: transparent;
   color: var(--ink-900);
   font-family: var(--font);
   user-select: none;
@@ -35,14 +35,14 @@
   z-index: 0;
 }
 
-/* 压暗背景，保证对白可读 */
+/* 压暗顶底边缘，中上部 65% 保持通透以露出实时 3D 箱庭 */
 .story-veil {
   position: absolute;
   inset: 0;
   z-index: 1;
+  pointer-events: none;
   background:
-    linear-gradient(to bottom, rgba(12, 18, 26, 0.52) 0%, rgba(12, 18, 26, 0.08) 34%, rgba(12, 18, 26, 0.18) 62%, rgba(12, 18, 26, 0.72) 100%),
-    linear-gradient(to right, rgba(12, 18, 26, 0.34) 0%, rgba(12, 18, 26, 0) 42%);
+    linear-gradient(to bottom, rgba(12, 18, 26, 0.42) 0%, rgba(12, 18, 26, 0) 20%, rgba(12, 18, 26, 0) 68%, rgba(12, 18, 26, 0.56) 100%);
 }
 
 /* 顶栏：流内区域，场景区自然避让 */
