@@ -2,7 +2,7 @@
 // FZ Poket! 首屏 JS 预算检查：
 //   - 入口 index-*.js gzip ≤ 350KB，且绝不含 three/WebGLRenderer（非 3D 路由零加载）
 //   - 灯箱 3D chunk：diorama3d-*.js gzip ≤ 260KB，postfx-*.js gzip ≤ 60KB，HubStageHost-*.js gzip ≤ 40KB
-//   - index.html 不直接引用 diorama3d（只有 /play/hub 首次进入才按需加载）
+//   - index.html 不直接引用 diorama3d（只有 /play/hub 或 /play/story 首次进入才按需加载）
 //
 // 运行：node scripts/perf/check-bundle.mjs
 // 退出码：0 = 通过；1 = 超标或违反隔离（dist 缺失时仅提示，不算失败）。

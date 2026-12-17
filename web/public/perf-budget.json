@@ -17,7 +17,7 @@
       "postfx_gzip_kb": 60,
       "poster_kb": 150,
       "depth_kb": 90,
-      "note": "灯箱纵切片：非 3D 路由零加载（入口不含 three）；diorama3d 仅 /play/hub 首访；postfx 仅 High 档；poster/depth 见 scripts/perf/asset-budget.mjs"
+      "note": "走马灯：非 3D 路由零加载（入口不含 three）；diorama3d 仅 /play/hub 或 /play/story 首访；postfx 仅 High 档；poster/depth 见 scripts/perf/asset-budget.mjs"
     }
   },
   "assets": {

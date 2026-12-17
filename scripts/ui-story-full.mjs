@@ -8,7 +8,7 @@ import { tearPack } from './lib/seed-pack.mjs';
 import { acceptPrivacy } from './lib/session.mjs';
 
 const BASE = process.env.STORY_BASE ?? 'http://127.0.0.1:8080';
-const OUT = '.integration-logs/ui';
+const OUT = process.env.CINEMA_OUT ?? '.integration-logs/ui';
 const DB_PATH = process.env.FZ_DB ?? 'data/fz.db';
 const PASSWORD = 'fzpoket2026';
 const USERNAME = `sf${Date.now().toString().slice(-7)}`;
@@ -21,8 +21,8 @@ const REQUIRED_STEPS = [
   's5-1', 's5-2',
 ];
 
-const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'zh-CN' });
+const browser = await chromium.launch({channel:process.env.PW_CHANNEL});
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'zh-CN', reducedMotion:'reduce' });
 await acceptPrivacy(ctx);
 const page = await ctx.newPage();
 
@@ -54,10 +54,14 @@ async function arrive(route, wait = 1700) {
 /** 进幕 → 跳过本幕 → 落到本幕第一个任务页。 */
 async function skipAct(actId) {
   await page.goto(`${BASE}/play/story?act=${actId}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(1900);
+  if (actId === 'act1') await page.locator('.cine-light').click();
+  await page.locator('.story-text').waitFor();
+  if (new URL(page.url()).searchParams.get('act') !== actId) throw new Error('目标章节未解锁 '+actId);
+  await page.waitForTimeout(750);
   await page.getByRole('button', { name: '跳过本幕' }).click({ timeout: 8000 });
   await page.waitForTimeout(350);
   await page.getByRole('button', { name: '跳过', exact: true }).click({ timeout: 8000 });
+  await page.locator('.story-handoff .story-btn.primary').click();
   await page.waitForTimeout(1600);
   console.log(`  ${actId} 跳过后路由:`, new URL(page.url()).pathname);
 }
@@ -144,7 +148,8 @@ console.log('注册账号:', USERNAME);
 console.log('[act1]');
 await skipAct('act1');
 await openFirstPackUI();
-await arrive('/play/map');
+await arrive('/play/collection');
+await arrive('/play/map?from=story');
 let story = await progress();
 const a1 = ['s1-1', 's1-2', 's1-3'].map((id) => assertStepVisible(story, id));
 await page.screenshot({ path: `${OUT}/full-act1.png` });
@@ -154,7 +159,7 @@ console.log('[act2]');
 await skipAct('act2');
 // 入场奖励包：API 开+结算（同一份服务端流程，信号由到达重试收尾）
 await openSettleViaAPI();
-await arrive('/play/map');
+await arrive('/play/map?from=story');
 await arrive('/play/packs'); // s2-1 到达推进
 // 分解一张重复卡：act1 + act2 两包都含 card-n-01
 const dec = await api('POST', '/api/v1/collection/card-n-01/decompose', { count: 1, currency: 'dust' });
@@ -171,8 +176,8 @@ await page.screenshot({ path: `${OUT}/full-act2.png` });
 // ---------- 第三幕：两个到达即完成 ----------
 console.log('[act3]');
 await skipAct('act3');
-await arrive('/play/map'); // s3-1
-await arrive('/play/story'); // s3-3（s3-2 可选，不阻塞）
+await arrive('/play/map?from=story'); // s3-1
+await skipAct('act3'); // s3-3（s3-2 可选，不阻塞）
 story = await progress();
 const a3 = ['s3-1', 's3-3'].map((id) => assertStepVisible(story, id));
 
@@ -182,25 +187,15 @@ await skipAct('act4');
 await arrive('/play/collection'); // s4-1：入场奖励已发 6 张卡
 await arrive('/play/battle', 2800); // s4-2：真实入队
 {
-  // 选第一张可用的 SR 赌注卡（act4 入场奖励含 card-sr-05）
-  const stakeCard = page.locator('.battle-stake-card').first();
-  if (await stakeCard.count()) {
-    await stakeCard.click({ timeout: 6000 }).catch(() => {});
-    await page.waitForTimeout(500);
-  } else {
-    console.log('  ⚠ 未找到可用赌注卡');
-  }
-  const join = page.getByRole('button', { name: '确认并开始匹配' }).first();
-  for (let i = 0; i < 3; i += 1) {
-    await join.click({ timeout: 6000 }).catch(() => {});
-    await page.waitForTimeout(1800);
-    if ((await page.locator('.battle-queue').count()) > 0) break;
-  }
-  const queued = (await page.locator('.battle-queue').count()) > 0;
-  console.log('  入队状态:', queued ? '已入队' : '未入队');
+  await page.getByRole('tab', { name: /3 赌注/ }).click();
+  await page.getByRole('group', { name: '赌注稀有度' }).getByRole('button', { name: 'SR', exact: true }).click();
+  await page.locator('.battle-card-tile').first().click();
+  await page.getByRole('button', { name: '确认并开始匹配' }).click({ timeout: 6000 });
+  await page.locator('.battle-queue').waitFor({ timeout: 8000 });
+  console.log('  入队状态: 已入队');
   await page.screenshot({ path: `${OUT}/full-act4-battle.png` });
-  const cancel = page.getByRole('button', { name: '取消匹配' }).first();
-  if (await cancel.count()) await cancel.click({ timeout: 6000 }).catch(() => {});
+  await page.getByRole('button', { name: '取消匹配' }).click();
+  await page.locator('.battle-queue').waitFor({ state: 'hidden', timeout: 6000 });
 }
 await arrive('/play/collection'); // s4-3
 story = await progress();
@@ -210,7 +205,7 @@ const a4 = ['s4-1', 's4-2', 's4-3'].map((id) => assertStepVisible(story, id));
 console.log('[act5]');
 await skipAct('act5');
 await arrive('/play/growth', 2200); // s5-1
-await arrive('/play/story'); // s5-2
+await skipAct('act5'); // s5-2
 story = await progress();
 const a5 = ['s5-1', 's5-2'].map((id) => assertStepVisible(story, id));
 
