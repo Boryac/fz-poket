@@ -6,7 +6,10 @@ export const PRIVACY_VERSION = '2026-12-07';
 export async function acceptPrivacy(context, version = PRIVACY_VERSION) {
   await context.addInitScript((value) => {
     try {
-      window.localStorage.setItem('fz-privacy-consent', value);
+      window.localStorage.setItem(
+        "fz-privacy-consent",
+        JSON.stringify({ version: value, acceptedAt: new Date().toISOString() }),
+      );
     } catch {
       /* ignore */
     }

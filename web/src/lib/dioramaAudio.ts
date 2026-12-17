@@ -1,3 +1,7 @@
+// 灯箱舞台音效与氛围音：全部 fail-safe（无声环境下静默降级到 WebAudio 合成器）。
+// - SFX 复用池化 <audio>，不再每次点击都 new Audio。
+// - ambient 支持 start/pause/resume/fadeOut，供保活冻结时暂停而不重置。
+// - setMuted 由全局 soundEnabled 驱动的静音开关。
 export type DioramaSfxName = 'intro_whoosh' | 'lantern_ignite' | 'camera_swoosh';
 
 let audioCtx: AudioContext | null = null;
@@ -6,6 +10,7 @@ let ambientActive = false;
 let ambientAudio: HTMLAudioElement | null = null;
 let ambientSynthStop: (() => void) | null = null;
 const unavailableUrls = new Set<string>();
+const sfxPool = new Map<string, HTMLAudioElement>();
 
 function getAudioContextClass(): typeof AudioContext | null {
   try {
@@ -128,6 +133,39 @@ function startSynthAmbient(): void {
   }
 }
 
+function startAmbientPlayback(): void {
+  if (!ambientActive || isMuted) return;
+  const url = '/audio/ambient_fuzhou.mp3';
+  if (typeof Audio === 'undefined' || unavailableUrls.has(url)) {
+    startSynthAmbient();
+    return;
+  }
+  if (!ambientAudio) {
+    ambientAudio = new Audio(url);
+    ambientAudio.loop = true;
+    ambientAudio.volume = 0.22;
+    ambientAudio.addEventListener(
+      'error',
+      () => {
+        unavailableUrls.add(url);
+        ambientAudio = null;
+        if (ambientActive && !isMuted) startSynthAmbient();
+      },
+      { once: true },
+    );
+  }
+  ambientAudio.muted = isMuted;
+  if (!ambientAudio.paused) return;
+  const playPromise = ambientAudio.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => {
+      unavailableUrls.add(url);
+      ambientAudio = null;
+      if (ambientActive && !isMuted) startSynthAmbient();
+    });
+  }
+}
+
 export function unlockAudio(): void {
   try {
     ensureAudioContext();
@@ -136,28 +174,54 @@ export function unlockAudio(): void {
   }
 }
 
-export function playSfx(name: DioramaSfxName): void {
-  try {
-    if (isMuted) return;
-    const url = `/audio/${name}.mp3`;
-    if (typeof Audio === 'undefined' || unavailableUrls.has(url)) {
-      playSynthSfx(name);
-      return;
-    }
-
-    const audio = new Audio(url);
+function getSfxAudio(url: string): HTMLAudioElement | null {
+  if (typeof Audio === 'undefined' || unavailableUrls.has(url)) return null;
+  let audio = sfxPool.get(url);
+  if (!audio) {
+    audio = new Audio(url);
     audio.volume = 0.55;
+    audio.preload = 'auto';
     audio.addEventListener(
       'error',
       () => {
         unavailableUrls.add(url);
+        sfxPool.delete(url);
       },
       { once: true },
     );
+    sfxPool.set(url, audio);
+  }
+  return audio;
+}
+
+/** 进入灯箱前预加载短音效，首次点击无延迟。 */
+export function preloadSfx(names: DioramaSfxName[]): void {
+  try {
+    for (const name of names) getSfxAudio(`/audio/${name}.mp3`);
+  } catch {
+    // Fail-safe
+  }
+}
+
+export function playSfx(name: DioramaSfxName): void {
+  try {
+    if (isMuted) return;
+    const url = `/audio/${name}.mp3`;
+    const audio = getSfxAudio(url);
+    if (!audio) {
+      playSynthSfx(name);
+      return;
+    }
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // ignore
+    }
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => {
         unavailableUrls.add(url);
+        sfxPool.delete(url);
         playSynthSfx(name);
       });
     }
@@ -169,42 +233,30 @@ export function playSfx(name: DioramaSfxName): void {
 export function startAmbient(): void {
   try {
     ambientActive = true;
-    if (isMuted) return;
+    startAmbientPlayback();
+  } catch {
+    startSynthAmbient();
+  }
+}
 
-    const url = '/audio/ambient_fuzhou.mp3';
-    if (typeof Audio === 'undefined' || unavailableUrls.has(url)) {
-      startSynthAmbient();
+/** 暂停（保留播放进度）：Hub 切走/切后台时冻结。 */
+export function pauseAmbient(): void {
+  try {
+    if (ambientAudio) ambientAudio.pause();
+    if (ambientSynthStop) ambientSynthStop();
+  } catch {
+    // Fail-safe
+  }
+}
+
+/** 从暂停处恢复；从未启动过则启动。 */
+export function resumeAmbient(): void {
+  try {
+    if (!ambientActive) {
+      startAmbient();
       return;
     }
-
-    if (!ambientAudio) {
-      ambientAudio = new Audio(url);
-      ambientAudio.loop = true;
-      ambientAudio.volume = 0.22;
-      ambientAudio.addEventListener(
-        'error',
-        () => {
-          unavailableUrls.add(url);
-          ambientAudio = null;
-          if (ambientActive && !isMuted) {
-            startSynthAmbient();
-          }
-        },
-        { once: true },
-      );
-    }
-
-    ambientAudio.muted = isMuted;
-    const playPromise = ambientAudio.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        unavailableUrls.add(url);
-        ambientAudio = null;
-        if (ambientActive && !isMuted) {
-          startSynthAmbient();
-        }
-      });
-    }
+    startAmbientPlayback();
   } catch {
     startSynthAmbient();
   }
@@ -235,8 +287,8 @@ export function setMuted(muted: boolean): void {
       if (ambientSynthStop) {
         ambientSynthStop();
       }
-    } else if (ambientActive && !ambientAudio) {
-      startAmbient();
+    } else if (ambientActive) {
+      startAmbientPlayback();
     }
   } catch {
     // Fail-safe: never throw

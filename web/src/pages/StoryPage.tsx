@@ -3,13 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import * as sfx from '@/vendor/openpack/sfx';
 import { useStoryStore } from '@/store/useStoryStore';
-import { LANDMARK_META, useDioramaStore, type ActNumber } from '@/stores/useDioramaStore';
 import { actBackground, actById, actRequiredDone, describeGranted, firstOpenStep, nextAct, nextBeatIndex, completedSet, storyRoute, stepById } from '@/data/story';
-import type { StoryAct, StoryMood, StoryWho } from '@/types';
+import type { StoryAct, StoryWho } from '@/types';
 import { IconArrowLeft } from '@/components/ui/Icons';
-
-const CHAR_BASE = '/assets/story/char';
-const CHAPTER_BANNER = '/assets/story/props/chapter-banner.webp';
 
 const SPEAKER_NAME: Record<StoryWho, string> = {
   rongrong: '榕榕',
@@ -21,20 +17,6 @@ const SPEAKER_NAME: Record<StoryWho, string> = {
   caizong: '菜总',
   you: '你',
 };
-
-type Mood = StoryMood;
-
-/** 剧本 say beat 应显式带 mood；旧内容缺失时按文案特征兜底。 */
-function moodFor(text: string): Mood {
-  if (text.includes('？') || text.includes('?')) return 'surprised';
-  if (/[哈呵嘻哼]/.test(text)) return 'smug';
-  return 'idle';
-}
-
-function charArt(who: StoryWho, mood: Mood): string {
-  if (who === 'you') return `${CHAR_BASE}/you-front-${mood === 'idle' ? 'neutral' : mood}.webp`;
-  return `${CHAR_BASE}/${who}-${mood}.webp`;
-}
 
 const TYPE_SPEED_MS = 14;
 const prefersReduced = () =>
@@ -60,14 +42,17 @@ export default function StoryPage() {
   const [beat, setBeat] = useState(0);
   const [revealed, setRevealed] = useState(0);
   const [handoff, setHandoff] = useState(false);
-  const [chapterShown, setChapterShown] = useState(false);
   const [skipOpen, setSkipOpen] = useState(false);
-  const [scrollExpanded, setScrollExpanded] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const setActiveAct = useDioramaStore((s) => s.setActiveAct);
-  const unlockAct = useDioramaStore((s) => s.unlockAct);
-  const triggerTransitionPulse = useDioramaStore((s) => s.triggerTransitionPulse);
-  const setFocusTarget = useDioramaStore((s) => s.setFocusTarget);
+  const [portrait, setPortrait] = useState(
+    () => typeof window !== 'undefined' && window.innerHeight > window.innerWidth,
+  );
+
+  useEffect(() => {
+    const onResize = () => setPortrait(window.innerHeight > window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // 门禁回访带 resume=1：从上次读到的句子继续，不把整幕对白重播一遍。
   const resume = searchParams.get('resume') === '1';
@@ -78,12 +63,11 @@ export default function StoryPage() {
 
   const enteredActRef = useRef<string>('');
   const saveTimer = useRef<number | null>(null);
-  const navPulseTimerRef = useRef<number | null>(null);
   const reducedRef = useRef(prefersReduced());
 
   const currentBeat = act?.beats[beat] ?? null;
 
-  // 进入一幕：归位句号、播该幕 BGM、发入场奖励、亮章节条。
+  // 进入一幕：归位句号、播该幕 BGM、亮章节条。
   useEffect(() => {
     if (!act) return;
     if (enteredActRef.current === act.id) return;
@@ -97,29 +81,24 @@ export default function StoryPage() {
     setBeat(start);
     setRevealed(0);
     setHandoff(false);
-    setChapterShown(true);
     // 只有真正进入新幕才改写阅读位置；回看同一幕或 resume 时不覆盖。
     if (!sameAct) void putPointer(act.id, 0);
     void sfx.kickAudio().then(() => sfx.playStoryMusic(act.no));
-    const timer = window.setTimeout(() => setChapterShown(false), 1700);
-    return () => window.clearTimeout(timer);
   }, [act, resume, putPointer]);
 
-  // 同步当前幕到 3D 箱庭：切换光影机位并解锁对应地标。
+  // 章节横幅显示（保持既有节奏：进入一幕短暂亮起）
+  const [chapterShown, setChapterShown] = useState(false);
   useEffect(() => {
     if (!act) return;
-    const actNo = Math.min(5, Math.max(1, act.no)) as ActNumber;
-    setActiveAct(actNo);
-    unlockAct(actNo);
-  }, [act?.no, setActiveAct, unlockAct]);
+    setChapterShown(true);
+    const timer = window.setTimeout(() => setChapterShown(false), 2400);
+    return () => window.clearTimeout(timer);
+  }, [act?.id]);
 
-  // 离场停 BGM，并清理跳转计时器。
+  // 离场停 BGM。
   useEffect(() => {
     return () => {
       sfx.silenceMusic(0.2);
-      if (navPulseTimerRef.current != null) {
-        window.clearTimeout(navPulseTimerRef.current);
-      }
     };
   }, []);
 
@@ -209,6 +188,7 @@ export default function StoryPage() {
       if (open) {
         setHandoff(true);
         sfx.playStorySfx('seal');
+        return;
       }
       return;
     }
@@ -226,7 +206,7 @@ export default function StoryPage() {
     if (beat === 0) return;
     setBeat(beat - 1);
     sfx.playStorySfx('page');
-  }, [act, beat, currentBeat, revealed]);
+  }, [act, currentBeat, revealed, beat]);
 
   // 键盘：→/空格/回车推进，← 回退。
   useEffect(() => {
@@ -257,31 +237,10 @@ export default function StoryPage() {
   }, [act, currentBeat?.step, file]);
 
   const navigateStep = useCallback(
-    (step: { title?: string; route?: string }) => {
-      const targetRoute = storyRoute(step.route);
-      const isPulseStep =
-        step.title === '开第一包' ||
-        step.title === '砚上对弈' ||
-        step.route === '/pack/open' ||
-        step.route === '/battle';
-      if (!isPulseStep) {
-        navigate(targetRoute);
-        return;
-      }
-      if (navPulseTimerRef.current != null) return;
-      triggerTransitionPulse();
-      const lm =
-        LANDMARK_META.find((item) => item.route === targetRoute) ??
-        (act ? LANDMARK_META.find((item) => item.act === act.no) : undefined);
-      if (lm) {
-        setFocusTarget({ position: lm.focusPos, target: lm.focusTarget });
-      }
-      navPulseTimerRef.current = window.setTimeout(() => {
-        navPulseTimerRef.current = null;
-        navigate(targetRoute);
-      }, 450);
+    (step: { route?: string }) => {
+      navigate(storyRoute(step.route));
     },
-    [act, navigate, setFocusTarget, triggerTransitionPulse],
+    [navigate],
   );
 
   const doSkip = useCallback(async () => {
@@ -329,14 +288,16 @@ export default function StoryPage() {
     );
   }
 
-  const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
-  const showChar = currentBeat?.kind === 'say' && currentBeat.who;
   const text = currentBeat?.text ?? '';
-  const mood = currentBeat?.mood ?? moodFor(text);
-  const charSrc = showChar ? charArt(currentBeat.who as StoryWho, mood) : null;
 
   return (
     <div className="story-page" onClick={handoff ? undefined : advance}>
+      <img
+        className="story-bg"
+        src={actBackground(act, portrait)}
+        alt=""
+        draggable={false}
+      />
       <div className="story-veil" />
 
       <div className="story-topbar" onClick={(event) => event.stopPropagation()}>
@@ -369,40 +330,11 @@ export default function StoryPage() {
         </button>
       </div>
 
-      {/* 场景区：可折叠画卷插画 / 章节卷轴 / 立绘；中上部 65% 留给 3D 箱庭 */}
-      <div className="story-stage">
-        <div className="story-scroll-card" onClick={(event) => event.stopPropagation()}>
-          <button
-            type="button"
-            className="story-scroll-toggle"
-            onClick={() => setScrollExpanded((v) => !v)}
-            aria-expanded={scrollExpanded}
-          >
-            {scrollExpanded ? '收起画卷插画' : '画卷插画'}
-          </button>
-          {scrollExpanded && (
-            <div className="story-scroll-frame">
-              <img src={actBackground(act, portrait)} alt={act.title} draggable={false} />
-              <div className="story-scroll-caption">{act.title}</div>
-            </div>
-          )}
+      <div className="story-stage" aria-hidden="true">
+        <div className={`story-chapter ${chapterShown ? 'show' : ''}`}>
+          <img src="/assets/story/props/chapter-banner.webp" alt="" draggable={false} />
+          <div className="story-chapter-text">{act.title}</div>
         </div>
-
-        {chapterShown && (
-          <div className="story-chapter show">
-            <img src={CHAPTER_BANNER} alt="" draggable={false} />
-            <div className="story-chapter-text">{act.title}</div>
-          </div>
-        )}
-
-        {charSrc && (
-          <img
-            className={`story-char ${showChar ? 'show' : ''}`}
-            src={charSrc}
-            alt={currentBeat?.who ?? ''}
-            draggable={false}
-          />
-        )}
       </div>
 
       {handoff && handoffStep ? (

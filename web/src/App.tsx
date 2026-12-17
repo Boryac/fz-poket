@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BottomNav } from './components/ui/BottomNav';
@@ -9,12 +9,9 @@ import { StoryCoach } from './components/story/StoryCoach';
 import { StoryGate } from './components/story/StoryGate';
 import { useOnboardingGate } from './components/OnboardingGate';
 import { FULLSCREEN_PREFIXES } from './components/ui/nav';
-import { DioramaStage } from './components/diorama/DioramaStage';
-import { useDioramaStore } from './stores/useDioramaStore';
 import { useGameStore } from './store/useGameStore';
 import { useStoryStore } from './store/useStoryStore';
-import { actRequiredDone, completedSet, currentTask, storyRoute } from './data/story';
-import './styles/diorama.css';
+import { currentTask, storyRoute } from './data/story';
 
 const MapPage = lazy(() => import('./pages/MapPage'));
 const OpenPage = lazy(() => import('./pages/OpenPage'));
@@ -37,6 +34,8 @@ const OddsPage = lazy(() => import('./pages/OddsPage'));
 const ShopPage = lazy(() => import('./pages/ShopPage'));
 const ResultPage = lazy(() => import('./pages/ResultPage'));
 const SharePage = lazy(() => import('./pages/SharePage'));
+// 灯箱宿主只在首次访问 /play/hub 时按需加载；进入后常驻保活（子页往返冻结而不是销毁重建）。
+const HubStageHost = lazy(() => import('./components/hub/HubStageHost'));
 
 function Loading() {
   return (
@@ -77,12 +76,9 @@ export default function App() {
   const init = useGameStore((s) => s.init);
   const mode = useGameStore((s) => s.mode);
   const loadStory = useStoryStore((s) => s.load);
-  const storyFile = useStoryStore((s) => s.file);
-  const storyProgress = useStoryStore((s) => s.progress);
-  const dioramaMode = useDioramaStore((s) => s.mode);
-  const introSeen = useDioramaStore((s) => s.introSeen);
-  const setDioramaMode = useDioramaStore((s) => s.setMode);
   const fullscreen = FULLSCREEN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isHubRoute = pathname.startsWith('/play/hub');
+  const [hubMounted, setHubMounted] = useState(false);
 
   useEffect(() => {
     void init();
@@ -92,34 +88,24 @@ export default function App() {
     void loadStory();
   }, [loadStory]);
 
+  // 首次进入长卷才挂载宿主；之后常驻（离开时由宿主冻结，不销毁 WebGL Context）。
   useEffect(() => {
-    if (pathname.startsWith('/play/hub')) {
-      setDioramaMode('hub');
-      return;
-    }
-    if (pathname.startsWith('/play/story')) {
-      const act1 = storyFile?.acts[0];
-      const done = completedSet(storyProgress);
-      const act1Done = Boolean(storyProgress?.skipped || (act1 && actRequiredDone(act1, done)));
-      setDioramaMode(!act1Done && !introSeen ? 'intro' : 'story');
-      return;
-    }
-    setDioramaMode('background');
-  }, [pathname, storyFile, storyProgress, introSeen, setDioramaMode]);
+    if (isHubRoute) setHubMounted(true);
+  }, [isHubRoute]);
 
   useOnboardingGate();
   useStoryArrivalProgress();
 
-  const transparentRoot = dioramaMode !== 'background';
-  const passThroughPointer = dioramaMode === 'hub' || dioramaMode === 'intro';
+  // Hub 的舞台与覆盖层由 HubStageHost 渲染；路由页本身留空，main 不拦截指针。
+  const passThroughPointer = isHubRoute;
 
   return (
-    <div
-      className={`relative mx-auto flex h-[100dvh] w-full flex-col overflow-hidden ${
-        transparentRoot ? 'bg-transparent' : 'bg-[var(--surface-50)]'
-      }`}
-    >
-      <DioramaStage />
+    <div className="relative mx-auto flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--surface-50)]">
+      {hubMounted && (
+        <Suspense fallback={null}>
+          <HubStageHost active={isHubRoute} />
+        </Suspense>
+      )}
       <AudioBridge />
       {!fullscreen && <DesktopNav />}
       <main className={`relative z-10 min-h-0 flex-1 ${passThroughPointer ? 'pointer-events-none' : ''}`}>

@@ -580,7 +580,7 @@ export default function MapPage() {
           to="/play/hub"
           className="absolute right-4 top-[calc(12px+env(safe-area-inset-top))] z-30 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/70 bg-white/95 px-3.5 text-[12px] font-bold text-[var(--ink-900)] shadow-[0_6px_18px_rgba(0,0,0,0.14)] backdrop-blur transition-colors hover:bg-white lg:left-[72px] lg:right-auto lg:top-4"
         >
-          3D 箱庭
+          立体长卷
         </Link>
 
         {desktop && (

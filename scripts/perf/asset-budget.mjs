@@ -8,7 +8,7 @@
 // 运行：node scripts/perf/asset-budget.mjs
 // 退出码：0 = 全部通过；1 = 存在超标项（CI 可据此阻断）。
 
-import { readdirSync, statSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, statSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -106,8 +106,57 @@ function auditWebp() {
   summary.push(`  共 ${files.length} 张，超标 ${over} 张，总量 ${human(total / KB)}`);
 }
 
+function auditHub() {
+  const hubDir = join(root, 'web/public/assets/hub');
+  if (!existsSync(hubDir)) return;
+  const limits = { poster: 150, depth: 90 };
+  summary.push('\n灯箱资产（web/public/assets/hub，poster ≤ 150KB，depth ≤ 90KB）');
+  for (const sub of ['poster', 'depth']) {
+    const dir = join(hubDir, sub);
+    if (!existsSync(dir)) continue;
+    for (const f of walkWebp(dir)) {
+      const size = statSync(f).size;
+      const rel = relative(root, f).replace(/\\/g, '/');
+      const limitKB = limits[sub];
+      if (size > limitKB * KB) {
+        failures.push(`灯箱资产超标: ${rel} ${(size / KB).toFixed(1)}KB > ${limitKB}KB`);
+        summary.push(`  [OVER] ${rel}  ${(size / KB).toFixed(1)}KB`);
+      } else {
+        summary.push(`  [ok]   ${rel}  ${(size / KB).toFixed(1)}KB`);
+      }
+    }
+  }
+  const manifestPath = join(hubDir, 'manifest.json');
+  if (!existsSync(manifestPath)) {
+    failures.push('灯箱资产缺少 manifest.json');
+    summary.push('  [OVER] manifest.json 缺失');
+    return;
+  }
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const entries = Array.isArray(manifest.entries) ? manifest.entries : [];
+    if (entries.length === 0) failures.push('灯箱 manifest.json 没有条目');
+    for (const entry of entries) {
+      const relPath = String(entry.url ?? '').replace(/^\//, '');
+      const file = join(root, 'web/public', relPath);
+      if (!existsSync(file)) {
+        failures.push(`灯箱 manifest 指向不存在的文件: ${entry.url}`);
+        continue;
+      }
+      const actual = statSync(file).size;
+      if (entry.bytes !== actual) {
+        failures.push(`灯箱 manifest 体积不一致: ${entry.url} ${entry.bytes} != ${actual}`);
+      }
+    }
+    summary.push(`  [ok]   manifest.json  ${entries.length} 条`);
+  } catch (error) {
+    failures.push(`灯箱 manifest.json 解析失败: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 auditGlb();
 auditWebp();
+auditHub();
 
 console.log(summary.join('\n'));
 if (failures.length === 0) {

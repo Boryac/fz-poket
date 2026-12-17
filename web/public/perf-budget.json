@@ -5,11 +5,20 @@
   "budgets": {
     "frontend": {
       "firstScreenJS_gzip_kb": 350,
-      "note": "web/dist/assets/index-*.js gzip 后体积，由 scripts/perf/check-bundle.mjs 校验"
+      "note": "web/dist/assets/index-*.js gzip 后体积，由 scripts/perf/check-bundle.mjs 校验；入口不得含 three/WebGLRenderer"
     },
     "coldStartMs": 3000,
     "threeDFps": 50,
-    "packOpenLatencyMs": 50
+    "packOpenLatencyMs": 50,
+    "hub": {
+      "entryJS_gzip_kb": 200,
+      "hubShell_gzip_kb": 40,
+      "diorama3d_gzip_kb": 260,
+      "postfx_gzip_kb": 60,
+      "poster_kb": 150,
+      "depth_kb": 90,
+      "note": "灯箱纵切片：非 3D 路由零加载（入口不含 three）；diorama3d 仅 /play/hub 首访；postfx 仅 High 档；poster/depth 见 scripts/perf/asset-budget.mjs"
+    }
   },
   "assets": {
     "glb": {

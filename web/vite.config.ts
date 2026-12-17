@@ -57,6 +57,10 @@ function preloadLandingRoute(): Plugin {
 const VENDOR = /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|zustand)[\\/]/;
 const MOTION = /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/;
 const LEAFLET = /node_modules[\\/]leaflet[\\/]/;
+// 灯箱 3D 运行时只在 /play/hub 首次进入时按需加载，绝不进入口 chunk（非 3D 路由零加载）。
+const DIORAMA3D = /node_modules[\\/](three|three-stdlib|@react-three[\\/](fiber|drei)|its-fine|react-reconciler|suspend-react|maath)[\\/]/;
+// 后处理（Bloom/Vignette）只在高画质按需加载；Medium（手机默认）不下载。
+const POSTFX = /node_modules[\\/](@react-three[\\/]postprocessing|postprocessing)[\\/]/;
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), preloadFonts(), preloadLandingRoute()],
@@ -81,6 +85,8 @@ export default defineConfig({
         manualChunks(id) {
           if (MOTION.test(id)) return 'motion';
           if (LEAFLET.test(id)) return 'maps';
+          if (POSTFX.test(id)) return 'postfx';
+          if (DIORAMA3D.test(id)) return 'diorama3d';
           if (VENDOR.test(id)) return 'vendor';
           return undefined;
         },

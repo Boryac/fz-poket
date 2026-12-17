@@ -139,41 +139,45 @@
 }
 .story-char.show { opacity: 1; transform: none; }
 
-/* 对白区：独立流内区域，贴底 */
+/* 底部极简影院字幕与操作条：通透 3D 舞台优先 */
 .story-box {
   position: relative;
   z-index: 6;
   flex: none;
-  margin: 0 14px calc(18px + env(safe-area-inset-bottom));
-  padding: 16px 18px 18px;
-  border-radius: 20px;
-  background: rgba(255, 253, 246, 0.94);
-  box-shadow: 0 12px 30px rgba(8, 12, 18, 0.32);
-  backdrop-filter: blur(6px);
+  width: calc(100% - 28px);
+  max-width: 720px;
+  margin: 0 auto calc(14px + env(safe-area-inset-bottom));
+  padding: 12px 16px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(201, 162, 39, 0.34);
+  background: rgba(14, 19, 27, 0.78);
+  color: #f8f3e6;
+  box-shadow: 0 12px 30px rgba(8, 12, 18, 0.34);
+  backdrop-filter: blur(12px);
   cursor: pointer;
 }
 .story-name {
   display: inline-block;
-  margin-bottom: 8px;
-  padding: 3px 12px;
+  margin-bottom: 6px;
+  padding: 2px 10px;
   border-radius: 999px;
   background: linear-gradient(135deg, #c9a227, #a8821a);
   color: #fff8e7;
   font-family: var(--font-hand);
-  font-size: 15px;
+  font-size: 13.5px;
   letter-spacing: 0.06em;
   box-shadow: 0 2px 0 rgba(120, 90, 20, 0.35);
 }
 .story-name.narrator {
-  background: rgba(107, 107, 112, 0.16);
-  color: var(--ink-700);
+  background: rgba(248, 243, 230, 0.14);
+  color: rgba(248, 243, 230, 0.85);
   box-shadow: none;
 }
 .story-text {
-  min-height: 3.2em;
-  font-size: 16px;
-  line-height: 1.75;
-  color: var(--ink-900);
+  min-height: 2.2em;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #f8f3e6;
   white-space: pre-wrap;
 }
 .story-caret {
@@ -190,23 +194,28 @@
   51%, 100% { opacity: 0; }
 }
 .story-hint {
-  margin-top: 10px;
+  margin-top: 6px;
   text-align: center;
-  font-size: 11px;
-  color: var(--ink-300);
+  font-size: 10.5px;
+  color: rgba(248, 243, 230, 0.56);
   letter-spacing: 0.08em;
 }
 
-/* 交接卡：与对白区同为流内区域，把「该做什么」交给新手模式 */
+/* 交接卡：与字幕条同为流内区域，把「该做什么」交给新手模式 */
 .story-handoff {
   position: relative;
   z-index: 6;
   flex: none;
-  margin: 0 14px calc(18px + env(safe-area-inset-bottom));
-  padding: 18px;
-  border-radius: 20px;
-  background: rgba(255, 253, 246, 0.96);
-  box-shadow: 0 12px 30px rgba(8, 12, 18, 0.32);
+  width: calc(100% - 28px);
+  max-width: 720px;
+  margin: 0 auto calc(14px + env(safe-area-inset-bottom));
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(201, 162, 39, 0.42);
+  background: rgba(14, 19, 27, 0.86);
+  color: #f8f3e6;
+  box-shadow: 0 12px 30px rgba(8, 12, 18, 0.36);
+  backdrop-filter: blur(12px);
 }
 .story-handoff-kicker {
   font-size: 11px;
@@ -217,18 +226,33 @@
 .story-handoff-title {
   margin: 6px 0 4px;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 900;
+  color: #f8f3e6;
 }
 .story-handoff-hint {
-  font-size: 13px;
-  color: var(--ink-500);
-  line-height: 1.6;
+  font-size: 12.5px;
+  color: rgba(248, 243, 230, 0.78);
+  line-height: 1.55;
 }
 .story-handoff-actions {
   display: flex;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 14px;
+}
+.story-handoff .story-btn.primary {
+  background: #c9a227;
+  color: #121820;
+}
+.story-handoff .story-btn.primary:hover {
+  background: #d8b236;
+}
+.story-handoff .story-btn.ghost {
+  border-color: rgba(248, 243, 230, 0.32);
+  color: #f8f3e6;
+}
+.story-handoff .story-btn.ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .story-btn {

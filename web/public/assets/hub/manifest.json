@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-17T10:27:11.714Z",
+  "entries": [
+    {
+      "id": "act1-landscape",
+      "kind": "poster",
+      "url": "/assets/hub/poster/act1-landscape.webp",
+      "width": 1280,
+      "height": 720,
+      "bytes": 124960,
+      "sha256": "3ffb4d9c2214dbe66c134ad409199f82aae812e6e9cc94f5f1c18fcf4b7e377a"
+    },
+    {
+      "id": "act1-landscape",
+      "kind": "depth",
+      "url": "/assets/hub/depth/act1-landscape-depth.webp",
+      "width": 640,
+      "height": 360,
+      "bytes": 2554,
+      "sha256": "5c684b08d234349ec5c60fced9c438ce77b62c0d6854504dd62487ec2a58e128"
+    },
+    {
+      "id": "act1-portrait",
+      "kind": "poster",
+      "url": "/assets/hub/poster/act1-portrait.webp",
+      "width": 720,
+      "height": 1280,
+      "bytes": 141764,
+      "sha256": "6c751586cdeb7094e70e5773be9d5d7c208f148d53aa15cae20b2037981fa3c5"
+    },
+    {
+      "id": "act1-portrait",
+      "kind": "depth",
+      "url": "/assets/hub/depth/act1-portrait-depth.webp",
+      "width": 360,
+      "height": 640,
+      "bytes": 2582,
+      "sha256": "4bf0b74ac13d7fcb801667c2d1dca34d264bbd4a38f7cd5de4c40e02c81fe827"
+    }
+  ]
+}
