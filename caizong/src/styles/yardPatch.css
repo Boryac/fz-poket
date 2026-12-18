@@ -1,0 +1,87 @@
+.yard-patch {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+  min-height: 44px;
+  transform: translateY(-50%);
+}
+.orientation-portrait .yard-patch {
+  left: 14%;
+  width: 72%;
+  top: 56.5%;
+  height: 7%;
+}
+.orientation-landscape .yard-patch {
+  left: 26%;
+  width: 42%;
+  top: 64%;
+  height: 12%;
+}
+.yard-patch button {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  touch-action: none;
+  cursor: pointer;
+}
+.yard-patch span {
+  pointer-events: none;
+}
+.yard-sow {
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  line-height: 20px;
+  color: #fff6dc;
+  background: #64462399;
+  border: 1px solid #ffedb9ab;
+}
+.yard-patch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.yard-patch .ripe,
+.yard-patch .sprouting,
+.yard-picked {
+  position: absolute;
+  width: 90%;
+  height: 100%;
+  bottom: 7%;
+  filter: drop-shadow(0 2px 2px #57321740);
+}
+.yard-patch .sprouting {
+  height: 58%;
+}
+.yard-patch .ripe::after {
+  content: '✦';
+  color: #fffcb5;
+  position: absolute;
+  top: 0;
+  right: 19%;
+  text-shadow: 0 0 4px #ac620b;
+}
+.yard-picked {
+  animation: yard-pick 350ms ease-out both;
+}
+@keyframes yard-pick {
+  45% {
+    transform: translateY(-40%) rotate(-10deg);
+  }
+  to {
+    transform: translateY(-115%) scale(0.55);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yard-picked {
+    animation-duration: 1ms;
+  }
+}

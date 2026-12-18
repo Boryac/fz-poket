@@ -133,133 +133,16 @@
 
 /* ---------------- 菜总角色深度融入与活灵活现动效 ---------------- */
 .caizong-char {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  z-index: 6;
-  min-width: 78px;
-  max-width: 196px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: left 0.45s ease, top 0.45s ease, width 0.35s ease;
-  -webkit-tap-highlight-color: transparent;
+  position:absolute;
+  z-index:6;
+  padding:0;
+  border:0;
+  background:transparent;
+  cursor:pointer;
+  pointer-events:auto;
+  -webkit-tap-highlight-color:transparent;
 }
-
-.caizong-char.is-walking {
-  transition: left 4.2s linear, top 4.2s linear, width 0.35s ease;
-}
-
-.caizong-body {
-  position: relative;
-  display: block;
-  width: 100%;
-  transform-origin: 50% 94%;
-  animation: cz-breathe 5.4s ease-in-out infinite;
-}
-
-.caizong-char.is-flipped .caizong-sprite {
-  transform: scaleX(-1);
-}
-
-/* 仅静立/归来保留柔和微动，避免与 WebP 帧动画叠加产生抽动感 */
-.caizong-char.action-sleep .caizong-body {
-  animation: cz-sleep-breath 4.4s ease-in-out infinite;
-}
-
-.caizong-char.action-return .caizong-body {
-  animation: cz-happy-hop 2.4s ease-in-out infinite;
-}
-
-.caizong-body[data-poked='1'] {
-  animation: cz-poke-squash 0.44s cubic-bezier(0.22, 1, 0.36, 1) 1, cz-breathe 5.4s ease-in-out 0.44s infinite;
-}
-
-.caizong-sprite {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-  z-index: 2;
-  transition: filter 0.6s ease;
-}
-
-.caizong-char.is-small-canvas .caizong-sprite {
-  width: 82%;
-  margin-inline: auto;
-}
-
-/* 接地柔影：暖棕乘算，贴脚不悬浮 */
-.caizong-shadow {
-  position: absolute;
-  left: 50%;
-  bottom: 2%;
-  width: 60%;
-  transform: translateX(-50%);
-  mix-blend-mode: multiply;
-  opacity: 0.42;
-  filter: sepia(0.65) hue-rotate(-12deg) blur(1px);
-  z-index: 1;
-  pointer-events: none;
-}
-
-.caizong-char.is-small-canvas .caizong-shadow {
-  width: 48%;
-}
-
-/* 环境色温同步：让角色与庭院/小屋处于同一束光下 */
-.caizong-char.tint-day .caizong-sprite {
-  filter: saturate(0.97) contrast(0.98);
-}
-
-.caizong-char.tint-dusk .caizong-sprite {
-  filter: sepia(0.14) saturate(1.06) brightness(0.96);
-}
-
-.caizong-char.tint-night .caizong-sprite {
-  filter: brightness(0.84) saturate(0.92) hue-rotate(-6deg);
-}
-
-.caizong-char.tint-rain .caizong-sprite {
-  filter: brightness(0.92) saturate(0.88) hue-rotate(4deg);
-}
-
-@keyframes cz-breathe {
-  0%, 100% { transform: scaleX(1) scaleY(1); }
-  50% { transform: scaleX(1.016) scaleY(0.984); }
-}
-
-@keyframes cz-sleep-breath {
-  0%, 100% { transform: scale(1, 1); }
-  50% { transform: scale(1.03, 0.96); }
-}
-
-@keyframes cz-cozy-sway {
-  0%, 100% { transform: rotate(-1.2deg); }
-  50% { transform: rotate(1.2deg); }
-}
-
-@keyframes cz-walk-bob {
-  0%, 100% { transform: translateY(0) rotate(-1.6deg); }
-  50% { transform: translateY(-4px) rotate(1.6deg); }
-}
-
-@keyframes cz-happy-hop {
-  0%, 100% { transform: translateY(0) scale(1, 1); }
-  35% { transform: translateY(-7px) scale(0.96, 1.05); }
-  65% { transform: translateY(0) scale(1.05, 0.95); }
-}
-
-@keyframes cz-poke-squash {
-  0% { transform: scale(1, 1); }
-  25% { transform: scale(1.13, 0.86); }
-  55% { transform: scale(0.93, 1.09) translateY(-6px); }
-  80% { transform: scale(1.04, 0.97); }
-  100% { transform: scale(1, 1); }
-}
-
+.caizong-sprite {display:block;width:100%;height:auto}
 /* 角色头顶轻盈视觉符号气泡（替代大段散文） */
 .cz-emote {
   position: absolute;
@@ -717,13 +600,10 @@
     width: 56px;
     height: 58px;
   }
-  .caizong-char {
-    max-width: 220px;
-  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .caizong-body,
   .scene-bg,
   .hotspot-cue,
   .cz-emote-pop,

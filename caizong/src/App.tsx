@@ -281,7 +281,7 @@ export default function App() {
       <div className="phone">
         <div className="phone-inner">
           {tab === 'home' && (
-            <HomeScreen
+            <HomeScreen onFurnish={()=>setFurnitureOpen(true)} onBuild={()=>setBuildOpen(true)}
               onNavigate={setTab}
               onOpenMail={() => setMailOpen(true)}
               onOpenReturn={claim}

@@ -1,0 +1,29 @@
+.caizong-char.cz-actor {
+  min-width: 0;
+  max-width: none;
+  transition: none;
+  transform: translate(-50%, -94.64%);
+  touch-action: manipulation;
+  border-radius: 45%;
+}
+
+.cz-actor .caizong-sprite {
+  transform-origin: 50% 94.64%;
+  pointer-events: none;
+}
+
+.cz-actor:not([style]) {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cz-actor .caizong-sprite {
+    transition:
+      filter 0.6s ease,
+      translate 150ms ease-out;
+  }
+  .cz-actor:active .caizong-sprite {
+    translate: 0 2px;
+    transition-duration: 80ms;
+  }
+}

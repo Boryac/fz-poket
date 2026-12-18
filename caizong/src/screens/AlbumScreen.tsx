@@ -1,9 +1,9 @@
-// 图鉴：计数直接合入分段标签（去除顶部重复汇总文字），明信片采用手绘邮票相框网格。
 import { useMemo, useState } from 'react';
-import { albumName, POSTCARDS } from '../game/data';
+import { POSTCARDS } from '../game/data';
 import { albumProgress } from '../game/logic';
 import { useGame } from '../game/store';
-import { PostcardCard } from '../components/PostcardCard';
+import { TravelPrint, TravelScrapbook } from '../components/TravelScrapbook';
+import { setWallSlot } from '../features/home/logic';
 import { Sheet } from '../components/Sheet';
 import { Slot } from '../components/Slot';
 import { RarityTag } from '../components/RarityTag';
@@ -17,6 +17,16 @@ type AlbumTab = 'all' | 'architecture' | 'taste' | 'special' | 'diary';
 
 export function AlbumScreen({ notify }: AlbumProps) {
   const postcards = useGame((s) => s.postcards);
+  const wall = useGame((s) => s.wall);
+  const pin = (card: PostcardDef) => {
+    const state = useGame.getState();
+    const index = state.wall?.findIndex((id) => !id) ?? 0;
+    if (index < 0) return notify('照片墙满了，先在小屋腾出一格吧');
+    const result = setWallSlot(state, index, card.id);
+    if (!result.ok) return notify(result.reason);
+    state.transact(() => ({ wall: result.wall }));
+    notify('明信片已挂到小屋');
+  };
   const diaries = useGame((s) => s.diaries);
   const [tab, setTab] = useState<AlbumTab>('all');
   const [selected, setSelected] = useState<PostcardDef | null>(null);
@@ -28,7 +38,8 @@ export function AlbumScreen({ notify }: AlbumProps) {
     const list: { key: AlbumTab; label: string; count: number }[] = [
       { key: 'all', label: '全部', count: postcards.length },
     ];
-    if (progress.architecture.owned > 0) list.push({ key: 'architecture', label: '建筑', count: progress.architecture.owned });
+    if (progress.architecture.owned > 0)
+      list.push({ key: 'architecture', label: '建筑', count: progress.architecture.owned });
     if (progress.taste.owned > 0) list.push({ key: 'taste', label: '味道', count: progress.taste.owned });
     if (progress.special.owned > 0) list.push({ key: 'special', label: '奇遇', count: progress.special.owned });
     list.push({ key: 'diary', label: '日记', count: diaries.length });
@@ -64,17 +75,8 @@ export function AlbumScreen({ notify }: AlbumProps) {
         ))}
       </div>
 
-      <Slot name="album" notify={notify} />
-
       {activeTab !== 'diary' ? (
-        <>
-          <div className="postcard-grid">
-            {list.map((def, i) => (
-              <PostcardCard key={def.id} def={def} index={i} onClick={() => setSelected(def)} />
-            ))}
-          </div>
-          {list.length === 0 && <p className="empty-note">暂无明信片</p>}
-        </>
+        <TravelScrapbook key={activeTab} cards={list} select={setSelected} />
       ) : (
         <div className="diary-list">
           {diaries.length === 0 && <p className="empty-note">暂无日记</p>}
@@ -90,24 +92,20 @@ export function AlbumScreen({ notify }: AlbumProps) {
         </div>
       )}
 
+      <Slot name="album" notify={notify} />
       <Sheet open={!!selected} onClose={() => setSelected(null)} title="明信片" wide>
         {selected && (
-          <div className="postcard-detail">
-            <div className="postcard-detail-frame">
-              <img src={`assets/postcards/${selected.id}.webp`} alt={selected.title} draggable={false} />
-            </div>
-            <div className="postcard-detail-head">
-              <h3>{selected.title}</h3>
-              <RarityTag rarity={selected.rarity} />
-            </div>
-            <div className="chip-row">
-              <span className="chip">{selected.region}</span>
-              <span className="chip">{selected.season}</span>
-              <span className="chip">{albumName(selected.album)}</span>
-            </div>
-            <p className="postcard-story">{selected.story}</p>
-            <p className="postcard-sign">—— 菜总</p>
-          </div>
+          <>
+            <TravelPrint card={selected} />
+            <button
+              type="button"
+              className="btn primary big"
+              disabled={wall?.includes(selected.id)}
+              onClick={() => pin(selected)}
+            >
+              {wall?.includes(selected.id) ? '已挂在小屋' : '挂到照片墙'}
+            </button>
+          </>
         )}
       </Sheet>
     </div>

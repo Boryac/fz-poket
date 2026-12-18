@@ -13,6 +13,9 @@ export function CaizongFrame({ active }: { active: boolean }) {
   const authenticated = useGameStore((s) => s.account?.authenticated ?? false);
   const refreshDust = useGameStore((s) => s.refreshDust);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    frameRef.current?.contentWindow?.postMessage({ type: 'caizong:visible', active }, window.location.origin);
+  }, [active]);
   const exiting = useRef(false);
   const readyRef = useRef(false);
   const syncResolve = useRef<(() => void) | null>(null);
@@ -124,10 +127,7 @@ export function CaizongFrame({ active }: { active: boolean }) {
       exiting.current = true;
       void (async () => {
         await requestSync();
-        await Promise.race([
-          pullGrowth(),
-          new Promise((resolve) => window.setTimeout(resolve, 1500)),
-        ]);
+        await Promise.race([pullGrowth(), new Promise((resolve) => window.setTimeout(resolve, 1500))]);
         navigate('/play/map');
       })();
     };
@@ -146,6 +146,7 @@ export function CaizongFrame({ active }: { active: boolean }) {
           title="菜总出门"
           className="h-full w-full border-0"
           onLoad={() => {
+            frameRef.current?.contentWindow?.postMessage({ type: 'caizong:visible', active }, window.location.origin);
             setState('ready');
             window.setTimeout(() => {
               if (!readyRef.current) {

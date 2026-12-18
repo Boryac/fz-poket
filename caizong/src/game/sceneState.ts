@@ -53,15 +53,15 @@ function initialSpotFor(scene: SceneName): BehaviorSpot {
   return pickNextSpot(scene, new Date().getHours(), null);
 }
 
-const initYardSpot = initialSpotFor('yard');
+const homeSpot = SPOT_BY_ID.get('indoor_table_eat')!;
 
 export const useScene = create<SceneState>()((set, get) => ({
-  scene: 'yard',
-  action: initYardSpot.action,
-  spotId: initYardSpot.id,
+  scene: 'indoor',
+  action: homeSpot.action,
+  spotId: homeSpot.id,
   customPos: null,
   facing: 'right',
-  emote: initYardSpot.emote ?? null,
+  emote: homeSpot.emote ?? null,
   pokeSeq: 0,
   settleTimer: null,
   emoteTimer: null,

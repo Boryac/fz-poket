@@ -1,0 +1,412 @@
+.cz-trip.screen {
+  background: #f8f2dc;
+  padding-inline: max(12px, calc((100% - 920px) / 2));
+}
+.cz-trip-lead,
+.cz-pack-controls,
+.cz-zoom,
+.cz-travel-notes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 14px;
+}
+.cz-trip-lead b {
+  font: 24px var(--font-hand);
+}
+.cz-trip-lead .trip-claim {
+  margin: 0;
+  min-height: 44px;
+}
+.cz-table {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 6%;
+  padding: 6% 5%;
+  align-items: center;
+  position: relative;
+  background: #d79f6e url('/assets/caizong-v1/backgrounds/desk.webp') center / cover;
+  border-radius: 22px;
+  box-shadow:
+    inset 0 0 0 2px #95623866,
+    0 4px #966841;
+}
+.cz-table > img {
+  position: absolute;
+  width: 18%;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.cz-stock,
+.cz-bag {
+  display: grid;
+  text-align: center;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cz-stock button,
+.cz-bag button,
+.cz-bag strong {
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 72px;
+  position: relative;
+  border: 0;
+  background: none;
+  padding: 2px;
+}
+.cz-stock button {
+  background: #fff4d8;
+  border-radius: 14px 9px;
+  box-shadow: 0 4px #93633f77;
+  transition: transform 0.16s ease-out;
+  user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.cz-stock button:disabled {
+  opacity: 0.53;
+  touch-action: pan-y;
+}
+.cz-stock button[aria-pressed='true'] {
+  background: #e2eab6;
+  outline: 2px solid #627444;
+}
+.cz-stock button small {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font: 600 11px var(--font);
+}
+.cz-stock button.lifting {
+  z-index: 8;
+  pointer-events: none;
+  transition: none;
+  box-shadow: 0 12px 10px #422a1940;
+}
+.cz-stock button:active,
+.cz-bag button:active {
+  transform: translateY(2px);
+}
+.cz-table svg {
+  color: #8f5737;
+  fill: #f1c175;
+}
+.cz-table button:nth-child(2n) svg {
+  color: #365e5b;
+  fill: #9ac6b1;
+}
+.cz-table button:nth-child(3n) svg {
+  color: #97422e;
+  fill: #f1a685;
+}
+.cz-bag {
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  background: #839069;
+  border: 7px solid #616f54;
+  outline: 2px solid #43482f;
+  border-radius: 44px 44px 22px 22px;
+  padding: 19px 10px 12px;
+  box-shadow: 0 7px #44442d66;
+}
+.cz-bag:before {
+  content: '';
+  position: absolute;
+  left: 32%;
+  top: -31px;
+  height: 19px;
+  width: 30%;
+  border: 7px solid #694526;
+  border-radius: 20px 20px 0 0;
+  border-bottom: 0;
+}
+.cz-bag button {
+  color: #4a432d;
+  background: #e1dfb4;
+  outline: 1px dashed #836444;
+  outline-offset: -5px;
+  border-radius: 18px;
+  min-height: 90px;
+}
+.cz-bag strong {
+  background: #fff1c8;
+  border-radius: 12px;
+  width: 90%;
+  animation: cz-inbag 0.24s ease-out;
+}
+.cz-pack-controls {
+  margin-top: 18px;
+  min-height: 60px;
+}
+.cz-pack-controls .btn.primary.big {
+  width: auto;
+  flex-shrink: 0;
+  min-height: 48px;
+}
+.cz-travel-notes {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  color: var(--ink-soft);
+}
+.cz-travel-notes > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cz-travel-notes img {
+  width: 32px;
+}
+.cz-log {
+  font-size: 14px;
+  line-height: 1.9;
+}
+.cz-log summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+.cz-log p {
+  padding: 10px 4px;
+  margin: 0;
+  border-top: 1px solid #c5ad8366;
+}
+.cz-log b {
+  color: #895133;
+}
+.cz-atlas {
+  height: clamp(350px, 65dvh, 760px);
+  position: relative;
+  touch-action: none;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 2px solid #99895b;
+  user-select: none;
+  cursor: grab;
+}
+.cz-land,
+.cz-land svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cz-land button,
+.cz-land .cz-rover {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 46px;
+  height: 46px;
+  background: none;
+  padding: 0;
+  border: none;
+}
+.cz-land button span {
+  display: inline-block;
+  padding: 5px 4px;
+  background: #fef4d9;
+  box-shadow: 0 2px #75431c44;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cz-land .locked span {
+  color: #615f4c;
+  background: #f4f0ce90;
+  font-weight: 400;
+}
+.cz-land .visited span {
+  color: #9c412b;
+  outline: 2px solid;
+  transform: rotate(-7deg);
+}
+.cz-land .cz-rover {
+  pointer-events: none;
+  transform: translate(-50%, -95%);
+  filter: drop-shadow(0 3px 2px #5c4b3255);
+}
+.cz-zoom button {
+  background: transparent;
+  border: none;
+  min-width: 44px;
+  height: 44px;
+}
+.cz-zoom button[aria-pressed='true'] {
+  background: #dfddb1;
+  border-radius: 50%;
+}
+.cz-zoom small {
+  margin-right: auto;
+}
+.cz-depart {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background: #f3e4bc;
+  border: 0;
+  display: grid;
+  place-items: center;
+}
+.cz-depart span:last-child {
+  position: absolute;
+  bottom: 12%;
+  font: 26px var(--font-hand);
+  color: #593118;
+  padding: 6px 22px;
+  background: #fff5dc;
+  border-radius: 22px;
+}
+.cz-leaving-room {
+  position: absolute;
+  width: max(100vw, 177.78dvh);
+  aspect-ratio: 16/9;
+  background: url('/assets/caizong-v1/backgrounds/wide0.webp') center/cover;
+  animation: cz-sendoff 1.6s ease-out both;
+}
+.cz-leaving-room i {
+  position: absolute;
+  width: 16%;
+  aspect-ratio: 1;
+  left: 64%;
+  top: 80%;
+  translate: -50% -95%;
+  background: url('/assets/caizong-v1/character/poses.webp') 100% 66.6667%/500% 400%;
+  animation: cz-walk-out 1.6s ease-in-out both;
+}
+@media (orientation: portrait) {
+  .cz-leaving-room {
+    width: max(100vw, 56.25dvh);
+    aspect-ratio: 9/16;
+    background-image: url('/assets/caizong-v1/backgrounds/tall0.webp');
+  }
+  .cz-leaving-room i {
+    left: 73%;
+    top: 70%;
+    width: 27%;
+  }
+}
+@keyframes cz-sendoff {
+  to {
+    scale: 1.1;
+    translate: -3% 2%;
+  }
+}
+@keyframes cz-inbag {
+  from {
+    transform: translateY(-8px) scale(1.1);
+  }
+}
+@keyframes cz-walk-out {
+  0% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  20% {
+    transform: translateY(-28%) rotate(3deg);
+  }
+  40% {
+    transform: translateY(-55%) rotate(-3deg) scale(0.92);
+  }
+  60% {
+    transform: translateY(-80%) rotate(3deg) scale(0.83);
+  }
+  80% {
+    transform: translateY(-104%) rotate(-3deg) scale(0.74);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-115%) scale(0.68);
+    opacity: 0;
+  }
+}
+@media (max-width: 650px) {
+  .cz-table {
+    grid-template-columns: 1fr;
+    gap: 34px;
+    padding: 14px 10px;
+  }
+  .cz-stock {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .cz-stock button {
+    font-size: 10px;
+    gap: 2px;
+  }
+  .cz-stock button small {
+    right: 3px;
+    font-size: 10px;
+  }
+  .cz-bag {
+    width: 72%;
+    margin-inline: auto;
+    padding: 8px;
+  }
+  .cz-bag button,
+  .cz-bag strong {
+    min-height: 73px;
+  }
+  .cz-table > img {
+    width: 25%;
+    right: -4%;
+  }
+  .cz-trip-lead b {
+    font-size: 20px;
+  }
+  .cz-pack-controls {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cz-trip * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.cz-stamp {
+  width: 36px;
+  height: 30px;
+  object-fit: cover;
+  position: absolute;
+  left: 4px;
+  bottom: 32px;
+  border: 2px solid #fff9e7;
+  box-shadow: 1px 1px 2px #37210d44;
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+.cz-land button span {
+  position: relative;
+}
+@media (min-width: 680px) {
+  .cz-stamp {
+    width: 52px;
+    max-width: none;
+    height: 42px;
+    left: -3px;
+  }
+}
+
+.cz-terrain {
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cz-land .locked span {
+  background: #fff8e1e6;
+}
+.cz-land .cz-rover {
+  z-index: 2;
+}
+.cz-stock button:disabled {
+  opacity: 0.76;
+}

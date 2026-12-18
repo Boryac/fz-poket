@@ -1,0 +1,319 @@
+.album-screen .seg-tabs,
+.cz-book {
+  width: min(100%, 950px);
+  margin-inline: auto;
+}
+.album-screen .seg-tabs {
+  padding-inline: 0;
+}
+.album-screen .seg-tab {
+  min-height: 44px;
+  color: #4d341d;
+  text-shadow: none;
+}
+.cz-book-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  font-size: 13px;
+}
+.cz-book-controls :is(select, button),
+.cz-skip {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  background: #fff9e9;
+  border: 1px solid #bd9d71;
+  border-radius: 9px;
+  font: inherit;
+  color: #654631;
+}
+.cz-book-controls select {
+  width: min(31%, 130px);
+}
+.cz-book-controls button:disabled {
+  opacity: 0.48;
+}
+.cz-binding {
+  background: #80563a;
+  border-radius: 12px;
+  padding: 7px;
+  box-shadow:
+    0 3px #583e28,
+    0 8px 14px #48270630;
+  perspective: 1250px;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.cz-spread {
+  display: flex;
+}
+.cz-leaf {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr 1fr;
+  gap: clamp(12px, 2vw, 26px);
+  background: #fcf2d8;
+  padding: 12px clamp(12px, 2vw, 28px) 24px;
+  border-radius: 5px 12px 12px 5px;
+  box-shadow:
+    inset 9px 0 10px -6px #74543555,
+    0 2px #ccb387;
+}
+.cz-leaf:has(+ .cz-leaf) {
+  border-radius: 12px 5px 5px 12px;
+  box-shadow:
+    inset -10px 0 13px -5px #74543566,
+    0 2px #ccb387;
+}
+.cz-leaf header {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  color: #896346;
+  font: 16px var(--font-hand);
+  border-bottom: 1px dashed #c9a977;
+  padding-bottom: 6px;
+}
+.cz-leaf .postcard {
+  min-width: 0;
+  padding: 6px;
+  background: #fffef7;
+  box-shadow: 0 2px 6px #74543536;
+  transition: scale 0.16s;
+}
+.cz-leaf .postcard:active {
+  scale: 0.97;
+}
+.cz-leaf .postcard-frame {
+  padding: 0;
+  width: 100%;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.cz-leaf .postcard-frame img {
+  border-radius: 0;
+  border: none;
+  object-fit: contain;
+}
+.cz-leaf .postcard-frame::before {
+  width: 35%;
+  height: 14px;
+  transform: translateX(-50%) rotate(-6deg);
+  border: none;
+  border-radius: 0;
+  background: #e2cc92a6;
+}
+.cz-leaf .postcard-region {
+  font-size: 11px;
+  color: #785941;
+}
+.cz-leaf .postcard-name {
+  font: 14px var(--font-hand);
+}
+.cz-blank {
+  display: grid;
+  place-items: center;
+  color: #a08050;
+  min-height: clamp(100px, 15vw, 175px);
+  border: 1px dashed #cfb786;
+  font: 14px var(--font-hand);
+}
+.cz-turn-print {
+  display: block;
+  width: 100%;
+  background: transparent;
+  padding: 0;
+  border: none;
+  perspective: 1400px;
+}
+.cz-two-sides {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.4s;
+}
+.cz-turn-print[aria-pressed='true'] .cz-two-sides {
+  transform: rotateY(180deg);
+}
+.cz-print-face,
+.cz-print-back {
+  grid-area: 1/1;
+  display: grid;
+  align-content: center;
+  background: #fffdf2;
+  padding: 8px;
+  backface-visibility: hidden;
+  box-shadow: 0 3px 8px #633f2024;
+}
+.cz-print-face img {
+  width: 100%;
+  max-height: 50dvh;
+  object-fit: contain;
+}
+.cz-print-back {
+  transform: rotateY(180deg);
+  text-align: left;
+  padding: 18px;
+  color: #97623b;
+}
+.cz-print-hint {
+  display: block;
+  margin-top: 10px;
+  font: 16px var(--font-hand);
+  color: #7c572a;
+}
+.postcard-detail:has(.cz-turn-print) {
+  margin-bottom: 14px;
+}
+.cz-welcome {
+  text-align: center;
+}
+.cz-skip {
+  margin-top: 8px;
+  border: none;
+  background: transparent;
+}
+.cz-doorway {
+  position: relative;
+  margin-bottom: 14px;
+  height: clamp(145px, 42dvh, 360px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: #d5b780 url('/assets/caizong-v1/backgrounds/wide1.webp') center / cover;
+}
+.cz-traveller,
+.cz-pal,
+.cz-peek {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  translate: -50% 0;
+  height: 60%;
+}
+.cz-traveller,
+.cz-pal {
+  filter: drop-shadow(0 5px 3px #58361d45);
+}
+.cz-unpack {
+  position: absolute;
+  bottom: 7%;
+  left: 26%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  height: 32%;
+  rotate: -10deg;
+  transition: transform 0.25s;
+}
+.cz-unpack {
+  aspect-ratio: 1;
+}
+.cz-unpack span {
+  position: absolute;
+  inset: 0;
+  background: url('/assets/caizong-v1/props/living.webp') 100% 100% / 300% 200%;
+}
+.unpack .cz-unpack {
+  transform: rotate(45deg) translate(10%, 16%);
+}
+.cz-pal {
+  left: 78%;
+  height: 30%;
+}
+.cz-peek {
+  left: 70%;
+  height: 28%;
+  bottom: 49%;
+  border: 4px solid #fffffa;
+  rotate: 8deg;
+}
+.cz-keepsakes {
+  position: absolute;
+  inset: auto 4px 6%;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.cz-keepsakes span {
+  background: #fff4d2;
+  box-shadow: 0 4px 6px #59341940;
+  border: 1px solid #906634;
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cz-rare {
+  text-align: center;
+  color: #8d521f;
+  font: 22px var(--font-display);
+}
+.cz-haul.special .cz-print-face {
+  box-shadow:
+    0 0 0 2px #d1a55b,
+    0 4px 14px #c98e3955;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cz-spread {
+    transform-origin: left;
+    animation: cz-page-turn 0.4s both;
+  }
+  .cz-spread.prev {
+    transform-origin: right;
+    animation-name: cz-page-back;
+  }
+  .arrive :is(.cz-traveller, .cz-pal) {
+    animation: cz-walk-in 1.8s both;
+    transform-origin: bottom;
+  }
+  .cz-keepsakes span,
+  .cz-haul .postcard-detail {
+    animation: cz-pop-out 0.5s both;
+  }
+  .cz-peek {
+    animation: cz-pop-out 0.55s 1.25s both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cz-two-sides {
+    transition: none;
+  }
+}
+@keyframes cz-page-turn {
+  from {
+    transform: rotateY(26deg);
+  }
+}
+@keyframes cz-page-back {
+  from {
+    transform: rotateY(-26deg);
+  }
+}
+@keyframes cz-walk-in {
+  from {
+    transform: translate(-65%, -36%) scale(0.45);
+  }
+  38% {
+    transform: translate(-32%, -22%) scale(0.68);
+  }
+  65% {
+    transform: translate(-16%, -8%) scale(0.84);
+  }
+}
+@keyframes cz-pop-out {
+  from {
+    opacity: 0;
+    transform: translateY(45px) rotate(-8deg) scale(0.72);
+  }
+}

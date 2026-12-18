@@ -1,13 +1,13 @@
-// 室内明信片墙：仅在室内场景（indoor）渲染，贴合石墙原有便签区域，绝不漂浮遮挡四角 HUD。
+// 室内明信片墙：仅在室内场景（indoor）渲染，贴合木墙挂绳区域，绝不漂浮遮挡四角 HUD。
 import type { CSSProperties } from 'react';
 import { useGame } from '../../game/store';
 import { useScene } from '../../game/sceneState';
 import type { SlotProps } from '../slots';
 
 const WALL_SPOTS: CSSProperties[] = [
-  { left: '47%', top: '11%', transform: 'rotate(-6deg)' },
-  { left: '45%', top: '18%', transform: 'rotate(4deg)' },
-  { left: '53%', top: '17%', transform: 'rotate(-2deg)' },
+  { left: '43%', top: '26%', transform: 'rotate(-6deg)' },
+  { left: '49.5%', top: '27%', transform: 'rotate(4deg)' },
+  { left: '55.5%', top: '26%', transform: 'rotate(-2deg)' },
 ];
 
 export function WallLayer({ openSheet }: Pick<SlotProps, 'openSheet'>) {

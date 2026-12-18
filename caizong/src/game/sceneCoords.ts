@@ -2,6 +2,10 @@
 export type SceneName = 'yard' | 'indoor';
 
 export type HotspotKind =
+  | 'album'
+  | 'pack'
+  | 'wall'
+  | 'build'
   | 'window'
   | 'door'
   | 'mailbox'
@@ -36,30 +40,29 @@ export interface HotspotDef {
 
 export const HOTSPOTS: Record<SceneName, HotspotDef[]> = {
   yard: [
-    { kind: 'door', label: '进小屋', portrait: { x: 0.87, y: 0.45 }, landscape: { x: 0.82, y: 0.54 } },
-    { kind: 'mailbox', label: '信箱', portrait: { x: 0.86, y: 0.56 }, landscape: { x: 0.90, y: 0.65 } },
-    { kind: 'garden', label: '菜园', portrait: { x: 0.43, y: 0.68 }, landscape: { x: 0.44, y: 0.55 } },
-    { kind: 'waterfall', label: '流水', portrait: { x: 0.11, y: 0.49 }, landscape: { x: 0.11, y: 0.63 } },
-    { kind: 'table', label: '石桌', portrait: { x: 0.58, y: 0.44 } },
-    { kind: 'window', label: '圆窗', portrait: { x: 0.87, y: 0.25 }, landscape: { x: 0.82, y: 0.31 } },
-    { kind: 'bamboo', label: '竹林', portrait: { x: 0.16, y: 0.22 }, landscape: { x: 0.12, y: 0.22 } },
+    { kind: 'door', label: '进小屋', portrait: { x: 0.74, y: 0.42 }, landscape: { x: 0.61, y: 0.39 } },
+    { kind: 'mailbox', label: '信箱', portrait: { x: 0.87, y: 0.45 }, landscape: { x: 0.69, y: 0.44 } },
+    { kind: 'garden', label: '菜园', portrait: { x: 0.5, y: 0.56 }, landscape: { x: 0.47, y: 0.64 } },
+    { kind: 'waterfall', label: '池塘', portrait: { x: 0.22, y: 0.5 }, landscape: { x: 0.31, y: 0.51 } },
+    { kind: 'bamboo', label: '竹林', portrait: { x: 0.21, y: 0.34 }, landscape: { x: 0.21, y: 0.34 } },
   ],
   indoor: [
-    { kind: 'bed', label: '木床', portrait: { x: 0.30, y: 0.31 }, landscape: { x: 0.35, y: 0.32 } },
-    { kind: 'door', label: '去庭院', portrait: { x: 0.40, y: 0.49 } },
-    { kind: 'stove', label: '灶台', portrait: { x: 0.19, y: 0.55 }, landscape: { x: 0.29, y: 0.58 } },
-    { kind: 'table', label: '圆桌', portrait: { x: 0.49, y: 0.66 }, landscape: { x: 0.47, y: 0.69 } },
-    { kind: 'mirror', label: '镜子', portrait: { x: 0.11, y: 0.70 }, landscape: { x: 0.23, y: 0.73 } },
-    { kind: 'pool', label: '小池', portrait: { x: 0.22, y: 0.89 }, landscape: { x: 0.275, y: 0.90 } },
-    { kind: 'cabinet', label: '蓝柜', portrait: { x: 0.64, y: 0.45 }, landscape: { x: 0.56, y: 0.50 } },
-    { kind: 'screen', label: '屏风', portrait: { x: 0.60, y: 0.86 }, landscape: { x: 0.53, y: 0.88 } },
+    { kind: 'bed', label: '木床', portrait: { x: 0.2, y: 0.44 }, landscape: { x: 0.32, y: 0.45 } },
+    { kind: 'door', label: '去庭院', portrait: { x: 0.74, y: 0.37 }, landscape: { x: 0.65, y: 0.34 } },
+    { kind: 'stove', label: '制作便当', portrait: { x: 0.86, y: 0.45 }, landscape: { x: 0.75, y: 0.44 } },
+    { kind: 'table', label: '餐桌', portrait: { x: 0.49, y: 0.59 }, landscape: { x: 0.49, y: 0.7 } },
+    { kind: 'cabinet', label: '储物柜', portrait: { x: 0.5, y: 0.45 }, landscape: { x: 0.51, y: 0.46 } },
+    { kind: 'album', label: '翻阅相册', portrait: { x: 0.2, y: 0.6 }, landscape: { x: 0.32, y: 0.72 } },
+    { kind: 'pack', label: '旅行行囊', portrait: { x: 0.81, y: 0.6 }, landscape: { x: 0.69, y: 0.72 } },
+    { kind: 'wall', label: '照片墙', portrait: { x: 0.5, y: 0.35 }, landscape: { x: 0.49, y: 0.27 } },
+    { kind: 'build', label: '升级小屋', portrait: { x: 0.49, y: 0.29 }, landscape: { x: 0.49, y: 0.16 } },
   ],
 };
 
 /** 菜总默认锚点（兜底使用，具体点位由 caizongBehavior.ts 驱动）。 */
 export const CHARACTER_ANCHOR = {
-  yard: { portrait: { x: 0.44, y: 0.89 }, landscape: { x: 0.50, y: 0.82 }, heightRatio: 0.22 },
-  indoor: { portrait: { x: 0.50, y: 0.74 }, landscape: { x: 0.478, y: 0.75 }, heightRatio: 0.21 },
+  yard: { portrait: { x: 0.44, y: 0.89 }, landscape: { x: 0.5, y: 0.82 }, heightRatio: 0.22 },
+  indoor: { portrait: { x: 0.5, y: 0.74 }, landscape: { x: 0.478, y: 0.75 }, heightRatio: 0.21 },
 } as const;
 
 export function hotspotAt(scene: SceneName, kind: HotspotKind): HotspotDef | undefined {

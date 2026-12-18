@@ -22,8 +22,8 @@ interface Props {
 
 const TAB_TITLE: Record<Exclude<TabKey, 'home'>, string> = {
   garden: '菜园',
-  trip: '准备',
-  album: '图鉴',
+  trip: '出行',
+  album: '旅行相册',
   bag: '背包',
 };
 

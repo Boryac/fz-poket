@@ -1,26 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
-import { DAILY_TRIP_LIMIT, DESTINATIONS, DESTINATION_BY_ID, FRIENDS, ITEMS, ITEM_ORDER, MEALS, MEAL_ORDER, shopLevelDef, isMealId } from '../game/data';
+import { useEffect, useRef, useState } from 'react';
 import {
-  canDepart,
-  formatRemaining,
-  localDateKey,
-  revealedSteps,
-  tripRemainingMs,
-} from '../game/logic';
+  DAILY_TRIP_LIMIT,
+  DESTINATIONS,
+  DESTINATION_BY_ID,
+  ITEMS,
+  ITEM_ORDER,
+  MEALS,
+  MEAL_ORDER,
+  shopLevelDef,
+  isMealId,
+} from '../game/data';
+import { canDepart, formatRemaining, localDateKey, revealedSteps, tripRemainingMs } from '../game/logic';
 import { useGame } from '../game/store';
 import { useNow } from '../hooks/useNow';
-import { Sheet } from '../components/Sheet';
+import { slots, packInto, slotOf } from '../game/tripBoard';
+import { TripMap } from './TripMap';
+import '../styles/tripBoard.css';
 import { Slot } from '../components/Slot';
-import {
-  CheckIcon,
-  CloverIcon,
-  FoodIcon,
-  LockIcon,
-  MapIcon,
-  SealIcon,
-  TeacupIcon,
-  UmbrellaIcon,
-} from '../components/Icons';
+import { packIcon } from '../components/packIcon';
+import { FoodIcon, MapIcon, TeacupIcon, UmbrellaIcon } from '../components/Icons';
 import type { PackItem } from '../game/types';
 
 interface Props {
@@ -35,32 +33,12 @@ const SLOT_ICON = {
   special: TeacupIcon,
 };
 
-const SLOT_LABEL = { food: '便当', umbrella: '雨伞', map: '地图', special: '护符' } as const;
-
-function packIcon(id: PackItem, size = 18) {
-  if (isMealId(id)) return <FoodIcon size={size} />;
-  if (id === 'clover') return <CloverIcon size={size} />;
-  if (id === 'tea') return <TeacupIcon size={size} />;
-  if (id === 'seal') return <SealIcon size={size} />;
-  if (id === 'food') return <FoodIcon size={size} />;
-  return id === 'umbrella' ? <UmbrellaIcon size={size} /> : <MapIcon size={size} />;
-}
-
 function packName(id: PackItem): string {
   return isMealId(id) ? MEALS[id].name : ITEMS[id].name;
 }
 
 function packEffect(id: PackItem): string {
   return isMealId(id) ? MEALS[id].effectText : ITEMS[id].desc;
-}
-
-function packSlot(id: PackItem): 'food' | 'umbrella' | 'map' | 'special' {
-  return isMealId(id) ? 'food' : ITEMS[id].slot;
-}
-
-function durationLabel(ms: number): string {
-  const h = ms / 3_600_000;
-  return `${Number.isInteger(h) ? h : h.toFixed(1)}h`;
 }
 
 export function TripScreen({ onClaim, notify }: Props) {
@@ -80,247 +58,237 @@ export function TripScreen({ onClaim, notify }: Props) {
     const firstMeal = MEAL_ORDER.find((id) => (meals[id] ?? 0) > 0);
     return firstMeal ? [firstMeal] : [];
   });
-  const [pickerSlot, setPickerSlot] = useState<'food' | 'umbrella' | 'map' | 'special' | null>(null);
-
-  useEffect(() => {
-    setPacked((prev) =>
-      prev.filter((id) => (isMealId(id) ? (meals[id] ?? 0) > 0 : (items[id] ?? 0) > 0)),
-    );
-  }, [items, meals]);
-
   useEffect(() => {
     if (trip) return;
-    setPacked((prev) => {
-      if (prev.length > 0) return prev;
-      if (items.food > 0) return ['food'];
-      const firstMeal = MEAL_ORDER.find((id) => (meals[id] ?? 0) > 0);
-      return firstMeal ? [firstMeal] : prev;
+    setPacked((p) => {
+      const ok = p.filter((id) => (isMealId(id) ? meals[id] > 0 : items[id] > 0));
+      if (ok.length) return ok;
+      const meal = MEAL_ORDER.find((id) => meals[id] > 0);
+      return items.food > 0 ? ['food'] : meal ? [meal] : [];
     });
-  }, [trip, items, meals]);
-
-  const shop = shopLevelDef(shopLevel);
-  const remaining = trip ? tripRemainingMs(trip, now, timeScale) : 0;
-  const ready = !!trip && remaining <= 0;
-  const tripDest = trip ? DESTINATION_BY_ID.get(trip.destinationId) : null;
-  const todayTrips = daily.date === localDateKey(now) ? daily.trips : 0;
-  const dailyLeft = Math.max(0, DAILY_TRIP_LIMIT - todayTrips);
-
-  const block = useMemo(
-    () => (trip ? null : canDepart({ trip, daily }, packed, now)),
-    [trip, daily, packed, now],
+  }, [items, meals, trip]);
+  const [hint, setHint] = useState('点选或拖入行囊，长按查看用途');
+  const [leaving, setLeaving] = useState(false);
+  const drag = useRef<{ x: number; y: number; pointer: number; timer: number; held: boolean; moving: boolean } | null>(
+    null,
   );
+  const suppress = useRef(false);
+  useEffect(() => () => window.clearTimeout(drag.current?.timer), []);
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+  const remaining = trip ? tripRemainingMs(trip, now, timeScale) : 0;
+  const dailyLeft = DAILY_TRIP_LIMIT - (daily.date === localDateKey(now) ? daily.trips : 0);
+  const block = canDepart({ trip, daily }, packed, now);
 
-  const toggleItem = (itemId: PackItem) => {
-    const slot = packSlot(itemId);
-    const held = isMealId(itemId) ? (meals[itemId] ?? 0) : (items[itemId] ?? 0);
-    if (!packed.includes(itemId) && held <= 0) return;
-    setPacked((prev) => {
-      const without = prev.filter((x) => packSlot(x) !== slot);
-      if (prev.includes(itemId)) return without;
-      return [...without, itemId];
-    });
-    setPickerSlot(null);
-  };
-
-  const pickerItems: PackItem[] =
-    pickerSlot === 'food'
-      ? [...MEAL_ORDER, 'food']
-      : ITEM_ORDER.filter((id) => ITEMS[id].slot === pickerSlot);
-
-  // ---------------- 出门中 ----------------
   if (trip) {
-    const progress = Math.min(100, Math.max(0, 100 - (remaining / (trip.durationMs / Math.max(1, timeScale))) * 100));
+    const ready = remaining <= 0;
+    const progress = Math.min(1, Math.max(0, 1 - remaining / (trip.durationMs / Math.max(1, timeScale))));
     const seen = trip.journey ? revealedSteps(trip.journey, now) : [];
-    const latest = [...seen].reverse().slice(0, 2);
-    const friend = trip.journey?.companionId ? FRIENDS[trip.journey.companionId] : null;
-    const sentCount = mailbox.filter((letter) => letter.tripId === trip.id).length;
+    const dest = DESTINATION_BY_ID.get(trip.destinationId);
+    const sent = mailbox.filter((m) => m.tripId === trip.id).length;
+    const known = ready || sent > 0 || seen.some((s) => s.kind === 'sight') || progress >= 0.66;
+    const showTrip = known && trip.journey?.reached !== false;
     return (
-      <div className="screen trip-screen trip-away with-subbar">
-        <div className={`travel-card ${ready ? 'ready' : ''}`}>
-          <img
-            className={`travel-cat ${ready ? '' : 'is-walking'}`}
-            src={ready ? 'assets/caizong-v1/character/caizong_return.webp' : 'assets/caizong-v1/character/caizong_walk_side.webp'}
-            alt="菜总"
-            draggable={false}
-          />
-          <div className="travel-info">
-            <h2>{tripDest?.name}</h2>
-            {!ready && (
-              <>
-                <div className="travel-count">{formatRemaining(remaining)}</div>
-                <div className="travel-track"><span style={{ width: `${progress}%` }} /></div>
-                <div className="travel-chips">
-                  <span className="mini-chip">{durationLabel(trip.durationMs)}</span>
-                  {friend && <span className="mini-chip">{friend.name}同行</span>}
-                  {sentCount > 0 && <span className="mini-chip">寄回 {sentCount} 张</span>}
-                </div>
-              </>
-            )}
-            <div className="packed-row">
-              {trip.packed.map((id) => (
-                <span className="packed-chip" key={id}>{packIcon(id, 15)} {packName(id)}</span>
-              ))}
-            </div>
-          </div>
+      <div className="screen trip-screen with-subbar cz-trip">
+        <div className="cz-trip-lead">
+          <b>{showTrip ? (dest?.hidden ? '奇遇 · ' : '') + dest?.name : ready ? '散步归来' : '在福州漫游'}</b>
+          {ready ? (
+            <button className="btn primary trip-claim" onClick={onClaim}>
+              迎接菜总
+            </button>
+          ) : (
+            <span>距回家 {formatRemaining(remaining)}</span>
+          )}
         </div>
-
-        {latest.length > 0 && (
-          <section className="travel-log" aria-label="旅途手记">
-            <div className="section-title"><b>手记</b></div>
-            <ol className="travel-log-list">
-              {latest.map((step, i) => (
-                <li className={`travel-log-item kind-${step.kind}`} key={`${step.at}-${i}`}>
-                  <span className="log-dot" />
-                  <div>
-                    <b>{step.title}</b>
-                    <p>{step.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {ready && (
-          <button type="button" className="btn primary big trip-claim" onClick={onClaim}>
-            迎接菜总
+        <TripMap region={showTrip ? (dest?.regionId ?? dest?.id) : undefined} progress={progress} />
+        <div className="cz-travel-notes">
+          <Slot name="tripAway" notify={notify} />
+          {sent > 0 && (
+            <span>
+              <img src="assets/caizong-v1/ui/small_envelope.webp" alt="信件" />
+              已寄回 {sent} 张
+            </span>
+          )}
+          {trip.packed.map((id) => (
+            <span key={id}>
+              {packIcon(id)} {packName(id)}
+            </span>
+          ))}
+        </div>
+        <div className="cz-log">
+          {seen
+            .slice()
+            .reverse()
+            .map((s, i) => (
+              <p key={s.at + '-' + i}>
+                <b>{s.title}</b>　{s.text}
+              </p>
+            ))}
+        </div>
+        {leaving && (
+          <button className="cz-depart" onClick={() => setLeaving(false)} aria-label="跳过出门动画">
+            <span className="cz-leaving-room">
+              <i aria-hidden="true" />
+            </span>
+            <span>出门啦！</span>
           </button>
         )}
-        <Slot name="tripAway" notify={notify} />
       </div>
     );
   }
-
-  // ---------------- 准备出门 ----------------
+  function finish(e: React.PointerEvent<HTMLButtonElement>, id: PackItem, abort = false) {
+    const g = drag.current;
+    if (!g || g.pointer !== e.pointerId) return;
+    clearTimeout(g.timer);
+    drag.current = null;
+    const btn = e.currentTarget;
+    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-cz-slot]')
+      ?.dataset.czSlot;
+    btn.style.removeProperty('transform');
+    btn.classList.remove('lifting');
+    if (!abort && g.moving) {
+      if (target === slotOf(id)) {
+        setPacked((p) => packInto(p, id, target));
+        setHint(packName(id) + ' 已装好');
+      } else setHint('请放在「' + slots[slotOf(id)] + '」格');
+    }
+  }
   return (
-    <div className="screen trip-screen with-subbar">
-      <div className="trip-columns">
-        <div className="trip-side">
-          <section className="trip-section trip-packing">
-            <div className="section-title">
-              <b>行囊</b>
-              <span className="trip-dots" aria-label={`今日剩余 ${dailyLeft} 次`}>
-                {Array.from({ length: DAILY_TRIP_LIMIT }).map((_, idx) => (
-                  <i key={idx} className={idx < dailyLeft ? 'on' : ''} />
-                ))}
-              </span>
-            </div>
-            <div className="slot-grid">
-              {(['food', 'umbrella', 'map', 'special'] as const).map((slot) => {
-                const packedId = packed.find((id) => packSlot(id) === slot);
-                const Icon = SLOT_ICON[slot];
-                const avail = slot === 'special'
-                  ? (items.tea ?? 0) + (items.seal ?? 0) + (items.clover ?? 0)
-                  : slot === 'food'
-                    ? MEAL_ORDER.reduce((sum, id) => sum + (meals[id] ?? 0), 0) + (items.food ?? 0)
-                    : (items[slot] ?? 0);
-                return (
-                  <button
-                    type="button"
-                    key={slot}
-                    className={`slot ${packedId ? 'filled' : ''}`}
-                    onClick={() => setPickerSlot(slot)}
-                  >
-                    <span className="slot-icon">
-                      {packedId ? packIcon(packedId, 26) : <Icon size={24} />}
-                    </span>
-                    <span className="slot-name">{packedId ? packName(packedId) : SLOT_LABEL[slot]}</span>
-                    {packedId ? (
-                      <span className="slot-check" aria-hidden="true"><CheckIcon size={13} /></span>
-                    ) : (
-                      <span className="slot-count">×{avail}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <div className="trip-cta">
-            {block && !block.ok && <p className="block-reason">{block.reason}</p>}
-            <button
-              type="button"
-              className="btn primary big"
-              disabled={!!block && !block.ok}
-              onClick={() => {
-                const result = depart(packed);
-                if (result) {
-                  const dest = DESTINATION_BY_ID.get(result.destinationId);
-                  setPacked([]);
-                  notify(`出发 → ${dest?.name ?? ''} (${durationLabel(result.durationMs)})`);
-                } else {
-                  notify(block && !block.ok ? block.reason : '暂不可出发');
-                }
-              }}
-            >
-              送菜总出门
-            </button>
-          </div>
-        </div>
-
-        <section className="trip-section trip-range">
-          <div className="section-title">
-            <b>范围</b>
-            <span>{shop.name}</span>
-          </div>
-          <div className="tier-row">
-            {[1, 2, 3].map((t) => {
-              const unlocked = t <= shopLevel;
-              const count = DESTINATIONS.filter((d) => d.tier === t).length;
-              return (
-                <div className={`tier-card ${unlocked ? '' : 'locked'}`} key={t}>
-                  <b>{t === 1 ? '近' : t === 2 ? '中' : '远'}</b>
-                  <span>{count} 处</span>
-                  {!unlocked && <LockIcon size={13} />}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+    <div className="screen trip-screen with-subbar cz-trip">
+      <div className="cz-trip-lead">
+        <b>出门前的准备</b>
+        <small>今日还可出门 {Math.max(0, dailyLeft)} 次</small>
       </div>
-
-      <Slot name="trip" notify={notify} />
-
-      {diaries.length > 0 && (
-        <section className="trip-recent">
-          <div className="section-title"><b>手记</b><span>{diaries.length}</span></div>
-          <div className="recent-diaries">
-            {diaries.slice(0, 3).map((diary) => (
-              <article className="recent-diary" key={diary.id}>
-                <b>{diary.regionName}</b>
-                <p>{diary.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <Sheet open={pickerSlot !== null} onClose={() => setPickerSlot(null)} title={pickerSlot ? SLOT_LABEL[pickerSlot] : '装包'}>
-        <div className="item-pick-list">
-          {pickerItems.map((id) => {
-            const held = isMealId(id) ? (meals[id] ?? 0) : (items[id] ?? 0);
-            const isPacked = packed.includes(id);
+      <div className="cz-table">
+        <div className="cz-stock" aria-label="道具收纳架">
+          {[...ITEM_ORDER, ...MEAL_ORDER].map((id) => {
+            const count = isMealId(id) ? meals[id] : items[id];
+            const desc = packName(id) + ' · ' + packEffect(id);
+            const chosen = packed.includes(id);
             return (
               <button
-                type="button"
                 key={id}
-                className={`item-pick ${isPacked ? 'picked' : ''}`}
-                onClick={() => toggleItem(id)}
-                disabled={!isPacked && held <= 0}
+                type="button"
+                aria-pressed={chosen}
+                disabled={!count}
+                aria-label={packName(id) + ' ×' + (count || 0)}
+                onFocus={() => setHint(desc)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse' && !drag.current) setHint(desc);
+                }}
+                onContextMenu={(e) => e.preventDefault()}
+                onPointerDown={(e) => {
+                  if (!e.isPrimary || e.button !== 0 || drag.current) return;
+                  suppress.current = false;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  drag.current = {
+                    x: e.clientX,
+                    y: e.clientY,
+                    pointer: e.pointerId,
+                    held: false,
+                    moving: false,
+                    timer: window.setTimeout(() => {
+                      if (!drag.current) return;
+                      drag.current.held = true;
+                      suppress.current = true;
+                      setHint(desc);
+                    }, 420),
+                  };
+                }}
+                onPointerMove={(e) => {
+                  const g = drag.current;
+                  if (!g || g.pointer !== e.pointerId || g.held) return;
+                  const dx = e.clientX - g.x,
+                    dy = e.clientY - g.y;
+                  if (Math.hypot(dx, dy) < 6 && !g.moving) return;
+                  clearTimeout(g.timer);
+                  g.moving = true;
+                  suppress.current = true;
+                  e.currentTarget.classList.add('lifting');
+                  e.currentTarget.style.transform = `translate(${dx}px,${dy}px) rotate(-6deg) scale(1.1)`;
+                }}
+                onPointerUp={(e) => finish(e, id)}
+                onPointerCancel={(e) => finish(e, id, true)}
+                onLostPointerCapture={(e) => finish(e, id, true)}
+                onClick={(e) => {
+                  if (e.detail && suppress.current) return;
+                  setPacked((p) => (chosen ? p.filter((v) => v !== id) : packInto(p, id, slotOf(id))));
+                  setHint(desc);
+                }}
               >
-                <span className="item-pick-icon">{packIcon(id, 24)}</span>
-                <span className="item-pick-main">
-                  <b>{packName(id)}</b>
-                  <small>{packEffect(id)}</small>
-                </span>
-                <span className="item-pick-side">
-                  {isPacked ? <CheckIcon size={18} /> : `×${held}`}
-                </span>
+                {packIcon(id, 31)}
+                <span>{packName(id)}</span>
+                <small>{count || 0}</small>
               </button>
             );
           })}
         </div>
-      </Sheet>
+        <div className="cz-bag">
+          {Object.entries(slots).map(([key, label]) => {
+            const id = packed.find((x) => slotOf(x) === key);
+            const Icon = SLOT_ICON[key as keyof typeof slots];
+            return (
+              <button
+                key={key}
+                data-cz-slot={key}
+                aria-label={id ? '取出' + packName(id) : label}
+                onClick={() => {
+                  if (id) setPacked((p) => p.filter((x) => x !== id));
+                  else setHint('从收纳架选取' + label);
+                }}
+              >
+                {id ? (
+                  <strong key={id}>
+                    {packIcon(id, 36)}
+                    {packName(id)}
+                  </strong>
+                ) : (
+                  <>
+                    <Icon size={30} />
+                    {label}
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <img src="assets/caizong-v1/character/caizong_front.webp" alt="菜总在收拾行囊" draggable={false} />
+      </div>
+      <div className="cz-pack-controls">
+        <span role="status">{block.ok ? hint : block.reason}</span>
+        <button
+          type="button"
+          className="btn primary big"
+          disabled={!block.ok}
+          onClick={() => {
+            if (depart(packed)) {
+              setPacked([]);
+              setLeaving(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+            } else notify('暂不可出发');
+          }}
+        >
+          送菜总出门
+        </button>
+      </div>
+      <div className="cz-travel-notes">
+        <span>
+          {shopLevelDef(shopLevel).name} · 可达 {DESTINATIONS.filter((d) => d.tier <= shopLevel).length} 处
+        </span>
+        <Slot name="trip" notify={notify} />
+      </div>
+      {diaries.length > 0 && (
+        <details className="cz-log">
+          <summary>旅行手记 · {diaries.length}</summary>
+          {diaries.slice(0, 3).map((d) => (
+            <p key={d.id}>
+              <b>{d.regionName}</b>　{d.text}
+            </p>
+          ))}
+        </details>
+      )}
     </div>
   );
 }

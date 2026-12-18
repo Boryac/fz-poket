@@ -1,0 +1,350 @@
+.scene-stage {
+  isolation: isolate;
+  background: #ac8152;
+}
+.life-bleed,
+.life-table,
+.life-rain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.life-bleed {
+  filter: blur(17px) brightness(0.76);
+  scale: 1.1;
+}
+.scene-frame {
+  container-type: inline-size;
+  isolation: isolate;
+  box-shadow: 0 0 32px #502d1866;
+}
+.scene-frame .scene-bg {
+  animation: none;
+}
+.life-table {
+  z-index: 7;
+  clip-path: ellipse(10.84% 8.17% at 49.6% 66.6%);
+}
+.orientation-portrait .life-table {
+  clip-path: ellipse(18.45% 4.76% at 48.85% 56.9%);
+}
+.life-decor {
+  position: absolute;
+  z-index: 8;
+  width: 5%;
+  left: 53%;
+  bottom: 33%;
+  pointer-events: none;
+}
+.orientation-portrait .life-decor {
+  width: 8%;
+  left: 56%;
+  bottom: 42%;
+}
+.life-decor.vase {
+  left: 41%;
+}
+.orientation-portrait .vase {
+  left: 32%;
+}
+.scene-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: var(--air, transparent);
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.light-dusk {
+  --air: #ffdfbb;
+}
+.light-night {
+  --air: #acadd9;
+}
+.light-night.life-indoor {
+  --air: radial-gradient(ellipse at 50% 57%, #ffebb9 5%, #c7967e 60%, #8a7e99);
+}
+.scene-stage .cz-actor .caizong-sprite {
+  filter: saturate(0.78) sepia(0.12) brightness(0.99);
+}
+.life-rain {
+  z-index: 10;
+  background: repeating-linear-gradient(107deg, transparent 0 27px, #fff6 28px, transparent 29px 51px);
+  mask-image: repeating-linear-gradient(transparent 0 28px, #0006 34px, transparent 56px);
+}
+.life-clock {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 76px);
+  left: 16px;
+  background: #fff4dadd;
+  color: #614026;
+  font-size: 13px;
+  padding: 4px 12px;
+  border-radius: 18px;
+  z-index: 13;
+  pointer-events: none;
+}
+.scene-frame .scene-hotspot {
+  width: 11%;
+  height: 8%;
+  min-width: 44px;
+  touch-action: manipulation;
+}
+.orientation-portrait .scene-hotspot {
+  width: 16%;
+  height: 6%;
+}
+.life-tip {
+  opacity: 0;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -100%);
+  padding: 5px 10px;
+  border-radius: 15px;
+  background: #fff5db;
+  color: #633e22;
+  box-shadow: 0 3px 8px #48200844;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 13px;
+}
+.scene-hotspot:is(:focus-visible, :active) .life-tip {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .scene-hotspot:hover .life-tip {
+    opacity: 1;
+  }
+}
+.scene-hotspot:active {
+  background: #ffd48844;
+}
+.scene-frame .cz-home-frame {
+  width: 5%;
+  translate: -50% -50%;
+}
+.orientation-portrait .cz-home-frame {
+  width: 10%;
+  margin-top: 15cqw;
+}
+.scene-frame .cz-home-frame-img {
+  background: #fff6dc;
+  border: 0;
+  border-radius: 1px;
+  padding: 3px 3px 5px;
+}
+.scene-frame .cz-home-frame-img img {
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+.scene-frame .cz-home-frame-img::before {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene-frame {
+    animation: life-arrive 0.45s ease-out;
+  }
+  .life-rain {
+    animation: life-drizzle 0.55s linear infinite;
+  }
+  .life-tip {
+    transition: opacity 0.15s;
+  }
+  .scene-hotspot:is(.hotspot-album, .hotspot-pack, .hotspot-stove) .life-tip {
+    animation: life-hint 3s backwards;
+  }
+}
+@keyframes life-hint {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+}
+@keyframes life-arrive {
+  from {
+    scale: 1.035;
+    filter: brightness(0.85);
+  }
+  to {
+    scale: 1;
+    filter: none;
+  }
+}
+@keyframes life-drizzle {
+  to {
+    mask-position: 0 56px;
+  }
+}
+.cz-paused * {
+  animation-play-state: paused !important;
+}
+
+.orientation-portrait .hotspot-stove .life-tip {
+  left: 58%;
+  transform: translate(-100%, -100%);
+}
+.orientation-portrait .hotspot-pack .life-tip {
+  left: 25%;
+}
+.scene-hotspots:has(.hotspot-table:hover) .hotspot-table {
+  background: #ffecae3d;
+}
+.scene-hotspots .hotspot-table {
+  width: 19%;
+  height: 11%;
+}
+.orientation-portrait .hotspot-table {
+  width: 33%;
+  height: 8%;
+}
+.life-meals {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.life-meals button {
+  background: #fff2cd;
+  color: #623b26;
+  border: 1px solid #aa815b;
+  border-radius: 12px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px;
+}
+.life-meals button:disabled {
+  opacity: 0.58;
+}
+.life-meals button:active {
+  translate: 0 2px;
+}
+.life-serving {
+  position: absolute;
+  z-index: 9;
+  pointer-events: none;
+  left: 49%;
+  top: 66%;
+  translate: -50% -50%;
+  width: 6%;
+  filter: drop-shadow(0 3px 1px #4a230849);
+}
+.life-serving svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.orientation-portrait .life-serving {
+  top: 57%;
+  width: 11%;
+}
+@media (max-height: 500px) {
+  .hud-corner-br {
+    flex-direction: row;
+  }
+  .life-clock {
+    display: none;
+  }
+}
+
+.life-furniture {
+  position: absolute;
+  z-index: 3;
+  border: none;
+  width: 12%;
+  aspect-ratio: 1;
+  padding: 0;
+  translate: -50% 0;
+  background: transparent url('/assets/caizong-v1/props/living.webp') 0 0/300% 200%;
+  filter: drop-shadow(1px 4px 2px #55280048);
+  cursor: pointer;
+}
+.life-furniture:active {
+  scale: 0.96;
+}
+.placed-teaTable {
+  left: 30%;
+  bottom: 3%;
+  width: 10%;
+}
+.placed-rockingChair {
+  left: 68%;
+  bottom: 3%;
+  width: 10%;
+  background-position: 50% 0;
+}
+.placed-bookshelf {
+  left: 83%;
+  bottom: 34%;
+  background-position: 100% 0;
+}
+.placed-catBed {
+  left: 51%;
+  bottom: 0;
+  width: 10%;
+  background-position: 0 100%;
+}
+.placed-lantern {
+  left: 37%;
+  top: 0;
+  width: 8%;
+  background-position: 50% 100%;
+}
+.orientation-portrait .life-furniture {
+  width: 22%;
+}
+.orientation-portrait .placed-teaTable {
+  left: 30%;
+  bottom: 16%;
+}
+.orientation-portrait .placed-rockingChair {
+  left: 67%;
+  bottom: 16%;
+}
+.orientation-portrait .placed-bookshelf {
+  left: 16%;
+  bottom: 24%;
+  width: 17%;
+}
+.orientation-portrait .placed-catBed {
+  left: 48%;
+  bottom: 9%;
+}
+.orientation-portrait .placed-lantern {
+  left: 30%;
+  top: 13%;
+  width: 13%;
+}
+
+.life-kitchen-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 12px 0;
+}
+.sheet .garden-kitchen {
+  padding: 0;
+}
+.sheet .meal-list {
+  grid-template-columns: 1fr;
+}
+.garden-kitchen .meal-row button {
+  min-height: 44px;
+  min-width: 48px;
+}
+.garden-kitchen .meal-icon {
+  background: none;
+}
+.garden-kitchen .meal-icon svg {
+  width: 36px;
+  height: 36px;
+}
