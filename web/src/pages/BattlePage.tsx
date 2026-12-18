@@ -804,15 +804,21 @@ function PrepScreen({
   );
 }
 
+export function queueTiming(now: number, enteredAt: number, since?: number) {
+  // 入队响应可能先于 SSE，且客户端时钟可能落后于服务端。
+  const start = since && Number.isFinite(since) && since > 0 ? Math.min(since, enteredAt) : enteredAt;
+  const elapsed = Math.max(0, now - start);
+  return { wait: Math.floor(elapsed / 1000), aiProgress: Math.min(100, elapsed / 300) };
+}
+
 function QueueScreen({ config, serverNow, onCancel }: { config: BattleConfig | null; serverNow: number; onCancel: () => void }) {
   const queue = useBattleStore((s) => s.queue);
   const characterId = useBattleStore((s) => s.characterId);
   const stake = useBattleStore((s) => s.stake);
   const loadoutCardIds = useBattleStore((s) => s.loadoutCardIds);
 
-  const since = queue?.since ?? serverNow;
-  const wait = Math.max(0, Math.floor((serverNow - since) / 1000));
-  const aiProgress = Math.min(100, (wait / 30) * 100);
+  const [enteredAt] = useState(() => serverNow);
+  const { wait, aiProgress } = queueTiming(serverNow, enteredAt, queue?.since);
   const character = config?.characters.find((item) => item.id === characterId) ?? DEFAULT_CHARACTERS.find((item) => item.id === characterId);
   const total = Object.values(stake).reduce((sum, value) => sum + value, 0);
 
@@ -842,7 +848,7 @@ function QueueScreen({ config, serverNow, onCancel }: { config: BattleConfig | n
         <div className="battle-queue-info">
           <h1>正在寻找对手</h1>
           <div className="battle-queue-ai-bar">
-            <div className="battle-queue-ai-track"><i style={{ width: `${aiProgress}%` }} /></div>
+            <div className="battle-queue-ai-track" role="progressbar" aria-label="等待对手" aria-valuenow={Math.floor(aiProgress)}><i style={{ width: `${aiProgress}%` }} /></div>
             <small>{wait >= 30 ? '正在为你安排 AI 陪练…' : `30 秒内暂无玩家将自动安排 AI 陪练 (${Math.max(0, 30 - wait)}s)`}</small>
           </div>
           <div className="battle-queue-summary">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rematchClosedText, rematchRemainingSec } from '@/pages/BattlePage';
+import { queueTiming, rematchClosedText, rematchRemainingSec } from '@/pages/BattlePage';
 
 describe('battle rematch helpers', () => {
   it('computes non-negative remaining seconds', () => {
@@ -15,5 +15,16 @@ describe('battle rematch helpers', () => {
     expect(rematchClosedText('left')).toContain('离开');
     expect(rematchClosedText('invalid_stake')).toContain('不足');
     expect(rematchClosedText()).toContain('结束');
+  });
+});
+
+describe('无人匹配计时', () => {
+  it('未收到排队事件或服务端时间超前时仍推进', () => {
+    expect(queueTiming(11500, 10000)).toEqual({ wait: 1, aiProgress: 5 });
+    expect(queueTiming(25000, 10000, 80000)).toEqual({ wait: 15, aiProgress: 50 });
+  });
+  it('重连沿用更早的入队时间，超时封顶，重新入队清零', () => {
+    expect(queueTiming(32000, 31000, 2000)).toEqual({ wait: 30, aiProgress: 100 });
+    expect(queueTiming(33000, 33000)).toEqual({ wait: 0, aiProgress: 0 });
   });
 });
