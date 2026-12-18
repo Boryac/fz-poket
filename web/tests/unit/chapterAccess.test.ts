@@ -55,3 +55,10 @@ describe('走马灯选章', () => {
     expect(chapterSession(file, skipped, 'act4')).toMatchObject({ start: 0, replay: true });
   });
 });
+
+it('预开全章账号保留第一幕初始进度，后续章节可只读预览', () => {
+  const progress = { actId: 'act1', maxActId: 'act5', beat: 0, skipped: false, steps: [], unlocks: [] };
+  expect(chapterAccess(file, progress)).toEqual({ unlocked: [1, 2, 3, 4, 5], completed: [], current: 1 });
+  expect(chapterSession(file, progress, 'act5')).toMatchObject({ start: 0, replay: true });
+  expect(chapterSession(file, progress, null)).toMatchObject({ start: 0, replay: false });
+});

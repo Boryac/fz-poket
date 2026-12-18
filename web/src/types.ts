@@ -314,6 +314,7 @@ export interface StoryFile {
 
 /** 服务端权威的剧情进度（bootstrap.story 与 /api/v1/story/progress 响应同形）。 */
 export interface StoryProgress {
+  maxActId?: string;
   actId: string;
   beat: number;
   skipped: boolean;
