@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { RarityBadge } from '@/components/ui/RarityBadge';
 import { FoilOverlay } from '@/components/ui/FoilOverlay';
@@ -7,18 +7,36 @@ import { RARITY_FX, RARITY_ORDER, foilFinish, hasFoil } from '@/components/ui/ra
 import { IconArrowLeft } from '@/components/ui/Icons';
 import { cardThumbUrl, getCard } from '@/data/cards';
 import { useGameStore } from '@/store/useGameStore';
+import { settlePack, type SettleResult } from '@/api/endpoints';
 import type { Rarity } from '@/types';
 
 export default function ResultPage() {
+  const navigate = useNavigate();
   const { packId } = useParams();
   const pack = useGameStore((s) => s.packs.find((item) => item.id === packId));
-  const lastSettle = useGameStore((s) => s.lastSettle);
-  const settle = useGameStore((s) => s.settle);
+  const receipt = useGameStore((s) => s.lastSettle);
+  const mode = useGameStore((s) => s.mode);
+  const packs = useGameStore((s) => s.packs);
+  const [history, setHistory] = useState<(SettleResult & { packId: string }) | null>(null);
+  const lastSettle = receipt?.packId === packId ? receipt : history?.packId === packId ? history : null;
+  const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!packId || pack?.status !== 'opened' || lastSettle || mode === 'demo') return;
+    let active = true;
+    // 刷新或访问历史结算页时，读回摘要并兼容旧版已开未结算的卡包。
+    settlePack(packId, {}).then(result => {
+      if (!active) return;
+      setHistory({ ...result, packId });
+      void useGameStore.getState().reloadCollection();
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [packId, pack?.status, lastSettle, mode, retry]);
   const decompose = useGameStore((s) => s.decompose);
   const storeError = useGameStore((s) => s.error);
   const [decomposing, setDecomposing] = useState<string | null>(null);
   const [decomposed, setDecomposed] = useState<Set<string>>(() => new Set());
-  const [settled, setSettled] = useState(false);
+  const settled = mode === 'demo' || !!lastSettle?.settled;
   const [toast, setToast] = useState<string | null>(null);
   const dustReward = (rarity: Rarity) =>
     rarity === 'N' ? 2 : rarity === 'R' ? 6 : rarity === 'SR' ? 20 : rarity === 'SSR' ? 60 : 120;
@@ -31,11 +49,12 @@ export default function ResultPage() {
     );
   }
 
-  // 卡面列表来自开包响应（pack.cardIds）——结算前 user_cards 行尚不存在，
-  // 不能用 store.cards 按 packId 过滤（/collection 也不返回 pack_id）。
+  if (pack.status !== 'opened') return <Link to={'/play/open/' + pack.id}>前往开包</Link>;
+  const unopened = packs.filter(item => item.status === 'unopened');
+  const next = unopened.find(item => item.packType === pack.packType) ?? unopened[0];
   const packCardIds = pack.cardIds ?? [];
   const packCards = packCardIds
-    .map((cardDefId) => ({ cardDefId }))
+    .map((cardDefId, copy) => ({ cardDefId, copy }))
     .sort((a, b) => {
       const ra = getCard(a.cardDefId)?.rarity ?? 'N';
       const rb = getCard(b.cardDefId)?.rarity ?? 'N';
@@ -56,25 +75,21 @@ export default function ResultPage() {
     if ((RARITY_ORDER[rarity] ?? 0) > (RARITY_ORDER[topRarity] ?? 0)) topRarity = rarity;
   }
 
-  const isDuplicate = (card: { cardDefId: string }) =>
-    duplicateCardIds.has(card.cardDefId) && !decomposed.has(card.cardDefId);
+  const isDuplicate = (card: { cardDefId: string; copy: number }) =>
+    duplicateCardIds.has(card.cardDefId) && !decomposed.has(String(card.copy)) &&
+    (!newCardIds.has(card.cardDefId) || packCardIds.indexOf(card.cardDefId) !== card.copy);
 
   const duplicateDust = (cardDefId: string, rarity: Rarity) => {
     const entry = lastSettle?.duplicates.find((item) => item.card_def_id === cardDefId);
     return entry?.dust ?? dustReward(rarity);
   };
 
-  const handleSettle = async () => {
-    await settle(pack.id);
-    setSettled(true);
-  };
-
-  const handleDecompose = async (cardDefId: string) => {
+  const handleDecompose = async (cardDefId: string, copy: number) => {
     setDecomposing(cardDefId);
     const result = await decompose(cardDefId, 1);
     setDecomposing(null);
     if (result) {
-      setDecomposed((prev) => new Set(prev).add(cardDefId));
+      setDecomposed((prev) => new Set(prev).add(String(copy)));
       setToast(`已分解 ${result.decomposed} 张重复卡，+${result.dust_earned} 尘`);
       window.setTimeout(() => setToast(null), 2600);
     }
@@ -131,7 +146,7 @@ export default function ResultPage() {
             const def = getCard(card.cardDefId);
             if (!def) return null;
             const isFoil = hasFoil(def.rarity);
-            const isNewCard = newCardIds.has(card.cardDefId);
+            const isNewCard = newCardIds.has(card.cardDefId) && packCardIds.indexOf(card.cardDefId) === card.copy;
             return (
               <motion.li
                 key={card.cardDefId + '-' + index}
@@ -166,13 +181,13 @@ export default function ResultPage() {
                   </div>
                   <div className="mt-1 flex items-center gap-2">
                     <span className="text-[11px]" style={{ color: 'var(--ink-500)' }}>
-                      {settled && isDuplicate(card) ? '重复卡 · 可手动分解' : settled ? '已入库' : '待入库'}
+                      {settled && isDuplicate(card) ? '重复卡 · 可手动分解' : decomposed.has(String(card.copy)) ? '已分解' : settled ? '已入库' : '正在读取结算记录'}
                     </span>
                     {settled && isDuplicate(card) && (
                       <button
                         type="button"
                         disabled={decomposing === card.cardDefId}
-                        onClick={() => handleDecompose(card.cardDefId)}
+                        onClick={() => handleDecompose(card.cardDefId, card.copy)}
                         className="rounded-full border px-2 py-0.5 text-[10px] font-bold transition-colors"
                         style={{
                           borderColor: 'var(--gold)',
@@ -214,12 +229,16 @@ export default function ResultPage() {
       </main>
 
       <footer className="border-t border-[var(--line-200)] px-5 py-4 lg:px-10">
-        <button
-          onClick={handleSettle}
-          className="w-full rounded-full bg-[var(--ink-900)] py-3 text-[15px] font-bold text-white"
-        >
-          {settled ? '已入库' : '确认入库'}
-        </button>
+        {failed && <button className="mb-2 text-sm" onClick={() => { setFailed(false); setRetry(n => n + 1); }}>结算记录加载失败，点击重试</button>}
+        <div className="flex gap-3">
+          <button type="button" onClick={() => navigate('/play/packs', { replace: true })} className="flex min-h-12 flex-1 items-center justify-center rounded-full border border-[var(--line-200)] text-sm font-bold">
+            确认入库
+          </button>
+          <Link to={next ? '/play/open/' + next.id : '/play/packs'} replace className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-[var(--ink-900)] text-[15px] font-bold text-white">
+            继续抽卡
+          </Link>
+        </div>
+        {!next && <p className="mt-2 text-center text-xs text-[var(--ink-500)]">暂无未开卡包，继续抽卡将返回卡包页</p>}
         <Link to="/play/collection" className="mt-2 block text-center text-[12px] font-semibold" style={{ color: 'var(--teal)' }}>
           查看图鉴 →
         </Link>

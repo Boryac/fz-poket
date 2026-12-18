@@ -338,9 +338,14 @@ export async function completeCheckin(id: string, samples?: unknown[]): Promise<
   }
 }
 
-export async function openPack(id: string): Promise<PackInstance> {
+export async function openPack(id: string) {
   const value = await api.openPack(id);
-  return normalizePack(value);
+  // 兼容滚动更新期间尚未返回入库摘要的旧服务。
+  const settlement = isRecord(value) && isRecord(value.settlement)
+    ? normalizeSettlement(value.settlement)
+    : await settlePack(id, {});
+  if (!settlement.settled) throw new Error('入库尚未完成，请重试');
+  return { pack: normalizePack(value), settlement };
 }
 
 export interface SettledCard {
@@ -359,7 +364,10 @@ export interface SettleResult {
 }
 
 export async function settlePack(id: string, body: unknown): Promise<SettleResult> {
-  const value = await api.settlePack(id, body);
+  return normalizeSettlement(await api.settlePack(id, body));
+}
+
+function normalizeSettlement(value: unknown): SettleResult {
   const record = isRecord(value) ? value : {};
   return {
     settled: Boolean(pick(record, 'settled', 'settled', false)),

@@ -32,7 +32,6 @@ import {
   openPack,
   readDustTotal,
   registerAccount,
-  settlePack,
   updateProfile as updateProfileApi,
   type DecomposeResult,
   type SettleResult,
@@ -104,7 +103,7 @@ interface GameState {
   soundEnabled: boolean;
   loading: boolean;
   error: string | null;
-  lastSettle: SettleResult | null;
+  lastSettle: (SettleResult & { packId: string }) | null;
   tileCrs: 'wgs84' | 'gcj02';
   tileAttribution: string;
 
@@ -115,7 +114,6 @@ interface GameState {
   startCheckin: (poiId: string) => Promise<CheckinLog | null>;
   finishCheckin: (checkinId: string, samples?: unknown[]) => Promise<boolean>;
   openPackNow: (packId: string) => Promise<PackInstance | null>;
-  settle: (packId: string) => Promise<void>;
   decompose: (cardDefId: string, count?: number, currency?: 'dust' | 'fragment') => Promise<DecomposeResult | null>;
   exchangePack: (packType: 'S' | 'A' | 'B') => Promise<PackInstance | null>;
   reloadCollection: () => Promise<void>;
@@ -422,6 +420,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (get().mode === 'demo') {
       const pack = get().packs.find((item) => item.id === packId);
       if (!pack) return null;
+      if (pack.status === 'opened') return pack;
       const opened: PackInstance = { ...pack, status: 'opened', openedAt: new Date().toISOString() };
       const cards: UserCard[] = pack.cardIds.map((cardDefId, index) => ({
         id: `uc-demo-${Date.now()}-${index}`,
@@ -430,9 +429,15 @@ export const useGameStore = create<GameState>((set, get) => ({
         poiId: pack.poiId,
         obtainedAt: new Date().toISOString(),
         source: 'pack' as const,
-        isNew: !get().cards.some((owned) => owned.cardDefId === cardDefId),
+        settled: true,
+        isNew: pack.cardIds.indexOf(cardDefId) === index && !get().cards.some((owned) => owned.cardDefId === cardDefId),
+      }));
+      const entries = cards.map((c) => ({
+        card_def_id: c.cardDefId, name: getCard(c.cardDefId)?.name ?? '',
+        rarity: getCard(c.cardDefId)?.rarity ?? '', is_new: !!c.isNew, dust: 0,
       }));
       set((state) => ({
+        lastSettle: { packId, settled: true, dust_earned: 0, new_cards: entries.filter(c => c.is_new), duplicates: entries.filter(c => !c.is_new) },
         packs: state.packs.map((item) => (item.id === packId ? opened : item)),
         cards: [...cards, ...state.cards],
       }));
@@ -440,44 +445,19 @@ export const useGameStore = create<GameState>((set, get) => ({
       return opened;
     }
     try {
-      const opened = await openPack(packId);
-      set((state) => ({ packs: state.packs.map((item) => (item.id === packId ? opened : item)) }));
+      const { pack: opened, settlement } = await openPack(packId);
+      set((state) => ({
+        error: null,
+        lastSettle: { packId, ...settlement },
+        packs: state.packs.map((item) => (item.id === packId ? opened : item)),
+      }));
+      void get().reloadCollection();
       // 真实开包成功：通知剧情系统（服务端核验 pack_opened）。
       void useStoryStore.getState().completeCurrentStep();
       return opened;
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '开包失败。' });
       return null;
-    }
-  },
-
-  settle: async (packId) => {
-    if (get().mode === 'demo') {
-      const grains: number[] = get()
-        .cards.filter((card) => card.packId === packId && card.cardDefId !== undefined)
-        .map((card) => {
-          const def = getCard(card.cardDefId);
-          return def?.rarity === 'N' ? 2 : def?.rarity === 'SR' ? 20 : 0;
-        });
-      const gained = grains.reduce((sum, amount) => sum + amount, 0);
-      if (gained > 0) {
-        set((state) => ({
-          dust: state.dust.map((item) =>
-            item.poiId === 'poi-sanfang' ? { ...item, amount: item.amount + gained } : item,
-          ),
-        }));
-      }
-      await saveDemoSnapshot(demoSnapshotFrom(get()));
-      return;
-    }
-    try {
-      const result = await settlePack(packId, {});
-      set({ lastSettle: result });
-      await get().reloadCollection();
-      // 结算成功：通知剧情系统（服务端核验 pack_settled）。
-      void useStoryStore.getState().completeCurrentStep();
-    } catch (err) {
-      set({ error: err instanceof Error ? err.message : '结算失败。' });
     }
   },
 

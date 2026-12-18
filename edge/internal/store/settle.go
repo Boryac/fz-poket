@@ -27,8 +27,26 @@ type SettledCard struct {
 	Dust      int    `json:"dust"`
 }
 
-// SettlePackTx writes user_cards + dust in one transaction. Idempotent via settled flag.
+// OpenAndSettlePack commits the open marker and all card copies together.
+// A replay only reads the receipt, even if cards were spent in a later battle.
+func (s *Store) OpenAndSettlePack(ctx context.Context, playerID string, pack *Pack) (*SettleResult, error) {
+	result, err := s.writeSettlement(ctx, playerID, pack, true)
+	if !errors.Is(err, ErrAlreadySettled) {
+		return result, err
+	}
+	_, _, fresh, duplicates, err := s.SettlePackSummary(ctx, playerID, pack)
+	if err != nil {
+		return nil, err
+	}
+	return &SettleResult{Settled: true, NewCards: fresh, Duplicates: duplicates}, nil
+}
+
+// SettlePackTx supports older clients that opened a pack before automatic settlement.
 func (s *Store) SettlePackTx(ctx context.Context, playerID string, pack *Pack) (*SettleResult, error) {
+	return s.writeSettlement(ctx, playerID, pack, false)
+}
+
+func (s *Store) writeSettlement(ctx context.Context, playerID string, pack *Pack, open bool) (*SettleResult, error) {
 	// Read the bonus before opening the transaction: SQLite is configured with
 	// a single connection, so a nested query inside a tx would deadlock.
 	_, bonusPct, err := s.GetPackBonus(ctx, playerID, pack.ID)
@@ -41,6 +59,19 @@ func (s *Store) SettlePackTx(ctx context.Context, playerID string, pack *Pack) (
 	}
 	defer tx.Rollback()
 
+	if open {
+		changed, err := tx.ExecContext(ctx, "UPDATE packs SET status='opened', opened_at=? WHERE id=? AND player_id=? AND opened_at IS NULL", time.Now().Unix(), pack.ID, playerID)
+		if err != nil {
+			return nil, err
+		}
+		n, err := changed.RowsAffected()
+		if err != nil {
+			return nil, err
+		}
+		if n == 0 {
+			return nil, ErrAlreadySettled
+		}
+	}
 	result, err := s.settlePackTx(ctx, tx, playerID, pack, bonusPct)
 	if err != nil {
 		return nil, err
@@ -112,8 +143,8 @@ func (s *Store) settlePackTx(ctx context.Context, tx *sql.Tx, playerID string, p
 	}
 
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE user_cards SET settled = 1 WHERE player_id = ? AND pack_id = ?`,
-		playerID, pack.ID); err != nil {
+		`UPDATE user_cards SET settled = 1 WHERE player_id = ? AND (pack_id = ? OR source = ?)`,
+		playerID, pack.ID, "pack-dup:"+pack.ID); err != nil {
 		return nil, fmt.Errorf("mark settled: %w", err)
 	}
 	return res, nil

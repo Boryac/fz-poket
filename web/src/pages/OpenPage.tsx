@@ -30,6 +30,7 @@ export default function OpenPage() {
   const openPackNow = useGameStore((s) => s.openPackNow);
   const dust = useGameStore((s) => s.getDust());
   const daily = useGameStore((s) => s.daily);
+  const [openFailed, setOpenFailed] = useState(false);
   const [torn, setTorn] = useState(false);
   const [allFlipped, setAllFlipped] = useState(false);
   const soundEnabled = useGameStore((s) => s.soundEnabled);
@@ -48,6 +49,7 @@ export default function OpenPage() {
 
   useEffect(() => {
     setTorn(false);
+    setOpenFailed(false);
     setAllFlipped(false);
   }, [packId]);
 
@@ -61,15 +63,11 @@ export default function OpenPage() {
 
   const handleTorn = async () => {
     if (!pack) return;
-    await sfx.kickAudio();
+    void sfx.kickAudio();
     // 开场淡入时长按秒计（默认 OPEN_INTRO_SEC），撕开时由 resumeOpenTheme 释放。
     sfx.startOpenTheme();
-    if (pack.status === 'unopened') {
-      const opened = await openPackNow(pack.id);
-      if (opened) setTorn(true);
-    } else {
-      setTorn(true);
-    }
+    if (pack.status === 'opened' || await openPackNow(pack.id)) setTorn(true);
+    else setOpenFailed(true);
   };
 
   if (!pack) {
@@ -168,13 +166,14 @@ export default function OpenPage() {
         style={{ background: 'var(--surface-50)' }}
       >
         <PackStage pack={pack} onTorn={handleTorn} />
+        {openFailed && <button className="absolute inset-0 z-20 bg-black/70 text-white" onClick={() => { setOpenFailed(false); void handleTorn(); }}>未确认入库，点击重试</button>}
         {torn && <PackReveal pack={pack} onAllFlipped={() => setAllFlipped(true)} />}
 
         <span
           className="absolute left-4 top-4 z-10 rounded-full px-3 py-1 text-[10px] font-bold text-white"
           style={{ background: torn ? 'var(--teal)' : 'var(--ink-900)' }}
         >
-          {torn ? '已撕开' : '撕开封口'}
+          {torn ? '已入库' : '撕开封口'}
         </span>
 
         {torn && (
@@ -240,7 +239,7 @@ export default function OpenPage() {
           <section className="mt-4 rounded-[24px] border border-[var(--line-200)] p-6">
             <div className="text-[10px] font-bold tracking-[2px]" style={{ color: 'var(--ink-300)' }}>开包流程</div>
             <ol className="mt-4 space-y-4">
-              {['按住封口向左拖动撕开', '点击任意卡背 / 按住横扫连翻', '翻完后查看结算并入册'].map((text, index) => (
+              {['按住封口向左拖动撕开', '点击任意卡背 / 按住横扫连翻', '撕开即入库，翻完后查看结算'].map((text, index) => (
                 <li key={text} className="flex items-start gap-3">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--surface-50)] text-[10px] font-black" style={{ color: 'var(--ink-500)' }}>0{index + 1}</span>
                   <span className="pt-0.5 text-[12px] leading-relaxed" style={{ color: 'var(--ink-700)' }}>{text}</span>

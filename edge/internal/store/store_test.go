@@ -315,3 +315,43 @@ func TestDailyCapExhaustion(t *testing.T) {
 		t.Fatalf("used = %d err = %v", used, err)
 	}
 }
+
+func TestOpenAndSettleAtomic(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	p, _ := s.CreatePlayer(ctx)
+	pack := &Pack{ID: "instant", PlayerID: p.ID, PackType: "S", PoiID: "poi-sanfang", Seed: "seed", CardIDs: []string{"card-n-01", "card-n-01", "card-sr-01"}, IdempotencyKey: "instant"}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.CreatePackTx(ctx, tx, pack); err != nil {
+		t.Fatal(err)
+	}
+	if err = tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.DB.Exec(`CREATE TRIGGER fail_card BEFORE INSERT ON user_cards WHEN NEW.card_def_id='card-sr-01' BEGIN SELECT RAISE(ABORT,'test'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.OpenAndSettlePack(ctx, p.ID, pack); err == nil {
+		t.Fatal("expected rollback")
+	}
+	got, err := s.GetPack(ctx, p.ID, pack.ID)
+	if err != nil || got.OpenedAt != nil {
+		t.Fatal("open marker survived rollback")
+	}
+	if _, err = s.DB.Exec("DROP TRIGGER fail_card"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		result, err := s.OpenAndSettlePack(ctx, p.ID, pack)
+		if err != nil || !result.Settled || len(result.NewCards) != 2 || len(result.Duplicates) != 1 {
+			t.Fatalf("open %d: %+v %v", i, result, err)
+		}
+	}
+	var count int
+	if err = s.DB.QueryRow("SELECT COUNT(*) FROM user_cards WHERE player_id=? AND settled=1", p.ID).Scan(&count); err != nil || count != 3 {
+		t.Fatalf("card count %d, err %v", count, err)
+	}
+}

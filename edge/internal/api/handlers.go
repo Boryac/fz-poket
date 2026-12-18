@@ -513,23 +513,17 @@ func (h *Handler) openPack(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "pack_failed", err.Error())
 		return
 	}
-	if pack.Status == "opened" {
-		writeJSON(w, http.StatusOK, h.packView(pack))
-		return
-	}
-	opened, err := h.store.OpenPack(r.Context(), p.ID, id)
+	result, err := h.store.OpenAndSettlePack(r.Context(), p.ID, pack)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "open_failed", err.Error())
 		return
 	}
-	if !opened {
-		writeJSON(w, http.StatusOK, h.packView(pack))
-		return
-	}
 	pack.Status = "opened"
-	now := time.Now().Unix()
-	pack.OpenedAt = &now
-	writeJSON(w, http.StatusOK, h.packView(pack))
+	view := h.packView(pack)
+	enrichSettled(result.NewCards)
+	enrichSettled(result.Duplicates)
+	view["settlement"] = result
+	writeJSON(w, http.StatusOK, view)
 }
 
 func (h *Handler) packView(pack *store.Pack) map[string]any {

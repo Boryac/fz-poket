@@ -297,6 +297,9 @@ func TestFullFlowSessionCheckinPackOpenSettle(t *testing.T) {
 		t.Fatalf("open pack: %d %s", rr.Code, rr.Body.String())
 	}
 	var opened struct {
+		Settlement struct {
+			Settled bool `json:"settled"`
+		} `json:"settlement"`
 		PackID string `json:"pack_id"`
 		Cards  []struct {
 			CardDefID string `json:"card_def_id"`
@@ -311,6 +314,17 @@ func TestFullFlowSessionCheckinPackOpenSettle(t *testing.T) {
 	}
 	if len(opened.Cards) != len(pack.CardIDs) {
 		t.Fatalf("open cards = %d, want %d", len(opened.Cards), len(pack.CardIDs))
+	}
+
+	if !opened.Settlement.Settled {
+		t.Fatal("open response missing settlement")
+	}
+	rr = do(t, h, "GET", "/api/v1/collection", nil, cookie, "")
+	var immediate struct {
+		Cards []json.RawMessage `json:"cards"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &immediate); err != nil || len(immediate.Cards) == 0 {
+		t.Fatalf("missing inventory before confirmation: %v", err)
 	}
 
 	// settle
