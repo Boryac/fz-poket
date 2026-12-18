@@ -341,7 +341,7 @@ mod tests {
             0.0,
         ).unwrap();
         assert_eq!(out.triggered_pity, Some(Rarity::Sr));
-        assert!(out.cards.iter().any(|r| *r == Rarity::Sr));
+        assert!(out.cards.contains(&Rarity::Sr));
         assert!(out.cards.iter().all(|r| *r <= Rarity::Sr));
         assert_eq!(out.pity_after.r_count, 0);
         assert_eq!(out.pity_after.sr_count, 0);
@@ -358,7 +358,7 @@ mod tests {
             0.0,
         ).unwrap();
         assert_eq!(out.triggered_pity, Some(Rarity::Ssr));
-        assert!(out.cards.iter().any(|r| *r == Rarity::Ssr));
+        assert!(out.cards.contains(&Rarity::Ssr));
         assert!(out.cards.iter().all(|r| *r <= Rarity::Ssr));
         assert_eq!(out.pity_after.ssr_count, 0);
     }

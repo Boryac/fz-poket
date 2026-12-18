@@ -36,7 +36,7 @@ RUN npm run build --workspace admin-web
 # ---- engine build ----
 FROM rust:1.99-alpine AS engine
 WORKDIR /app
-COPY engine/ engine/
+COPY engine/ ./
 RUN cargo build --release -p fz-service -p fz-asset
 
 # ---- engine runtime ----
@@ -54,13 +54,13 @@ ENTRYPOINT ["/srv/fz-engine"]
 # ---- edge build ----
 FROM golang:1.27-alpine AS edge
 WORKDIR /app
-COPY edge/ edge/
+COPY edge/ ./
 RUN go mod download && CGO_ENABLED=0 go build -o /out/fzd ./cmd/fzd
 
 # ---- admin-server build ----
 FROM golang:1.27-alpine AS admin-server-build
 WORKDIR /app
-COPY admin-server/ admin-server/
+COPY admin-server/ ./
 RUN go mod download && CGO_ENABLED=0 go build -o /out/admin-server ./cmd/admin-server
 
 # ---- admin-server runtime ----
