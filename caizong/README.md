@@ -105,15 +105,9 @@ caizong/
 
 完整协议见 `docs/caizong-expansion/ur-bridge.md`。
 
-## v0.4 扩展架构（7 agent 并行开发）
+## 扩展架构
 
-共享层先冻结：`types.ts` 增量字段（保持 version 1）、`modifiers.ts` 数值修正管线（registerMods，默认中性）、
-`featureHooks.ts` 事件钩子（boot/tick/depart/settled/visitorSpawn/Greet/Feed/Leave）、`store.transact/featureTick/bumpMonthly`、
-`features/slots.ts` UI 插槽注册（registerSlot/registerSheet/registerHub）。
-七个特性模块只写 `src/features/<模块>/**` 与自己的测试，通过 register* 接入，不改共享文件。
-集成入口 `src/features/index.ts` 按 P1→P2→P3 批次 import。
-契约与分工见 `docs/caizong-expansion/{contract,ownership}.md`，agent briefs 在 `docs/caizong-expansion/briefs/`，
-并行编排脚本 `scripts/caizong-agents/run-parallel.mjs`（claude -p，stdin 传 prompt，最小 allowedTools）。
+功能模块由 `src/features/index.ts` 注册。游戏事件通过 `featureHooks.ts` 分发，数值修正由 `modifiers.ts` 汇总，界面扩展使用 `features/slots.ts`。
 
 ## 借鉴旅行青蛙的部分
 
@@ -151,12 +145,3 @@ v0.4 进一步纳入用户要求的压力机制（温和化）：
 - 复制字体与两张 N 卡图
 
 奇遇限定图由 `npm run assets:special`（`scripts/prepare-special-postcard-assets.mjs`）基于船政文化原画生成夜景调色与船坞裁切两张，不额外引入版权素材。
-
-## 后续并入主项目时的接口
-
-- 复用 `types.ts` 的 `Rarity` 与 `data/cards.ts` 的 `CardDef` 字段；
-- 坊 / 店等级可由现有 `Poi.level` 承载；旅行日记与明信片可作为独立 collection 表；
-- 尘产出可接现有 `DustBalance`（per-POI 账户），碎片沿用 `economy` 的兑换思路；
-- 时间计算 `advanceDustJar` / `arriveAt` 是纯函数，可直接移植到 Rust `stay.rs` 同规格的引擎逻辑；
-- UR 联动已升级为持久化：主程序图鉴快照里的 UR 卡 id 会被菜总自动 `unlockURCard`；`urBridge.ts` 仍保留用于实时预览。
-- v1.2 的账号/快照/兑换接口见 `docs/caizong-expansion/link.md`；联动在 `edge/internal/api/link.go`，模块路由与社交在 `edge/internal/api/caizong.go`。

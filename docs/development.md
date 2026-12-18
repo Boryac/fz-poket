@@ -56,7 +56,7 @@ node scripts/integration/run-stack.mjs down
 
 ## 概率配置与发布
 
-[概率表](../shared/odds.json)与 [Go 内嵌副本](../edge/internal/api/content/odds.json)、[前端副本](../web/public/odds.json)须保持一致。Rust 的抽取权重编译在 [fz-core](../engine/crates/fz-core/src/lib.rs) 的 `weights()` 中。修改权重时同步检查实现、更新 `configVersion` 和[版本记录](prd-deviation.md)，提交 PR 并运行契约测试。变更需重新构建相关产物，运行中的服务不会自动读取新配置。
+[概率表](../shared/odds.json)与 [Go 内嵌副本](../edge/internal/api/content/odds.json)、[前端副本](../web/public/odds.json)须保持一致。Rust 的抽取权重编译在 [fz-core](../engine/crates/fz-core/src/lib.rs) 的 `weights()` 中。修改权重时同步检查实现、更新 `configVersion` 并在 PR 中记录新旧值，提交 PR 并运行契约测试。变更需重新构建相关产物，运行中的服务不会自动读取新配置。
 
 ## 质量检查
 

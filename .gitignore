@@ -44,3 +44,24 @@ edge/zzst2-root.exe
 edge/fzd-linux
 FZ-Poket-story-assets-v1/
 gushi.txt
+
+# Local authoring material and internal planning records
+/CLAUDE.md
+/docs/references
+/docs/prd-deviation.md
+/docs/dependency-decisions.md
+/docs/caizong-expansion/briefs
+/docs/caizong-expansion/ownership.md
+/docs/caizong-expansion/contract.md
+/scripts/caizong-agents
+/docs/perf/audit-2026-12-06.md
+/docs/perf/hub-redesign.md
+/docs/perf/lantern-cinema.md
+/AGENTS.md
+/.claude/
+/.codex/
+/QwenDownloads/
+/.screenshots/
+/docs/internal/
+/docs/prompts/
+/docs/prd/

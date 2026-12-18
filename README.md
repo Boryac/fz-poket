@@ -113,8 +113,7 @@ cargo test --manifest-path engine/Cargo.toml --workspace
 
 - [开发与测试](docs/development.md) · [自动化脚本](scripts/) · [契约与端到端测试](tests/)
 - [部署](DEPLOY.md) · [运维](docs/operations.md) · [管理端架构](docs/admin-portal-architecture.md)
-- [共享经济](docs/economy-fusion.md) · [养成模块](caizong/README.md) · [长卷渲染](docs/perf/lantern-cinema.md)
-- [技术选型](docs/dependency-decisions.md) · [实现差异与限制](docs/prd-deviation.md)
+- [共享经济](docs/economy-fusion.md) · [养成模块](caizong/README.md) · [性能检查](scripts/perf/README.md)
 
 ## 许可
 

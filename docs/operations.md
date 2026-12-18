@@ -29,15 +29,15 @@ docker compose exec edge sh -c 'sqlite3 /srv/data/fz.db "
 ## 2. 配置版本化
 
 - 唯一配置源：`shared/odds.json`（`configVersion` 形如 `2026-12-04.1`）。
-- 任何变更（哪怕文案）都 bump `configVersion`，并在 `docs/prd-deviation.md` 数值红线段保留一行记录（日期 + 变更项 + 新值）。
+- 任何变更（哪怕文案）都 bump `configVersion`，并在 PR 描述中保留一行记录（日期 + 变更项 + 新值）。
 - 概率表（weights）、经济（economy）、限制（limits）属于**数值红线**，变更必须同时改 `engine/crates/fz-core/src/lib.rs` 的 `weights()`（引擎硬编码，无运行时配置文件）——这是代码变更，走 PR + CI，不是运维热更。
 - `edge/internal/api/content/odds.json`（API `go:embed` 实际副本）与 `web/public/odds.json`（前端兜底/字体子集输入）均必须与 `shared/odds.json` 逐数一致，契约测试覆盖。
 
 ## 3. 概率变更流程（正式）
 
 1. 运营提出变更（例：S 包 SR 12% → 10%，SSR 5% → 7%）。
-2. PRD 合规审查：对照 `docs/prd-deviation.md` 数值红线与公示口径，不得单方改概率而公示页不动。
-3. 一 PR 五改：`shared/odds.json`、`engine/crates/fz-core/src/lib.rs`、`edge/internal/api/content/odds.json`、`web/public/odds.json`、`docs/prd-deviation.md`。
+2. 核对抽取权重与公示概率，不得单方改概率而公示页不动。
+3. 同一 PR 同步更新：`shared/odds.json`、`engine/crates/fz-core/src/lib.rs`、`edge/internal/api/content/odds.json`、`web/public/odds.json`。
 4. CI 全绿（engine test + clippy、web contract）。
 5. 合并后 `docker compose up -d --build` 生效（构建期内化，无热更）。
 6. 回滚：`git revert` + 重新构建（数据卷不动，玩家档不受影响）。

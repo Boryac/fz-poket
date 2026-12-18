@@ -113,8 +113,7 @@ For [issues](https://github.com/Boryac/fz-poket/issues), include reproduction st
 
 - [Development and testing](docs/development.md) · [Scripts](scripts/) · [Contract and E2E tests](tests/)
 - [Deployment](DEPLOY.md) · [Operations](docs/operations.md) · [Admin architecture](docs/admin-portal-architecture.md)
-- [Shared economy](docs/economy-fusion.md) · [Companion module](caizong/README.md) · [Lantern rendering](docs/perf/lantern-cinema.md)
-- [Dependency decisions](docs/dependency-decisions.md) · [Implementation notes and limitations](docs/prd-deviation.md)
+- [Shared economy](docs/economy-fusion.md) · [Companion module](caizong/README.md) · [Performance checks](scripts/perf/README.md)
 
 ## License
 
