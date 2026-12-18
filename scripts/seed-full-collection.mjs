@@ -8,10 +8,7 @@
 //
 // 可重复运行：同用户名复用已有玩家，不会重复造号。
 //
-// 用法：
-//   node scripts/seed-full-collection.mjs --password <你的测试密码>
-//   FZ_DB=data/test.db node scripts/seed-full-collection.mjs --password <你的测试密码>
-//   node scripts/seed-full-collection.mjs --account demo --password <你的测试密码> --packs 60
+// 使用独立测试库，设置 FZ_DB 和 FZ_E2E_BATTLE_PASSWORD，传入 --account 指定测试用户。
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -26,12 +23,12 @@ function arg(name, fallback) {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : fallback;
 }
-const ACCOUNT = arg('account', 'demo-collector');
-const PASSWORD = arg('password', '');
+const ACCOUNT = arg('account', '');
+const PASSWORD = process.env.FZ_E2E_BATTLE_PASSWORD || arg('password', '');
 const PACK_COUNT = Number(arg('packs', '40'));
 
-if (!PASSWORD) {
-  console.error('缺少 --password：请显式传入测试账号密码，不要使用脚本内置口令。');
+if (!ACCOUNT || !PASSWORD) {
+  console.error('需要 --account 和 FZ_E2E_BATTLE_PASSWORD');
   process.exit(1);
 }
 
@@ -88,7 +85,6 @@ if (!session.ok) {
 }
 const sessionBody = await session.json();
 let playerId = sessionBody.playerId;
-console.log(`[player] ${playerId}`);
 
 const setCookies = session.headers.getSetCookie?.() ?? [];
 let fzCookie = setCookies.find((c) => c.startsWith('fz_session='))?.split(';')[0] ?? '';
@@ -127,13 +123,11 @@ if (!reg.ok) {
     headers = { Cookie: fzCookie, 'Content-Type': 'application/json' };
     const account = (await loginRes.json()).account;
     playerId = account.playerId;
-    console.log(`[account] 用户名已存在，登录复用 ${ACCOUNT}（player ${playerId}）`);
   } else {
     console.error(`注册失败：${reg.status} ${JSON.stringify(body)}`);
     process.exit(1);
   }
 } else {
-  console.log(`[account] 注册成功 ${ACCOUNT}`);
 }
 
 // ── 2. 直写 SQLite 生成全收集 + 大量卡包 ──
@@ -251,4 +245,3 @@ stmts.push(
 
 runSql(stmts);
 console.log(`[done] 全收集 ${ALL_CARD_IDS.length} 张 · 卡包 ${PACK_COUNT} 个 · dust 已写入`);
-console.log(`[login] 用户名=${ACCOUNT}（密码使用 --password 传入，未输出）`);

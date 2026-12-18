@@ -7,10 +7,10 @@ import { acceptPrivacy } from './lib/session.mjs';
 
 const BASE = process.env.STORY_BASE ?? 'http://127.0.0.1:8080';
 const USER = process.env.CZ_USER;
-const PASS = process.env.CZ_PASS ?? 'fzpoket2026';
+const PASS = process.env.CZ_PASS;
 
-if (!USER) {
-  console.error('需要 CZ_USER 环境变量');
+if (!USER || !PASS) {
+  console.error('需要 CZ_USER 和 CZ_PASS 环境变量');
   process.exit(2);
 }
 

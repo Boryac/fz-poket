@@ -1,10 +1,11 @@
+import { randomBytes } from 'node:crypto';
 // 启动门禁 E2E：隐私 → 登录 → 剧情 → 逐步开启 → 完全自由。
 // 覆盖首次启动、再次打开、已同意/已登录/已完成后不重复展示，以及跳过剧情后的自由态。
 import { chromium } from '@playwright/test';
 
 const BASE = process.env.ONBOARD_BASE ?? 'http://127.0.0.1:8080';
 const OUT = '.integration-logs/ui';
-const PASSWORD = 'fzpoket2026';
+const PASSWORD = randomBytes(16).toString('hex');
 const USERNAME = `ob${Date.now().toString().slice(-7)}`;
 
 const browser = await chromium.launch();

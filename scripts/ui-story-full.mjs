@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 // 剧情模式五幕全流程 E2E：验证每一步都能确定性完成、幕与幕之间不卡教程。
 // act1 走完整开包 UI；act2 起用确定性动作（API 开包/分解/兑换）+ 路由到达推进，
 // 对战步真实入队（battle_queued）。最后用 bootstrap 断言全部必做步骤完成、六项解锁全开，
@@ -10,7 +11,7 @@ import { acceptPrivacy } from './lib/session.mjs';
 const BASE = process.env.STORY_BASE ?? 'http://127.0.0.1:8080';
 const OUT = process.env.CINEMA_OUT ?? '.integration-logs/ui';
 const DB_PATH = process.env.FZ_DB ?? 'data/fz.db';
-const PASSWORD = 'fzpoket2026';
+const PASSWORD = randomBytes(16).toString('hex');
 const USERNAME = `sf${Date.now().toString().slice(-7)}`;
 
 const REQUIRED_STEPS = [

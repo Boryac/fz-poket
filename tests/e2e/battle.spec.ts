@@ -4,13 +4,13 @@ import { edgeReachable } from './lib/stack';
 /**
  * 答题对战端到端：双浏览器上下文各登录一个账号，匹配 → 答题 → 认输 → 结算 → 奖励入册。
  * 依赖全栈（edge :8080 + engine :8090）与预置账号（scripts/seed-full-collection.mjs
- * 以 battle-a / battle-b 建号）；服务未起时自动跳过。
+ * 通过环境变量指定两个测试账号）；服务未起时自动跳过。
  */
 
 const MAIN = process.env.FZ_E2E_BASE_URL ?? 'http://127.0.0.1:8080';
-const PASSWORD = process.env.FZ_E2E_BATTLE_PASSWORD ?? '{{BATTLE_E2E_PASSWORD}}';
-const ACCOUNT_A = process.env.FZ_E2E_BATTLE_ACCOUNT_A ?? 'battle-a';
-const ACCOUNT_B = process.env.FZ_E2E_BATTLE_ACCOUNT_B ?? 'battle-b';
+const PASSWORD = process.env.FZ_E2E_BATTLE_PASSWORD ?? '';
+const ACCOUNT_A = process.env.FZ_E2E_BATTLE_ACCOUNT_A ?? '';
+const ACCOUNT_B = process.env.FZ_E2E_BATTLE_ACCOUNT_B ?? '';
 
 async function loginApi(context: BrowserContext, username: string): Promise<void> {
   const session = await context.request.post(`${MAIN}/api/v1/session`);
@@ -37,7 +37,8 @@ async function joinBattle(page: import('@playwright/test').Page): Promise<void> 
 
 test.describe('答题对战端到端', () => {
   test('双上下文：匹配 → 答题 → 认输 → 结算 → 奖励入册', async ({ browser }) => {
-    test.skip(!(await edgeReachable(MAIN)), '服务未起：请先启动 engine :8090 与 edge :8080，并预置 battle-a/battle-b 账号');
+    test.skip(!ACCOUNT_A || !ACCOUNT_B || !PASSWORD, '请设置 FZ_E2E_BATTLE_ACCOUNT_A、FZ_E2E_BATTLE_ACCOUNT_B 和 FZ_E2E_BATTLE_PASSWORD');
+    test.skip(!(await edgeReachable(MAIN)), '服务未起：请先启动 engine :8090 与 edge :8080，并预置 两个测试 账号');
     test.setTimeout(120_000);
 
     const contextA = await browser.newContext();

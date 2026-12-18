@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 // 故事模式端到端：自动入场 → 对白推进 → 跳过本幕交接 → 教练出现 → 开包结算后教练前进
 // → 门禁断言 → 第二幕解锁 shop/exchange → 1440×900 自动入场 → 跳过路径全解锁。
 import { chromium } from '@playwright/test';
@@ -13,6 +14,7 @@ const browser = await chromium.launch();
 async function register(ctx) {
   await acceptPrivacy(ctx);
   const page = await ctx.newPage();
+  const password = randomBytes(16).toString('hex');
   const username = `st${Date.now().toString().slice(-7)}`;
   await page.goto(`${BASE}/play/settings`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(1100);
@@ -20,8 +22,8 @@ async function register(ctx) {
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: '注册', exact: true }).click();
   await page.getByPlaceholder('3–32 个字符').fill(username);
-  await page.getByPlaceholder('至少 8 位').fill('fzpoket2026');
-  await page.getByPlaceholder('再次输入密码').fill('fzpoket2026');
+  await page.getByPlaceholder('至少 8 位').fill(password);
+  await page.getByPlaceholder('再次输入密码').fill(password);
   await page.getByRole('button', { name: /注册并绑定当前进度/ }).click();
   await page.waitForTimeout(2200);
   return { page, username };

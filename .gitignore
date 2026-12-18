@@ -65,3 +65,5 @@ gushi.txt
 /docs/internal/
 /docs/prompts/
 /docs/prd/
+/scripts/seed-internal-account.py
+/scripts/seed-test-account.py
